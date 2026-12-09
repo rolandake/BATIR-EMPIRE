@@ -13,12 +13,14 @@
 - Chaque marché remporté ouvre un chantier dans le portefeuille de l'entreprise.
 - Gestion en quatre phases : installation/terrassements, gros œuvre, second œuvre/réseaux, finitions/réception.
 - Chaque phase débite les dépenses simulées de la trésorerie, augmente les dépenses cumulées et déclenche un encaissement de situation de travaux ; le solde du marché est encaissé à la réception.
+- Le budget de chaque phase est ventilé en matériaux (45 %), main-d’œuvre (30 %), matériel/engins (15 %) et transport/logistique (10 %). La ventilation est indicative et le dernier poste absorbe les éventuels écarts d’arrondi.
+- Un journal des dépenses conserve, pour chaque phase validée, le montant total et le détail par poste ; il est sauvegardé avec le chantier et consultable dans sa fiche.
 - Le tableau de bord affiche désormais la trésorerie réelle après dépenses et encaissements ; les chantiers et leurs flux sont sauvegardés.
 - Reprise de partie avec restauration du profil, de l'équipe et de l'historique des offres.
 
 ## Convention monétaire
-- k = milliers ; M = millions ; Md = milliards.
-- Exemples : 280 000 = 280 k ; 2 500 000 = 2,5 M ; 1 000 000 000 = 1 Md.
+- k = milliers ; M = millions ; mm = milliards.
+- Exemples : 280 000 = 280 k ; 2 500 000 = 2,5 M ; 1 000 000 000 = 1 mm.
 - Les données restent stockées en unités FCFA ; seule la présentation est abrégée.
 
 ## Limites connues
@@ -26,7 +28,8 @@
 - Les CV et appels d'offres sont des données fixes de prototype.
 - Le score technique dépend pour l'instant de l'effectif recruté ; les compétences détaillées, le matériel, les références et la capacité financière seront intégrés dans l'évaluation avancée.
 - Les coûts de chantier et paiements sont encore des ratios simplifiés du montant du contrat ; ils ne constituent pas un DQE détaillé ni un échéancier contractuel réel.
-- Les stocks, quantités de matériaux, commandes fournisseurs, effectifs affectés, délais calendaires, retards et pénalités ne sont pas encore simulés.
+- La ventilation des dépenses reste un modèle forfaitaire : elle ne repose pas encore sur des quantités, prix unitaires, stocks ni commandes fournisseurs réels.
+- Les effectifs affectés, délais calendaires, retards et pénalités ne sont pas encore simulés.
 - Les événements de concurrence sont simulés ; il ne s'agit pas de véritables marchés ni de données économiques réelles.
 
 ## Vérifications manuelles à réaliser
