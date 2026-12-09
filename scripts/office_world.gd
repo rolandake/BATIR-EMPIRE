@@ -208,6 +208,25 @@ func _build_city_exterior() -> void:
 	var pedestrian_b := _create_person("Passante", Color("#A56F50"), Color("#4B596C"), Vector3(-10.0, 0, 3.0), 0.78, false)
 	city_pedestrians.append({"actor": pedestrian_a, "speed": 0.65, "offset": 0.0})
 	city_pedestrians.append({"actor": pedestrian_b, "speed": -0.48, "offset": 2.0})
+	# Public-realm details: pedestrian crossing, bus shelter, seating and waste bins.
+	for stripe_index in range(7):
+		_add_box("Pedestrian crossing stripe", Vector3(-15.35 + float(stripe_index) * 0.72, 0.018, 11.2), Vector3(0.42, 0.025, 2.2), Color("#E8E9E6"))
+	_add_box("Bus shelter base", Vector3(-9.72, 0.12, -4.0), Vector3(0.95, 0.18, 3.2), Color("#737E86"))
+	_add_box("Bus shelter rear glass", Vector3(-9.30, 1.35, -4.0), Vector3(0.06, 2.25, 3.0), Color("#6D93A5"))
+	_add_box("Bus shelter roof", Vector3(-9.72, 2.55, -4.0), Vector3(1.15, 0.14, 3.35), Color("#303B46"))
+	for shelter_post_z in [-5.48, -2.52]:
+		_add_box("Bus shelter support", Vector3(-9.72, 1.3, shelter_post_z), Vector3(0.10, 2.5, 0.10), Color("#3B4650"))
+	_add_box("Bus shelter bench seat", Vector3(-9.92, 0.62, -4.0), Vector3(0.38, 0.12, 1.75), Color("#805A3B"))
+	_add_box("Bus shelter bench back", Vector3(-10.08, 1.0, -4.0), Vector3(0.10, 0.68, 1.75), Color("#805A3B"))
+	_add_box("Bus stop information panel", Vector3(-9.25, 1.65, -5.1), Vector3(0.08, 1.15, 0.62), Color("#E67E3C"))
+	for bin_index in range(2):
+		var bin_z := 6.0 + float(bin_index) * 5.0
+		_add_box("Street waste bin body", Vector3(-9.72, 0.48, bin_z), Vector3(0.42, 0.88, 0.42), Color("#46565C"))
+		_add_box("Street waste bin lid", Vector3(-9.72, 0.94, bin_z), Vector3(0.48, 0.10, 0.48), Color("#E67E3C"))
+	for planter_index in range(3):
+		var planter_z := -12.0 + float(planter_index) * 10.0
+		_add_box("Sidewalk planter", Vector3(-9.75, 0.28, planter_z), Vector3(0.62, 0.52, 1.35), Color("#77736A"))
+		var planter_green := _add_box("Planter foliage", Vector3(-9.75, 0.78, planter_z), Vector3(0.46, 0.62, 1.05), Color("#527A61"))
 	# The company name is physically displayed on a sign fixed to the HQ facade.
 	_add_box("Headquarters company sign backing", Vector3(-9.48, 3.35, -1.2), Vector3(0.18, 1.05, 5.4), Color("#202832"))
 	_add_box("Headquarters company sign gold trim", Vector3(-9.37, 3.35, -1.2), Vector3(0.06, 0.08, 5.45), GOLD_MAT)
