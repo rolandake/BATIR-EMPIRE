@@ -737,6 +737,9 @@ func _update_nearby() -> void:
 	if driving:
 		nearby = "exit_car"
 		return
+	if sitting:
+		nearby = "seat"
+		return
 	var closest_distance := 2.7
 	for pedestrian in pedestrians:
 		var actor: Node3D = pedestrian["actor"]
@@ -744,34 +747,31 @@ func _update_nearby() -> void:
 		if distance < closest_distance:
 			closest_distance = distance
 			nearby_npc_name = actor.name
-	if sitting:
-		nearby = "seat"
-		return
 	if not nearby_npc_name.is_empty():
 		nearby = "person"
+		return
+	var nearest_seat_distance := 1.8
+	var has_nearby_seat := false
+	for seat in city_seats:
+		var seat_pos: Vector3 = seat["position"]
+		var seat_distance := Vector2(p.x-seat_pos.x,p.z-seat_pos.z).length()
+		if seat_distance < nearest_seat_distance:
+			nearest_seat_distance = seat_distance
+			seat_position = seat_pos
+			seat_rotation = float(seat["rotation"])
+			has_nearby_seat = true
+	if has_nearby_seat:
+		nearby = "seat"
+	elif Vector2(p.x+9,p.z+11).length()<7:
+		nearby = "coffee"
+	elif Vector2(p.x-9,p.z-13).length()<7:
+		nearby = "dealer"
+	elif car_owned and Vector2(p.x-14,p.z-9).length()<4:
+		nearby = "enter_car"
+	elif Vector2(p.x-8,p.z+11).length()<7:
+		nearby = "grocery"
 	else:
-		var nearest_seat_distance := 1.8
-		var has_nearby_seat := false
-		for seat in city_seats:
-			var seat_pos: Vector3 = seat["position"]
-			var seat_distance := Vector2(p.x-seat_pos.x,p.z-seat_pos.z).length()
-			if seat_distance < nearest_seat_distance:
-				nearest_seat_distance = seat_distance
-				seat_position = seat_pos
-				seat_rotation = float(seat["rotation"])
-				has_nearby_seat = true
-		if has_nearby_seat:
-			nearby = "seat"
-		elif Vector2(p.x+9,p.z+11).length()<7: nearby = "coffee"
-	elif Vector2(p.x-9,p.z-13).length()<7: nearby = "dealer"
-	elif car_owned and Vector2(p.x-14,p.z-9).length()<4: nearby = "enter_car"
-	elif Vector2(p.x-8,p.z+11).length()<7: nearby = "grocery"
-	else: nearby = ""
-
-			elif Vector2(p.x-9,p.z-13).length()<7: nearby = "dealer"
-			elif car_owned and Vector2(p.x-14,p.z-9).length()<4: nearby = "enter_car"
-			elif Vector2(p.x-8,p.z+11).length()<7: nearby = "grocery"
-			else: nearby = ""
+		nearby = ""
 
 func _set_sitting_pose() -> void:
 	var body := player.get_node_or_null("Corps") as Node3D
