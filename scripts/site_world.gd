@@ -26,6 +26,9 @@ var mixer_drum: Node3D
 var crane_hook: Node3D
 var site_sun: DirectionalLight3D
 var site_environment: Environment
+var masonry_bricks: Array[MeshInstance3D] = []
+var masonry_timer := 0.0
+var masonry_completed := 0
 const DAY_CYCLE_SECONDS := 240.0
 
 func _ready() -> void:
@@ -72,6 +75,9 @@ func _process(delta: float) -> void:
 			if toward.length() > 0.1:
 				actor.rotation.y = lerp_angle(actor.rotation.y, atan2(toward.x, toward.z), minf(delta * 4.0, 1.0))
 			_animate_person(actor, elapsed * 3.0, 0.18)
+			continue
+		if str(worker.get("task", "")) == "mason" or str(worker.get("task", "")) == "mason_inspect":
+			_update_mason_worker(worker, delta)
 			continue
 		var points: Array = worker["points"]
 		var index := int(worker["target"])
@@ -190,11 +196,70 @@ func _build_site() -> void:
 	_add_worker("Maçon", Color("#8D5E42"), Color("#D7D9D7"), Vector3(5.0, 0, -1.0), [Vector3(5.0, 0, -1.0), Vector3(6.0, 0, 1.0), Vector3(3.0, 0, 1.0)], 0.75, 1.7)
 	_add_worker("Manœuvre", Color("#C18A63"), Color("#E7A52B"), Vector3(0.0, 0, 4.0), [Vector3(0.0, 0, 4.0), Vector3(2.0, 0, 6.0), Vector3(4.0, 0, 4.0)], 0.85, 3.2)
 	_add_worker("Conducteur d'engin", Color("#A56F50"), Color("#365B76"), Vector3(9.0, 0, 5.0), [Vector3(9.0, 0, 5.0), Vector3(11.0, 0, 4.0), Vector3(11.0, 0, 6.0)], 0.65, 4.5)
+	_build_work_activity()
 	_add_interaction("Chef de chantier", Vector3(1.0, 0, 3.0), "foreman")
 	_add_interaction("Stock de matériaux", Vector3(5.0, 0, 7.0), "materials")
 	_add_interaction("Tableau d'avancement", Vector3(10.8, 0, 7.0), "board")
 	_add_interaction("Bétonnière", Vector3(10.5, 0, 6.5), "machine")
 	_add_interaction("Camion de livraison", Vector3(-5.0, 0, 8.0), "truck")
+
+func _build_work_activity() -> void:
+	# A small masonry bay grows visibly while the mason works.
+	for course in range(3):
+		for column in range(6):
+			var brick := _add_box("Bloc de maçonnerie", Vector3(6.0 + float(column) * 0.42, 0.18 + float(course) * 0.34, 1.9), Vector3(0.39, 0.29, 0.22), Color("#B96F4C"))
+			brick.visible = false
+			masonry_bricks.append(brick)
+	# The mason remains at the work face; the labourer visibly carries a cement sack.
+	for worker in workers:
+		var actor: Node3D = worker["actor"]
+		if actor.name == "Maçon":
+			worker["task"] = "mason"
+			worker["work_clock"] = 0.0
+			worker["work_position"] = Vector3(5.7, 0.0, 1.0)
+			actor.position = worker["work_position"]
+			var trowel := MeshInstance3D.new()
+			var trowel_mesh := BoxMesh.new()
+			trowel_mesh.size = Vector3(0.07, 0.42, 0.035)
+			trowel.mesh = trowel_mesh
+			trowel.position = Vector3(0.0, -0.2, -0.12)
+			trowel.material_override = _material(STEEL)
+			var right_arm: Node3D = actor.get_meta("limbs")[1]
+			right_arm.add_child(trowel)
+		elif actor.name == "Manœuvre":
+			var sack := MeshInstance3D.new()
+			var sack_mesh := BoxMesh.new()
+			sack_mesh.size = Vector3(0.38, 0.28, 0.25)
+			sack.mesh = sack_mesh
+			sack.position = Vector3(0.42, 1.08, -0.18)
+			sack.rotation.z = -0.25
+			sack.material_override = _material(Color("#D8D0B9"))
+			actor.add_child(sack)
+			worker["carried_sack"] = sack
+
+func _update_mason_worker(worker: Dictionary, delta: float) -> void:
+	var actor: Node3D = worker["actor"]
+	var work_position: Vector3 = worker["work_position"]
+	actor.position = work_position
+	var toward := Vector3(6.0, 0.0, 1.9) - actor.position
+	actor.rotation.y = atan2(toward.x, toward.z)
+	var work_clock := float(worker["work_clock"]) + delta
+	worker["work_clock"] = work_clock
+	_animate_person(actor, elapsed * 2.0, 0.08)
+	var limbs: Array = actor.get_meta("limbs", [])
+	if limbs.size() == 4:
+		limbs[1].rotation.x = -0.85 - absf(sin(work_clock * 3.0)) * 0.75
+		limbs[0].rotation.x = 0.35 + sin(work_clock * 3.0) * 0.18
+	masonry_timer += delta
+	if masonry_timer >= 2.4 and masonry_completed < masonry_bricks.size():
+		masonry_timer = 0.0
+		masonry_bricks[masonry_completed].visible = true
+		masonry_completed += 1
+		if masonry_completed == masonry_bricks.size():
+			worker["task"] = "mason_inspect"
+	if str(worker.get("task", "")) == "mason_inspect" and limbs.size() == 4:
+		limbs[0].rotation.x = -0.15
+		limbs[1].rotation.x = -0.15
 
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
@@ -382,7 +447,7 @@ func _worker_dialogue(worker_name: String) -> Array[String]:
 
 func _add_worker(label: String, skin: Color, clothing: Color, position: Vector3, points: Array[Vector3], speed: float, offset: float) -> void:
 	var actor := _create_person(label, skin, clothing, position, 0.88)
-	workers.append({"actor": actor, "points": points, "target": 1, "speed": speed, "offset": offset})
+	workers.append({"actor": actor, "points": points, "target": 1, "speed": speed, "offset": offset, "task": "patrol"})
 
 func _create_person(label: String, skin: Color, clothing: Color, position: Vector3, scale_factor: float) -> Node3D:
 	var root := Node3D.new()
