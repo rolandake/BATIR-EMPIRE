@@ -540,6 +540,7 @@ func _show_city_3d() -> void:
 			owns_car = true
 	city.call("set_personal_state", personal_cash_balance, owns_car)
 	city.connect("economy_action_requested", Callable(self, "_apply_city_purchase"))
+	city.connect("social_interaction_requested", Callable(self, "_apply_city_social"))
 	current_city_node = city
 	sub_viewport.add_child(city)
 
@@ -627,6 +628,14 @@ func _show_city_3d() -> void:
 	)
 	overlay.add_child(interact)
 
+
+
+func _apply_city_social(contact_name: String) -> void:
+	relationships["colleague"] = clampi(int(relationships.get("colleague", 0)) + 1, -100, 100)
+	narrative_effects["network"] = int(narrative_effects.get("network", 0)) + 1
+	reputation = clampi(reputation + 1, 0, 100)
+	relationship_notes["colleague"] = "Dernière rencontre en ville : " + contact_name + ". Le réseau professionnel s'élargit."
+	_save_game()
 
 func _apply_city_purchase(action_id: String, amount: int) -> void:
 	var success := personal_cash_balance >= amount
