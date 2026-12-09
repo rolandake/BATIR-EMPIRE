@@ -36,7 +36,9 @@
 - Les coûts de chantier et paiements sont encore des ratios simplifiés du montant du contrat ; ils ne constituent pas un DQE détaillé ni un échéancier contractuel réel.
 - Les fournisseurs, prix et quantités de matériaux sont fictifs et indicatifs. Les besoins sont des hypothèses fixes par phase, non calculées à partir d’un DQE ou d’un métré réel. Les prix d’achat réels peuvent différer de la ventilation comptable forfaitaire.
 - Le planning est volontairement simplifié : durée forfaitaire de 120 jours pour chaque chantier, progression du calendrier par pas de sept jours et pénalité illustrative de 0,5 % par semaine de retard, plafonnée à 10 %. Il ne s’agit pas d’une clause contractuelle réelle.
-- Les affectations de personnel sont enregistrées, mais elles ne déclenchent pas encore de paie périodique ni de calcul de productivité ou de disponibilité entre plusieurs chantiers.
+- Les salariés affectés génèrent désormais une charge hebdomadaire calculée au prorata de leur salaire mensuel (base de 30 jours). Un salarié ne peut pas être affecté simultanément à deux chantiers actifs.
+- Quatre équipements fictifs peuvent être loués et affectés à un chantier : pelle hydraulique, camion benne, bétonnière et groupe électrogène. Le coût de location est débité chaque semaine simulée ; un engin ne peut pas être affecté à deux chantiers actifs.
+- Les charges hebdomadaires (salaires et locations) sont enregistrées dans un journal d’exploitation et ajoutées aux dépenses du chantier. La simulation d’une semaine est bloquée si la trésorerie ne couvre pas ces charges.
 - Les événements de concurrence sont simulés ; il ne s'agit pas de véritables marchés ni de données économiques réelles.
 
 ## Vérifications manuelles à réaliser
@@ -49,7 +51,10 @@
 7. Si un marché est gagné, ouvrir le portefeuille de chantiers et lancer les quatre phases ; vérifier les dépenses, encaissements, avancement et réception.
 8. Vérifier que la trésorerie ne peut pas devenir négative par une phase non finançable et que la partie restaurée conserve les chantiers et leurs flux.
 9. Reprendre la partie et vérifier que l'historique des appels d'offres est conservé.
-10. Affecter un salarié à un chantier, simuler plusieurs semaines, vérifier la sauvegarde du planning et l’application des pénalités uniquement après le délai contractuel.
+10. Affecter un salarié à un chantier, simuler plusieurs semaines et vérifier les charges de paie.
+11. Vérifier qu’un salarié ne peut pas être affecté à deux chantiers actifs.
+12. Affecter un engin, simuler une semaine et vérifier le débit du loyer ainsi que le journal d’exploitation.
+13. Vérifier qu’un engin ne peut pas être affecté à deux chantiers actifs et que la simulation s’arrête si la trésorerie est insuffisante.
 
 ## Vérification automatisée
 Le workflow GitHub Actions `.github/workflows/godot-validation.yml` lance un import Godot 4 en mode headless, puis démarre brièvement la scène principale. La validation ne sera considérée comme réussie qu'après réception d'une exécution Actions verte. Aucun export APK Android n'est encore réalisé.
