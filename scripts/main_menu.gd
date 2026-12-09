@@ -29,6 +29,11 @@ var current_site_node: Node3D
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
 var bid_preview_label: Label
+var narrative_stage := 0
+var career_path := ""
+var narrative_flags: Dictionary = {}
+var choice_history: Array = []
+var narrative_effects: Dictionary = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
 const COST_SPLITS := [
@@ -169,7 +174,7 @@ func _start_career() -> void:
 	starting_cash = 2500000
 	_reset_new_game()
 	loan_amount = 0
-	_show_creation_form()
+	_show_narrative_scene()
 
 func _start_free() -> void:
 	game_mode = "free"
@@ -181,6 +186,11 @@ func _start_free() -> void:
 func _reset_new_game() -> void:
 	player_name = ""
 	company_name = ""
+	narrative_stage = 0
+	career_path = ""
+	narrative_flags.clear()
+	choice_history.clear()
+	narrative_effects = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 	specialty = "Génie civil"
 	debt = 0
 	loan_repaid = 0
@@ -194,6 +204,112 @@ func _reset_new_game() -> void:
 	purchase_ledger.clear()
 	game_day = 1
 	reputation = 50
+
+
+func _show_narrative_scene() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "BÂTIR EMPIRE • MODE CARRIÈRE", 13, ACCENT)
+	var titles := ["LE DERNIER JOUR", "LA PREMIÈRE PORTE", "UNE DÉCISION QUI ENGAGE"]
+	var subtitles := [
+		"Institut supérieur de Kandora — 17 h 40. La cérémonie vient de se terminer. Ton diplôme est dans ta main. Ton avenir, lui, reste à écrire.",
+		"Quelques jours ont passé. Les premières propositions arrivent, mais chacune t'entraîne vers une vie différente.",
+		"Tu as appris une première leçon : les occasions n'attendent pas toujours. Il est temps de décider comment tu veux avancer."
+	]
+	_add_label(layout, titles[mini(narrative_stage, 2)], 30)
+	_add_label(layout, subtitles[mini(narrative_stage, 2)], 17, TEXT_MUTED)
+	var scene_text := ""
+	if narrative_stage == 0:
+		scene_text = "Ton professeur, M. N'Dri, te rejoint près de la sortie. « Le diplôme ouvre une porte. Mais c'est ta manière de choisir qui construira la suite. Tu n'es pas obligé de tout décider aujourd'hui. »"
+	elif narrative_stage == 1:
+		match career_path:
+			"emploi":
+				scene_text = "Une entreprise de travaux publics te propose un poste junior. Le salaire est modeste, mais tu pourrais apprendre sur de vrais chantiers. Un ancien camarade te propose aussi de travailler avec lui sur de petites études."
+			"stage":
+				scene_text = "Ton maître de stage te propose de prolonger l'expérience sur un projet exigeant. La rémunération est faible, mais il est prêt à te confier progressivement des responsabilités."
+			"independant":
+				scene_text = "Un propriétaire veut te confier une petite mission d'étude. Le budget est limité et ton expérience reste courte. Un professionnel expérimenté accepte de relire ton travail si tu prends le temps de le consulter."
+			_:
+				scene_text = "Une école spécialisée t'informe qu'une formation complémentaire est possible. Dans le même temps, une petite entreprise cherche un assistant technique à temps partiel."
+	else:
+		scene_text = "Un premier contact professionnel te rappelle. « Tu as du potentiel, mais il faut choisir ce que tu veux construire en premier : ta sécurité, ton expérience ou ton indépendance. » Ton parcours restera ouvert, mais tes priorités auront des conséquences."
+	_add_label(layout, scene_text, 16)
+	var options: Array = []
+	if narrative_stage == 0:
+		options = [
+			{"id":"emploi","label":"Accepter un premier emploi salarié","benefit":"Revenu régulier et apprentissage encadré","cost":"Moins de liberté et progression dépendante de l'entreprise","effects":{"cash":180000,"experience":2,"stress":1},"flag":"first_job"},
+			{"id":"stage","label":"Privilégier un stage spécialisé","benefit":"Mentorat et compétences techniques","cost":"Revenus faibles et entrée plus lente dans le marché","effects":{"experience":3,"network":1,"stress":1},"flag":"specialized_internship"},
+			{"id":"independant","label":"Tenter une première mission indépendante","benefit":"Autonomie et premiers contacts clients","cost":"Revenus incertains et responsabilité directe","effects":{"cash":70000,"experience":1,"network":2,"stress":2},"flag":"first_independent_mission"},
+			{"id":"etudes","label":"Poursuivre une spécialisation","benefit":"Expertise future et crédibilité technique","cost":"Coût d'opportunité et revenus retardés","effects":{"experience":3,"cash":-50000,"stress":1},"flag":"further_study"}
+		]
+	elif narrative_stage == 1:
+		match career_path:
+			"emploi":
+				options = [
+					{"id":"poste","label":"Signer le contrat et apprendre sur le terrain","benefit":"Stabilité et expérience de chantier","cost":"Temps limité pour tes propres projets","effects":{"cash":150000,"experience":2},"flag":"signed_junior_job"},
+					{"id":"etudes_soir","label":"Négocier un temps partiel pour te former","benefit":"Tu conserves un revenu tout en développant tes compétences","cost":"Fatigue et progression plus lente","effects":{"cash":70000,"experience":2,"stress":2},"flag":"part_time_study"},
+					{"id":"refus_emploi","label":"Refuser pour chercher une meilleure spécialité","benefit":"Tu gardes la liberté de viser un poste plus adapté","cost":"Tu renonces à un revenu immédiat","effects":{"experience":1,"network":1,"stress":1},"flag":"declined_first_job"}
+				]
+			"stage":
+				options = [
+					{"id":"stage_long","label":"Accepter le stage et demander un suivi de mentor","benefit":"Apprentissage approfondi et recommandation possible","cost":"Faible rémunération à court terme","effects":{"experience":3,"network":2,"cash":30000},"flag":"mentor_path"},
+					{"id":"stage_paye","label":"Choisir une mission rémunérée plus courte","benefit":"Meilleure trésorerie immédiate","cost":"Moins de temps consacré à l'apprentissage","effects":{"cash":120000,"experience":1,"network":1},"flag":"paid_short_mission"},
+					{"id":"stage_refus","label":"Chercher une expérience dans une autre spécialité","benefit":"Tu évites de te spécialiser trop tôt","cost":"Tu repars avec moins de certitudes","effects":{"experience":2,"stress":1},"flag":"changed_specialty"}
+				]
+			"independant":
+				options = [
+					{"id":"mission_seule","label":"Réaliser la mission seul avec méthode","benefit":"Tu gardes le revenu et le contrôle du travail","cost":"Responsabilité et charge de travail élevées","effects":{"cash":100000,"experience":2,"stress":2},"flag":"solo_delivery"},
+					{"id":"mission_mentor","label":"Partager la mission avec le professionnel expérimenté","benefit":"Contrôle qualité et apprentissage accéléré","cost":"Honoraires partagés et autonomie réduite","effects":{"cash":50000,"experience":3,"network":2},"flag":"guided_delivery"},
+					{"id":"mission_refus","label":"Refuser cette mission et chercher un contrat mieux adapté","benefit":"Tu protèges ta réputation naissante","cost":"Aucun revenu sur cette occasion","effects":{"experience":1,"network":1},"flag":"declined_risky_mission"}
+				]
+			_:
+				options = [
+					{"id":"formation","label":"Suivre la spécialisation à temps plein","benefit":"Compétences avancées et réseau académique","cost":"Dépenses et revenus limités","effects":{"cash":-80000,"experience":4,"network":1},"flag":"full_specialization"},
+					{"id":"assistant","label":"Accepter le poste d'assistant à temps partiel","benefit":"Revenu et expérience professionnelle","cost":"Moins de temps pour les études","effects":{"cash":90000,"experience":2,"network":1,"stress":1},"flag":"part_time_assistant"},
+					{"id":"mixte","label":"Combiner formation et missions ponctuelles","benefit":"Tu diversifies tes acquis et tes contacts","cost":"Organisation difficile et fatigue","effects":{"cash":30000,"experience":3,"network":2,"stress":2},"flag":"mixed_learning"}
+				]
+	else:
+		options = [
+			{"id":"creer_maintenant","label":"Préparer dès maintenant ta propre entreprise","benefit":"Tu construis ton indépendance et ton identité professionnelle","cost":"Tu assumes plus tôt les risques financiers et commerciaux","effects":{"experience":1,"network":1,"stress":2},"flag":"early_entrepreneur"},
+			{"id":"consolider","label":"Consolider ton expérience avant de te lancer","benefit":"Tu réduis les erreurs de débutant et renforces ton réseau","cost":"La création de l'entreprise sera plus tardive","effects":{"experience":3,"network":1,"stress":0},"flag":"delayed_entrepreneur"},
+			{"id":"associer","label":"Étudier une association avec un professionnel","benefit":"Compétences et moyens complémentaires","cost":"Décisions et bénéfices à partager","effects":{"experience":2,"network":3,"stress":1},"flag":"partnership_route"},
+			{"id":"independant_progressif","label":"Rester indépendant avec de petites missions","benefit":"Faibles charges fixes et liberté d'organisation","cost":"Croissance plus lente et revenus irréguliers","effects":{"cash":80000,"experience":2,"network":2,"stress":1},"flag":"micro_business_route"}
+		]
+	for option in options:
+		var button := Button.new()
+		button.text = str(option["label"]) + "\n+" + str(option["benefit"]) + "\n↳ " + str(option["cost"])
+		button.custom_minimum_size = Vector2(0, 88)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.add_theme_font_size_override("font_size", 15)
+		var style := StyleBoxFlat.new()
+		style.bg_color = PANEL
+		style.set_corner_radius_all(12)
+		style.content_margin_left = 14
+		style.content_margin_right = 14
+		style.content_margin_top = 10
+		style.content_margin_bottom = 10
+		button.add_theme_stylebox_override("normal", style)
+		button.pressed.connect(_apply_narrative_choice.bind(option))
+		layout.add_child(button)
+	_add_label(layout, "Tes décisions sont enregistrées et influenceront les événements suivants.", 13, TEXT_MUTED)
+
+func _apply_narrative_choice(option: Dictionary) -> void:
+	var effects: Dictionary = option.get("effects", {})
+	for key in effects:
+		narrative_effects[key] = int(narrative_effects.get(key, 0)) + int(effects[key])
+	if narrative_stage == 0:
+		career_path = str(option["id"])
+	narrative_flags[str(option.get("flag", option["id"]))] = true
+	choice_history.append({"stage": narrative_stage, "choice": str(option["id"]), "label": str(option["label"]), "effects": effects})
+	narrative_stage += 1
+	if narrative_stage >= 3:
+		starting_cash = maxi(500000, starting_cash + int(narrative_effects.get("cash", 0)))
+		reputation = clampi(reputation + int(narrative_effects.get("network", 0)), 0, 100)
+		_show_creation_form()
+	else:
+		_show_narrative_scene()
+	_save_game()
 
 func _show_creation_form() -> void:
 	_clear_screen()
@@ -1012,7 +1128,12 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 6)
+	config.set_value("game", "save_version", 7)
+	config.set_value("game", "narrative_stage", narrative_stage)
+	config.set_value("game", "career_path", career_path)
+	config.set_value("game", "narrative_flags", narrative_flags)
+	config.set_value("game", "choice_history", choice_history)
+	config.set_value("game", "narrative_effects", narrative_effects)
 	config.save(SAVE_PATH)
 
 func _load_game() -> void:
@@ -1021,6 +1142,11 @@ func _load_game() -> void:
 		_show_main_menu()
 		return
 	game_mode = str(config.get_value("game", "mode", "career"))
+	narrative_stage = int(config.get_value("game", "narrative_stage", 0))
+	career_path = str(config.get_value("game", "career_path", ""))
+	narrative_flags = config.get_value("game", "narrative_flags", {})
+	choice_history = config.get_value("game", "choice_history", [])
+	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
 	company_name = str(config.get_value("game", "company_name", ""))
