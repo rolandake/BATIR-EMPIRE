@@ -346,6 +346,32 @@ func _show_office_3d() -> void:
 	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector4(-68, -218, 2, -158))
 	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-68, -78, 2, -18))
 	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector4(6, -148, 76, -88))
+	_add_office_interact_button(overlay, office, hint)
+
+
+func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -> void:
+	var button := Button.new()
+	button.text = "INTERAGIR"
+	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	button.anchor_left = 0.5
+	button.anchor_right = 0.5
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = 88
+	button.offset_top = -78
+	button.offset_right = 222
+	button.offset_bottom = -18
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color("#171A20"))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#F2A900")
+	style.set_corner_radius_all(12)
+	button.add_theme_stylebox_override("normal", style)
+	button.pressed.connect(func():
+		var message: String = office.interact()
+		hint.text = message
+	)
+	parent.add_child(button)
 
 func _add_office_direction_button(parent: Control, caption: String, office: Node3D, direction: Vector2, offsets: Vector4) -> void:
 	var button := Button.new()
