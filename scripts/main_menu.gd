@@ -36,6 +36,8 @@ var choice_history: Array = []
 var last_choice_summary := ""
 var deferred_events: Array = []
 var active_story_event: Dictionary = {}
+var relationships: Dictionary = {"mentor": 0, "colleague": 0, "client": 0, "partner": 0, "family": 0}
+var relationship_notes: Dictionary = {}
 var narrative_effects: Dictionary = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
@@ -195,6 +197,8 @@ func _reset_new_game() -> void:
 	choice_history.clear()
 	deferred_events.clear()
 	active_story_event.clear()
+	relationships = {"mentor": 0, "colleague": 0, "client": 0, "partner": 0, "family": 0}
+	relationship_notes.clear()
 	last_choice_summary = ""
 	narrative_effects = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 	specialty = "Génie civil"
@@ -315,6 +319,7 @@ func _apply_narrative_choice(option: Dictionary) -> void:
 			effect_parts.append(str(key).capitalize() + " " + ("+" if amount > 0 else "") + str(amount))
 	last_choice_summary = "CONSÉQUENCES IMMÉDIATES : " + (", ".join(effect_parts) if not effect_parts.is_empty() else "aucune variation financière immédiate") + ". Ton choix est conservé dans ton parcours."
 	choice_history.append({"stage": narrative_stage, "choice": str(option["id"]), "label": str(option["label"]), "effects": effects, "summary": last_choice_summary})
+	_apply_relationship_choice(str(option["id"]))
 	_schedule_choice_consequence(option)
 	narrative_stage += 1
 	if narrative_stage >= 3:
@@ -423,6 +428,7 @@ func _show_company_dashboard() -> void:
 	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
+	_add_button(layout, "MES RELATIONS & MON RÉSEAU", _show_relationships, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard)
 	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_site_3d, true)
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
@@ -871,6 +877,82 @@ func _show_finances() -> void:
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
 
+
+func _apply_relationship_choice(choice_id: String) -> void:
+	var changes: Dictionary = {}
+	match choice_id:
+		"emploi", "poste", "etudes_soir", "accept_sidework":
+			changes = {"colleague": 3, "family": 1}
+		"stage", "stage_long", "mentor_path", "formation", "full_specialization", "take_recommendation", "ask_more_time":
+			changes = {"mentor": 5}
+		"independant", "mission_seule", "solo_delivery", "client_fast":
+			changes = {"client": 3}
+		"mission_mentor", "guided_delivery":
+			changes = {"mentor": 3, "client": 2}
+		"refus_emploi", "decline_sidework":
+			changes = {"colleague": -1, "family": 1}
+		"mission_refus", "client_decline":
+			changes = {"client": 1}
+		"partner_formal", "partner_trial", "associer", "partnership_route":
+			changes = {"partner": 5}
+		"partner_decline", "declined_partnership":
+			changes = {"partner": -1}
+		"client_negotiate":
+			changes = {"client": 5}
+		"client_fast":
+			changes = {"client": 2}
+		"client_declined":
+			changes = {"client": 1}
+		"network_training", "volunteer_training":
+			changes = {"mentor": 2, "colleague": 2}
+		"skip_training", "postponed_training":
+			changes = {"mentor": -1}
+		"pay_training", "invested_training":
+			changes = {"mentor": 2}
+		"decline_sidework":
+			changes = {"colleague": -1}
+		"client_negotiated":
+			changes = {"client": 4}
+		"formalized_partnership":
+			changes = {"partner": 6}
+		"trial_partnership":
+			changes = {"partner": 3}
+		"declined_partnership":
+			changes = {"partner": -1}
+	for key in changes:
+		relationships[key] = clampi(int(relationships.get(key, 0)) + int(changes[key]), -100, 100)
+		relationship_notes[key] = "Dernière évolution : " + choice_id.replace("_", " ") + "."
+
+func _show_relationships() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "CARNET RELATIONNEL", 13, ACCENT)
+	_add_label(layout, "Les personnes autour de toi", 28)
+	_add_label(layout, "La confiance se construit ou se fragilise avec tes actes. Les personnages peuvent revenir avec des propositions, des réserves ou des demandes.", 14, TEXT_MUTED)
+	var people := [
+		{"id":"mentor","name":"M. N'Dri • Mentor","desc":"Ancien enseignant, attentif à ton sérieux et à ta progression."},
+		{"id":"colleague","name":"Kévin • Ancien camarade","desc":"Collègue et connaissance professionnelle, parfois concurrent."},
+		{"id":"client","name":"Mme Bamba • Première cliente","desc":"Cliente exigeante qui se souvient de tes engagements."},
+		{"id":"partner","name":"Idriss • Professionnel partenaire","desc":"Entrepreneur du réseau, intéressé par des collaborations équilibrées."},
+		{"id":"family","name":"Famille","desc":"Tes proches suivent ton parcours et ressentent ses effets sur ta vie personnelle."}
+	]
+	for person in people:
+		var score := int(relationships.get(str(person["id"]), 0))
+		var level := "À construire"
+		if score >= 15:
+			level = "Confiance solide"
+		elif score >= 5:
+			level = "Relation positive"
+		elif score <= -10:
+			level = "Tension"
+		elif score < 0:
+			level = "Réserve"
+		_add_label(layout, str(person["name"]) + " • " + level + " (" + str(score) + ")", 17, ACCENT if score >= 5 else TEXT_MAIN)
+		_add_label(layout, str(person["desc"]), 13, TEXT_MUTED)
+		_add_label(layout, str(relationship_notes.get(str(person["id"]), "Cette relation évoluera au fil de tes décisions.")), 12, TEXT_MUTED)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+
 func _schedule_choice_consequence(option: Dictionary) -> void:
 	var choice_id := str(option.get("id", ""))
 	var event: Dictionary = {}
@@ -932,7 +1014,8 @@ func _resolve_story_event(option: Dictionary) -> void:
 		elif key == "reputation":
 			reputation = clampi(reputation + amount, 0, 100)
 		else:
-			narrative_effects[key] = int(narrative_effects.get(key, 0)) + amount
+				narrative_effects[key] = int(narrative_effects.get(key, 0)) + amount
+	_apply_relationship_choice(str(option.get("id", "")))
 	narrative_flags[str(option.get("flag", option.get("id", "story_event")))] = true
 	choice_history.append({"stage":"deferred_event","event":str(active_story_event.get("id","")),"choice":str(option.get("id","")),"label":str(option.get("label","")),"effects":effects,"day":game_day})
 	last_choice_summary = "ÉVÉNEMENT RÉSOLU : " + str(active_story_event.get("title", "")) + " — " + str(option.get("benefit", "")) + ". Contrepartie : " + str(option.get("cost", "")) + "."
@@ -1215,7 +1298,9 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 7)
+	config.set_value("game", "save_version", 8)
+	config.set_value("game", "relationships", relationships)
+	config.set_value("game", "relationship_notes", relationship_notes)
 	config.set_value("game", "narrative_stage", narrative_stage)
 	config.set_value("game", "career_path", career_path)
 	config.set_value("game", "narrative_flags", narrative_flags)
@@ -1239,6 +1324,8 @@ func _load_game() -> void:
 	last_choice_summary = str(config.get_value("game", "last_choice_summary", ""))
 	deferred_events = config.get_value("game", "deferred_events", [])
 	active_story_event = config.get_value("game", "active_story_event", {})
+	relationships = config.get_value("game", "relationships", {"mentor": 0, "colleague": 0, "client": 0, "partner": 0, "family": 0})
+	relationship_notes = config.get_value("game", "relationship_notes", {})
 	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
