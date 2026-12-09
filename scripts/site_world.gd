@@ -217,39 +217,113 @@ func _update_interaction_hint() -> void:
 	if status_label != null:
 		status_label.text = "INTERAGIR : " + str(nearest.get("label", "")) if not nearest.is_empty() else "Explore le chantier"
 
+var dialogue_lines: Array[String] = []
+var dialogue_index := 0
+var dialogue_speaker := "Chantier"
+
 func interact() -> String:
 	if interaction_cooldown > 0.0:
-		return "Patiente un instant avant une autre action."
-	interaction_cooldown = 0.6
+		return ""
+	interaction_cooldown = 0.35
 	if action_state != "idle":
-		if action_state == "talking":
-			engaged_worker = null
-		action_state = "idle"
-		return "Inspection terminée. Tu reprends tes déplacements."
+		if dialogue_index < dialogue_lines.size() - 1:
+			return advance_dialogue()
+		_end_dialogue()
+		return "__DIALOGUE_END__"
 	if nearby_interaction.is_empty():
-		return "Aucune interaction à portée. Approche-toi d'un point d'inspection."
+		return "Approche-toi d'un personnage ou d'un équipement pour interagir."
 	var kind := str(nearby_interaction.get("kind", ""))
-	if kind == "worker":
-		engaged_worker = nearby_interaction.get("actor") as Node3D
-		action_state = "talking"
-		return "Tu échanges avec " + engaged_worker.name + ". Appuie de nouveau sur INTERAGIR pour terminer."
+	var lines: Array[String] = []
 	match kind:
+		"worker":
+			engaged_worker = nearby_interaction.get("actor") as Node3D
+			dialogue_speaker = engaged_worker.name
+			action_state = "talking"
+			lines = _worker_dialogue(engaged_worker.name)
 		"foreman":
-			action_state = "inspecting"
-			return "Rapport du chef de chantier : gros œuvre en cours, contrôle des équipes et approvisionnement à suivre. Appuie de nouveau pour repartir."
+			dialogue_speaker = "Chef de chantier"
+			action_state = "talking"
+			engaged_worker = _find_worker("Chef de chantier")
+			lines = [
+				"Bonjour Directeur. Le gros œuvre avance, mais je préfère vous signaler deux points avant de poursuivre.",
+				"Les équipes attendent la confirmation des prochaines livraisons. Sans matériaux disponibles, nous risquons de perdre une journée.",
+				"Je vous propose de contrôler le stock avec le magasinier, puis de valider le planning avec moi."
+			]
 		"materials":
-			action_state = "inspecting"
-			return "Inspection du stock : sacs de ciment, sable et gravier sont entreposés sur les zones prévues. Vérifie les quantités avec le magasinier."
+			dialogue_speaker = "Magasinier"
+			action_state = "talking"
+			lines = [
+				"Bonjour. Voici les matériaux actuellement visibles dans la zone de stockage : ciment, sable et gravier.",
+				"Avant chaque livraison, je peux comparer le bon de commande, le bon de livraison et les quantités réellement reçues.",
+				"Attention : dans cette version, cette conversation est informative. Le stock comptable n'est pas encore modifié ici."
+			]
 		"board":
-			action_state = "inspecting"
-			return "Tableau de suivi : installation du chantier et structure en cours. Les prochaines étapes dépendront de la validation technique."
+			dialogue_speaker = "Suivi de chantier"
+			action_state = "talking"
+			lines = [
+				"Le tableau indique que l'installation et la structure sont les activités en cours sur ce chantier.",
+				"La prochaine étape doit être préparée après contrôle de la qualité et disponibilité des matériaux.",
+				"Vous pouvez consulter la gestion des projets depuis le tableau de bord pour retrouver les données financières."
+			]
 		"machine":
-			action_state = "inspecting"
-			return "Inspection de la bétonnière : équipement présent sur site. Une vérification avant utilisation est recommandée."
+			dialogue_speaker = "Conducteur d'engin"
+			action_state = "talking"
+			engaged_worker = _find_worker("Conducteur d'engin")
+			lines = [
+				"La bétonnière est en place. Avant le démarrage, il faut contrôler son alimentation, sa stabilité et l'état du tambour.",
+				"Je vous signale toute anomalie avant de lancer une gâchée."
+			]
 		"truck":
-			action_state = "inspecting"
-			return "Camion de livraison stationné à l'entrée. Tu peux contrôler le chargement avant déchargement."
-	return "Inspection effectuée."
+			dialogue_speaker = "Chauffeur-livreur"
+			action_state = "talking"
+			lines = [
+				"Bonjour. Le camion est arrivé à l'entrée du chantier.",
+				"Avant de décharger, merci de vérifier la commande, les quantités et l'état des matériaux.",
+				"Je n'ai pas encore enregistré cette livraison dans le stock : il s'agit d'un échange de démonstration."
+			]
+		_:
+			return "Aucune conversation disponible."
+	dialogue_lines = lines
+	dialogue_index = 0
+	return _current_dialogue()
+
+func advance_dialogue() -> String:
+	if dialogue_lines.is_empty():
+		return "__DIALOGUE_END__"
+	dialogue_index += 1
+	if dialogue_index >= dialogue_lines.size():
+		_end_dialogue()
+		return "__DIALOGUE_END__"
+	return _current_dialogue()
+
+func _current_dialogue() -> String:
+	return dialogue_lines[dialogue_index]
+
+func _end_dialogue() -> void:
+	if engaged_worker != null:
+		engaged_worker = null
+	action_state = "idle"
+	dialogue_lines.clear()
+	dialogue_index = 0
+
+func _find_worker(worker_name: String) -> Node3D:
+	for worker in workers:
+		var actor: Node3D = worker["actor"]
+		if actor.name == worker_name:
+			return actor
+	return null
+
+func _worker_dialogue(worker_name: String) -> Array[String]:
+	match worker_name:
+		"Maçon":
+			return ["Bonjour Directeur. Nous préparons la prochaine partie de la maçonnerie.", "Il nous faut un approvisionnement régulier et un contrôle des niveaux avant de continuer.", "Je reste disponible si vous souhaitez vérifier le travail avec le chef de chantier."]
+		"Manœuvre":
+			return ["Bonjour chef ! Je transporte les matériaux vers les zones de travail.", "La circulation doit rester dégagée pour éviter les pertes de temps et les accidents.", "Je retourne auprès de l'équipe."]
+		"Conducteur d'engin":
+			return ["Bonjour. Je suis chargé de surveiller l'équipement et les manœuvres.", "Un contrôle quotidien permet de repérer les bruits ou vibrations anormaux.", "Je vous préviens si une intervention est nécessaire."]
+		_:
+			return ["Bonjour Directeur. L'équipe poursuit les travaux.", "Nous vous signalerons les besoins et les difficultés rencontrées."]
+
 
 func _add_worker(label: String, skin: Color, clothing: Color, position: Vector3, points: Array[Vector3], speed: float, offset: float) -> void:
 	var actor := _create_person(label, skin, clothing, position, 0.88)
