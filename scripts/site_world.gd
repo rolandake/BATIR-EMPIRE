@@ -250,15 +250,15 @@ func set_inventory_snapshot(cement_count: int) -> void:
 	cement_stock_count = maxi(cement_count, 0)
 
 func _build_delivery_sacks() -> void:
-	# Ten visible sack meshes represent the stock being unloaded; each stands for two bags.
-	for i in range(10):
+	# Twenty individual sack meshes allow the visible load to match the saved quantity.
+	for i in range(20):
 		var sack := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(0.38, 0.25, 0.24)
 		sack.mesh = mesh
 		sack.material_override = _material(Color("#D8D0B9"))
 		var start := Vector3(-6.8 + float(i % 3) * 0.38, 2.25 + float(i / 3) * 0.27, 8.0)
-		var target := Vector3(4.25 + float(i % 3) * 0.43, 0.55 + float(i / 3) * 0.25, 7.0 + float(i % 2) * 0.3)
+		var target := Vector3(4.2 + float(i % 4) * 0.4, 0.55 + float(i / 12) * 0.26, 6.45 + float((i / 4) % 3) * 0.4)
 		sack.position = start
 		sack.visible = false
 		add_child(sack)
@@ -283,7 +283,7 @@ func _update_delivery(delta: float) -> void:
 	for i in range(delivery_sacks.size()):
 		var item: Dictionary = delivery_sacks[i]
 		var sack: MeshInstance3D = item["node"]
-		if i * 2 >= cement_stock_count:
+		if i >= cement_stock_count:
 			sack.visible = false
 			continue
 		var item_start := float(i) / float(delivery_sacks.size())
