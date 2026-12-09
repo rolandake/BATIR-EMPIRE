@@ -122,3 +122,10 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Le siège est l'espace central de pilotage. Un HUD compact affiche l'entreprise, la trésorerie, le jour et la réputation, avec des accès directs à l'équipe/recrutement, aux marchés, aux chantiers, au stock, aux finances et à la sauvegarde.
 - La synthèse de gestion reste accessible comme écran secondaire. Le siège 3D n'est plus présenté comme une destination à ouvrir via un bouton « visiter le siège ».
 - Les pages de gestion reviennent au siège via leur navigation de retour existante. Le chantier 3D reste un espace de travail distinct accessible depuis la gestion des chantiers.
+
+## Identité visuelle du siège et décor urbain moderne (prototype)
+
+- Le nom saisi à la création de l'entreprise est transmis à la scène 3D du siège et affiché en lettres sur une enseigne physique fixée à la façade extérieure. Le nom est rendu en majuscules et reste lié à l'identité sauvegardée de l'entreprise.
+- Un premier décor urbain moderne de Kandora est généré autour du siège et visible depuis la grande baie vitrée : avenue, chaussées et marquage, trottoirs, immeubles contemporains de plusieurs hauteurs, vitrages répétitifs, lampadaires et arbres d'alignement.
+- Les personnages du siège reçoivent des détails visuels supplémentaires (cou, oreilles, sourcils, chemise, cravate et revers de veste) pour donner une silhouette professionnelle contemporaine.
+- Limite actuelle : la ville est un décor de fond statique, non une ville ouverte explorable. Les personnages restent des modèles procéduraux à base de primitives, sans visages haute fidélité, vêtements simulés, capture de mouvement ni animation squelettique. Les véhicules circulants, piétons urbains, collisions et déplacements libres entre les bâtiments restent à développer. Un test visuel sur téléphone Android est encore nécessaire pour juger le rendu et les performances.
