@@ -14,7 +14,11 @@ var staff: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
 var walk_clock := 0.0
 var elapsed := 0.0
-var status_label: Label
+var status_label: Label3D
+var follow_camera: Camera3D
+var interaction_points: Array[Dictionary] = []
+var nearby_interaction: Dictionary = {}
+var interaction_cooldown := 0.0
 
 func _ready() -> void:
 	_build_environment()
@@ -26,18 +30,27 @@ func set_move_direction(direction: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
 	if player != null:
-		var direction := Vector3(move_direction.x, 0.0, move_direction.y)
+		var direction := Vector3.ZERO
+		if move_direction.length() > 0.05:
+			var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
+			var forward := -camera_basis.z
+			var right := camera_basis.x
+			forward.y = 0.0
+			right.y = 0.0
+			direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
 		if direction.length() > 0.05:
-			direction = direction.normalized()
-			player.position += direction * 3.2 * delta
-			player.position.x = clampf(player.position.x, -7.0, 7.0)
-			player.position.z = clampf(player.position.z, -5.5, 5.5)
-			player.rotation.y = atan2(direction.x, direction.z)
+			player.position += direction * 3.5 * delta
+			player.position.x = clampf(player.position.x, -7.2, 7.2)
+			player.position.z = clampf(player.position.z, -5.7, 5.7)
+			player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), minf(delta * 10.0, 1.0))
 			walk_clock += delta * 9.0
 			_animate_person(player, walk_clock, 1.0)
 		else:
 			_animate_person(player, elapsed, 0.12)
+		_update_follow_camera(delta)
+		_update_interaction_hint()
 	for i in range(staff.size()):
 		var worker: Dictionary = staff[i]
 		var actor: Node3D = worker["actor"]
@@ -89,14 +102,57 @@ func _build_office() -> void:
 	_add_staff("Conducteur de travaux", Color("#D0A16D"), Color("#314E66"), Vector3(-2.5, 0, -1.0), [Vector3(-2.5, 0, -1.0), Vector3(-0.8, 0, 1.0), Vector3(0.8, 0, -1.0)], 0.8, 0.0)
 	_add_staff("Assistante", Color("#8D5E42"), Color("#7A4055"), Vector3(-5.0, 0, 3.0), [Vector3(-5.0, 0, 3.0), Vector3(-3.2, 0, 1.8), Vector3(-5.0, 0, 3.0)], 0.55, 2.0)
 	_add_staff("Ingénieure", Color("#A66F4D"), Color("#496B53"), Vector3(5.0, 0, -3.0), [Vector3(5.0, 0, -3.0), Vector3(5.5, 0, 0.0), Vector3(6.5, 0, -3.0)], 0.65, 4.0)
+	_add_interaction("Ordinateur de direction", Vector3(-4.6, 0, -0.45), "Tu consultes les comptes, les appels d’offres et les décisions de l’entreprise.")
+	_add_interaction("Poste de travail", Vector3(-0.8, 0, -0.45), "Tu prends connaissance des rapports techniques et des dossiers en cours.")
+	_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "Réunion d’équipe : les priorités et les retards sont passés en revue.")
+	_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "Planning : tu vérifies les échéances et l’avancement des chantiers.")
 
 func _build_camera() -> void:
-	var camera := Camera3D.new()
-	camera.position = Vector3(12.5, 13.5, 16.0)
-	camera.look_at(Vector3(0, 0.5, 0), Vector3.UP)
-	camera.current = true
-	camera.fov = 48.0
-	add_child(camera)
+	follow_camera = Camera3D.new()
+	follow_camera.position = Vector3(0, 5.2, 7.4)
+	follow_camera.fov = 62.0
+	follow_camera.current = true
+	add_child(follow_camera)
+	follow_camera.global_position = player.global_position + Vector3(0, 5.2, 7.4)
+	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	status_label = Label3D.new()
+	status_label.text = "Approche-toi d’un poste pour interagir."
+	status_label.font_size = 32
+	status_label.pixel_size = 0.006
+	status_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	status_label.position = Vector3(0, 3.0, 0)
+	player.add_child(status_label)
+
+func _update_follow_camera(delta: float) -> void:
+	if follow_camera == null or player == null:
+		return
+	var desired := player.global_position + Vector3(0, 5.2, 7.4)
+	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
+	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+
+func _add_interaction(label: String, position: Vector3, description: String) -> void:
+	interaction_points.append({"label": label, "position": position, "description": description})
+
+func _update_interaction_hint() -> void:
+	var nearest: Dictionary = {}
+	var nearest_distance := 2.0
+	for point in interaction_points:
+		var distance := Vector2(player.position.x, player.position.z).distance_to(Vector2(point["position"].x, point["position"].z))
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = point
+	nearby_interaction = nearest
+	if status_label != null:
+		status_label.text = "INTERAGIR : " + str(nearest.get("label", "")) if not nearest.is_empty() else "Approche d’un poste pour interagir"
+
+func interact() -> String:
+	if nearby_interaction.is_empty() or interaction_cooldown > 0.0:
+		return "Aucune interaction à portée. Approche-toi d’un bureau ou du tableau."
+	interaction_cooldown = 1.0
+	var message := str(nearby_interaction.get("description", "Interaction effectuée."))
+	if status_label != null:
+		status_label.text = message
+	return message
 
 func _add_box(label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
