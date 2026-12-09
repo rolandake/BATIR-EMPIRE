@@ -15,6 +15,8 @@ var city_environment: Environment
 var city_sun: DirectionalLight3D
 var street_lamps: Array[OmniLight3D] = []
 var traffic_signal_groups: Array = []
+var tree_crowns: Array[MeshInstance3D] = []
+var city_clouds: Array[Node3D] = []
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -80,6 +82,14 @@ func _process(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(player.global_position + (Vector3(0, 8, 13) if driving else Vector3(0, 7, 10)), delta * 4)
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_update_nearby()
+	for crown in tree_crowns:
+		if is_instance_valid(crown):
+			crown.rotation.z = sin(clock * 0.7 + crown.position.x) * 0.018
+	for cloud in city_clouds:
+		if is_instance_valid(cloud):
+			cloud.position.x += delta * 0.42
+			if cloud.position.x > 48.0:
+				cloud.position.x = -48.0
 	for p in pedestrians:
 		var actor: Node3D = p["actor"]
 		var points: Array = p["points"]
@@ -149,6 +159,7 @@ func _build_city() -> void:
 	_bench(Vector3(4,0.28,18),PI)
 	_traffic_signal(Vector3(6,0,-12.5))
 	_traffic_signal(Vector3(-6,0,-25.5))
+	_build_clouds()
 
 func _build_block(label: String, pos: Vector3, size: Vector3, tint: Color) -> void:
 	_box(label,pos+Vector3(0,size.y*0.55,0),Vector3(size.x,size.y,size.z),tint)
@@ -374,6 +385,27 @@ func _streetlight(pos: Vector3) -> void:
 	add_child(glow)
 	street_lamps.append(glow)
 
+func _build_clouds() -> void:
+	var cloud_material := StandardMaterial3D.new()
+	cloud_material.albedo_color = Color(0.94,0.96,0.98,0.82)
+	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud_material.roughness = 1.0
+	for i in range(4):
+		var cloud := Node3D.new()
+		cloud.position = Vector3(-42.0+float(i)*28.0,23.0+float(i%2)*3.0,-22.0+float(i%3)*19.0)
+		add_child(cloud)
+		for part in range(4):
+			var puff := MeshInstance3D.new()
+			var puff_mesh := SphereMesh.new()
+			puff_mesh.radius = 2.2 if part == 0 else 1.65
+			puff_mesh.height = puff_mesh.radius * 1.1
+			puff.mesh = puff_mesh
+			puff.position = Vector3(float(part-1)*1.65,0.0 if part%2==0 else 0.45,0)
+			puff.scale = Vector3(1.35,0.52,0.78)
+			puff.material_override = cloud_material
+			cloud.add_child(puff)
+		city_clouds.append(cloud)
+
 func _tree(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,1,0),0.18,2,Color("#76543A"))
 	var crown := MeshInstance3D.new()
@@ -384,6 +416,7 @@ func _tree(pos: Vector3) -> void:
 	crown.position = pos+Vector3(0,2.5,0)
 	crown.material_override = _mat(Color("#52785A"))
 	add_child(crown)
+	tree_crowns.append(crown)
 
 func _update_nearby() -> void:
 	var p := player.position
