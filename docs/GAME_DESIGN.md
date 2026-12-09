@@ -53,3 +53,12 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Repayment history and cumulative principal repaid are stored in local saves. Legacy saves infer the amount already repaid from initial principal minus remaining debt.
 - The four-week operating forecast aggregates weekly payroll, equipment rental and fuel across all active projects, then compares this estimate with current cash.
 - The forecast excludes materials, transport/logistics, repairs, penalties and unexpected events. The prototype loan has no interest or scheduled installment yet; this is an explicit simplification, not a bank product model.
+
+## Client advances, progress certificates and payment delays (prototype)
+- Winning a contract triggers a simulated 10% start-up advance, credited immediately to company cash and recorded as both certified and received revenue.
+- Each validated work phase issues a progress-payment certificate. The first three phases each certify 20% of the contract; the final phase certifies the remaining balance, so the total certified amount cannot exceed the contract.
+- Certificates create client receivables rather than immediate cash. Each has a contractual due date 14 simulation days after certification and a simulated payment date that may be delayed by a further 0–14 days.
+- When the simulation reaches the payment date, the amount is transferred to cash and marked paid. Receivables and overdue receivables remain separate from actual receipts.
+- Project dashboards show the advance, certified amount, cash collected, outstanding receivables and payment schedule. Company finances aggregate outstanding and overdue client receivables.
+- Local save format is version 5. Older projects receive safe default payment fields when loaded; their already recorded cash receipts are preserved.
+- These percentages and delays are fictional game-balance rules, not real contract terms or payment guarantees.
