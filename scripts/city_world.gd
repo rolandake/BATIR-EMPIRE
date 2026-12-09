@@ -336,6 +336,7 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	var bm := CapsuleMesh.new()
 	bm.radius = 0.34
 	bm.height = 1.05
+	body.name = "Corps"
 	body.mesh = bm
 	body.position.y = 0.95
 	body.material_override = _mat(clothes)
