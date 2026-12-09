@@ -442,7 +442,7 @@ func _apply_site_decision(choice_id: String) -> void:
 		"reorganize":
 			active_project["phase_work_progress"] = int(active_project.get("phase_work_progress", 0)) + 3
 			active_project["schedule_adjustments"] = int(active_project.get("schedule_adjustments", 0)) + 1
-			projects[project_index] = project
+			projects[project_index] = active_project
 			_save_game()
 			current_site_node.call("set_decision_feedback", "Planning reorganise : 3 points de progression ajoutes sans cout supplementaire.")
 		_:
@@ -455,7 +455,7 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 	dialogue_panel.anchor_right = 0.96
 	dialogue_panel.anchor_top = 1.0
 	dialogue_panel.anchor_bottom = 1.0
-	dialogue_panel.offset_top = -270
+	dialogue_panel.offset_top = -380
 	dialogue_panel.offset_bottom = -92
 	dialogue_panel.add_theme_stylebox_override("panel", _dialogue_panel_style())
 	dialogue_panel.visible = false
@@ -527,12 +527,13 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 		var options: Array = site.call("get_available_choices")
 		for option in options:
 			var choice_button := Button.new()
+			var selected_choice_id := str(option.get("id", ""))
 			choice_button.text = str(option.get("label", "Choisir"))
 			choice_button.custom_minimum_size = Vector2(0, 42)
 			choice_button.add_theme_font_size_override("font_size", 14)
 			choices_box.add_child(choice_button)
 			choice_button.pressed.connect(func():
-				var result := str(site.call("choose_dialogue_option", str(option.get("id", ""))))
+				var result := str(site.call("choose_dialogue_option", selected_choice_id))
 				speech.text = result
 				speaker.text = "DÉCISION DU DIRECTEUR"
 				for choice_child in choices_box.get_children():
