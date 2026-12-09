@@ -148,17 +148,17 @@ func _show_creation_form() -> void:
 	if game_mode == "career":
 		_add_field_label(layout, "FINANCEMENT BANCAIRE")
 		loan_select = OptionButton.new()
-		loan_select.add_item("Aucun prêt — 0 FCFA")
+		loan_select.add_item("Aucun prêt — 0")
 		loan_select.set_item_metadata(0, 0)
-		loan_select.add_item("Petit prêt — 2 000 000 FCFA")
+		loan_select.add_item("Petit prêt — 2 M")
 		loan_select.set_item_metadata(1, 2000000)
-		loan_select.add_item("Prêt moyen — 5 000 000 FCFA")
+		loan_select.add_item("Prêt moyen — 5 M")
 		loan_select.set_item_metadata(2, 5000000)
 		loan_select.custom_minimum_size.y = 52
 		layout.add_child(loan_select)
-		_add_label(layout, "Capital de départ : 2 500 000 FCFA. Le prêt augmente ta trésorerie, mais crée une dette à rembourser.", 13, TEXT_MUTED)
+		_add_label(layout, "Capital de départ : " + _format_money(starting_cash) + ". Le prêt augmente ta trésorerie, mais crée une dette à rembourser.", 13, TEXT_MUTED)
 	else:
-		_add_label(layout, "Capital de départ libre : 25 000 000 FCFA. Aucun prêt ni difficulté financière initiale.", 13, TEXT_MUTED)
+		_add_label(layout, "Capital de départ libre : " + _format_money(starting_cash) + ". Aucun prêt ni difficulté financière initiale.", 13, TEXT_MUTED)
 
 	_add_button(layout, "CRÉER MON ENTREPRISE", _create_company)
 	_add_button(layout, "RETOUR", _show_main_menu, true)
@@ -267,15 +267,24 @@ func _calculate_payroll() -> int:
 	return total
 
 func _format_money(value: int) -> String:
-	var raw := str(value)
-	var formatted := ""
-	var count := 0
-	for i in range(raw.length() - 1, -1, -1):
-		formatted = raw[i] + formatted
-		count += 1
-		if count % 3 == 0 and i > 0:
-			formatted = " " + formatted
-	return formatted + " FCFA"
+	var absolute_value := absf(float(value))
+	var amount := float(value)
+	var suffix := ""
+	if absolute_value >= 1000000000.0:
+		amount /= 1000000000.0
+		suffix = " Md"
+	elif absolute_value >= 1000000.0:
+		amount /= 1000000.0
+		suffix = " M"
+	elif absolute_value >= 1000.0:
+		amount /= 1000.0
+		suffix = " k"
+	else:
+		return str(value)
+	var formatted := str(snappedf(amount, 0.1)).replace(".", ",")
+	if formatted.ends_with(",0"):
+		formatted = formatted.trim_suffix(",0")
+	return formatted + suffix
 
 func _has_save() -> bool:
 	var config := ConfigFile.new()
