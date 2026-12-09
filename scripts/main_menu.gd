@@ -643,7 +643,8 @@ func _apply_city_purchase(action_id: String, amount: int) -> void:
 			else:
 				personal_assets.append({"id":"used_car","name":"Voiture d'occasion fiable","kind":"Véhicule","price":amount,"status":"Possédé","purchase_day":game_day})
 		if success:
-			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":"Voiture d'occasion" if action_id == "used_car" else "Café Kandora"})
+			var purchase_name := "Voiture d'occasion" if action_id == "used_car" else ("Provisions - Épicerie du Centre" if action_id == "grocery" else "Café Kandora")
+			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":purchase_name})
 			_save_game()
 	if current_city_node != null:
 		current_city_node.call("confirm_purchase", action_id, success, personal_cash_balance)
