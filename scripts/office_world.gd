@@ -69,6 +69,10 @@ func _process(delta: float) -> void:
 			player.position = personal_car.position + Vector3(0, 0.1, 0)
 			for wheel in personal_car_wheels:
 				wheel.rotate_x(driving_speed * delta / 0.36)
+		for point_index in range(interaction_points.size()):
+			if str(interaction_points[point_index].get("kind", "")) == "personal_car":
+				interaction_points[point_index]["position"] = personal_car.position + Vector3(-1.8, 0, 0)
+				interaction_points[point_index]["action_position"] = personal_car.position + Vector3(-1.8, 0, 0)
 		elif action_state == "idle" and move_direction.length() > 0.05:
 			var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
 			var forward := -camera_basis.z
@@ -610,6 +614,15 @@ func interact() -> String:
 	if interaction_cooldown > 0.0:
 		return "Patiente un instant avant une autre action."
 	interaction_cooldown = 0.65
+	if action_state == "driving":
+		action_state = "idle"
+		player.visible = true
+		player.position = personal_car.position + Vector3(-1.8, 0, 0)
+		personal_car_door_open = true
+		if personal_car_door != null:
+			personal_car_door.rotation.y = -0.95
+		driving_speed = 0.0
+		return "Tu descends du véhicule."
 	if action_state != "idle":
 		_stand_up()
 		return "Tu te relèves et reprends tes déplacements."
