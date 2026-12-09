@@ -67,13 +67,21 @@ func _process(delta: float) -> void:
 	right.y = 0
 	var dir := (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
 	if dir.length() > 0.05:
-		player.position += dir * (10.0 if driving else 4.2) * delta
+		var travel := dir * (10.0 if driving else 4.2) * delta
+		var candidate := player.position + travel
+		candidate.x = clampf(candidate.x, -36, 36)
+		candidate.z = clampf(candidate.z, -34, 34)
+		if not _is_city_obstacle(candidate, driving):
+			player.position = candidate
+		else:
+			var slide_x := Vector3(candidate.x,player.position.y,player.position.z)
+			var slide_z := Vector3(player.position.x,player.position.y,candidate.z)
+			if not _is_city_obstacle(slide_x,driving): player.position.x = slide_x.x
+			if not _is_city_obstacle(slide_z,driving): player.position.z = slide_z.z
 		if driving and car != null:
 			for part in car.get_children():
 				if part is MeshInstance3D and part.name == "Roue":
 					part.rotation.x += delta * 13.0 * (1.0 if move_direction.y <= 0.0 else -1.0)
-		player.position.x = clampf(player.position.x, -36, 36)
-		player.position.z = clampf(player.position.z, -34, 34)
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(dir.x, dir.z), delta * 8)
 		if driving and car != null:
 			car.position = player.position
@@ -442,6 +450,26 @@ func _tree(pos: Vector3) -> void:
 		crown.material_override = _mat(Color("#52785A") if offset.x == 0 else Color("#638663"))
 		add_child(crown)
 		tree_crowns.append(crown)
+
+func _is_city_obstacle(point: Vector3, vehicle: bool) -> bool:
+	# Collision simplifiée des volumes bâtis : le personnage et la voiture ne traversent plus les façades.
+	var radius := 1.15 if vehicle else 0.48
+	var buildings := [
+		[Vector2(-25,-16),Vector2(6.0,6.5)],
+		[Vector2(22,-16),Vector2(6.5,6.5)],
+		[Vector2(-25,18),Vector2(6.5,6.5)],
+		[Vector2(23,18),Vector2(7.5,6.5)],
+		[Vector2(-9,-11),Vector2(5.0,2.6)],
+		[Vector2(8,-11),Vector2(5.0,2.6)],
+		[Vector2(9,13),Vector2(5.0,2.6)],
+		[Vector2(-9,13),Vector2(5.0,2.6)]
+	]
+	for obstacle in buildings:
+		var center: Vector2 = obstacle[0]
+		var half_size: Vector2 = obstacle[1]
+		if absf(point.x-center.x) < half_size.x+radius and absf(point.z-center.y) < half_size.y+radius:
+			return true
+	return false
 
 func _update_nearby() -> void:
 	var p := player.position
