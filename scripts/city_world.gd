@@ -11,6 +11,9 @@ var driving := false
 var car_owned := false
 var personal_cash := 0
 var clock := 0.0
+var city_environment: Environment
+var city_sun: DirectionalLight3D
+var street_lamps: Array[OmniLight3D] = []
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -22,13 +25,14 @@ func _ready() -> void:
 	env.ambient_light_energy = 0.9
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
-	world.environment = env
+	city_environment = env
+	world.environment = city_environment
 	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.3
-	sun.shadow_enabled = true
-	add_child(sun)
+	city_sun = DirectionalLight3D.new()
+	city_sun.rotation_degrees = Vector3(-48, -32, 0)
+	city_sun.light_energy = 1.3
+	city_sun.shadow_enabled = true
+	add_child(city_sun)
 	_build_city()
 	player = _person("Joueur", Color("#C68E68"), Color("#263C50"))
 	player.position = Vector3(0, 0, 3)
@@ -52,6 +56,7 @@ func set_move_direction(direction: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
+	_update_city_lighting()
 	if player == null: return
 	var forward := -camera.global_transform.basis.z
 	var right := camera.global_transform.basis.x
@@ -310,6 +315,20 @@ func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
 			leg.rotation.x = stride * sign
 	actor.position.y = absf(sin(phase * 14.0)) * (0.045 if moving else 0.008)
 
+func _update_city_lighting() -> void:
+	# Cycle jour/nuit de 4 minutes, indépendant du calendrier de carrière.
+	var daylight := (sin(clock * TAU / 240.0 - PI / 2.0) + 1.0) * 0.5
+	if city_sun != null:
+		city_sun.light_energy = lerpf(0.08,1.25,daylight)
+		city_sun.rotation_degrees = Vector3(lerpf(-8.0,-58.0,daylight),-32,0)
+	if city_environment != null:
+		city_environment.background_color = Color("#172538").lerp(Color("#91AFC1"),daylight)
+		city_environment.ambient_light_color = Color("#53647D").lerp(Color("#E7E8E4"),daylight)
+		city_environment.ambient_light_energy = lerpf(0.32,0.95,daylight)
+	for lamp in street_lamps:
+		if is_instance_valid(lamp):
+			lamp.light_energy = lerpf(0.82,0.025,daylight)
+
 func _streetlight(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,2.2,0),0.075,4.4,Color("#424A50"))
 	_box("Bras lampadaire",pos+Vector3(0.42,4.25,0),Vector3(0.9,0.09,0.12),Color("#424A50"))
@@ -321,6 +340,7 @@ func _streetlight(pos: Vector3) -> void:
 	glow.omni_range = 9.0
 	glow.shadow_enabled = false
 	add_child(glow)
+	street_lamps.append(glow)
 
 func _tree(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,1,0),0.18,2,Color("#76543A"))
