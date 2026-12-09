@@ -155,6 +155,16 @@ func _process(delta: float) -> void:
 		if float(p["pause"]) > 0.0:
 			p["pause"] = maxf(0.0, float(p["pause"]) - delta)
 			_animate_actor(actor, clock + float(p["target"]), false)
+			var partner_name := str(p.get("ambient_partner", ""))
+			if not partner_name.is_empty():
+				var partner := _find_pedestrian(partner_name)
+				if partner != null:
+					var toward_partner := partner.position - actor.position
+					actor.rotation.y = lerp_angle(actor.rotation.y, atan2(toward_partner.x, toward_partner.z), delta * 5.0)
+					var gesture_arm := actor.get_node_or_null("ArmRight") as Node3D
+					if gesture_arm != null:
+						gesture_arm.rotation.x = -0.48 + sin(clock * 4.2 + float(p["target"])) * 0.16
+						gesture_arm.rotation.z = -0.24
 			if bool(p.get("sitting", false)):
 				_set_npc_sitting_pose(actor, clock)
 			continue
@@ -177,6 +187,39 @@ func _process(delta: float) -> void:
 		else:
 			var v := target - actor.position
 			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(v.x, v.z), delta * 5.0)
+	_update_ambient_social(delta)
+
+func _find_pedestrian(actor_name: String) -> Node3D:
+	for pedestrian in pedestrians:
+		var candidate := pedestrian["actor"] as Node3D
+		if candidate != null and candidate.name == actor_name:
+			return candidate
+	return null
+
+func _update_ambient_social(delta: float) -> void:
+	# Les habitants peuvent se saluer spontanément lorsqu'ils se croisent.
+	for i in range(pedestrians.size()):
+		pedestrians[i]["social_cooldown"] = maxf(0.0, float(pedestrians[i].get("social_cooldown", 0.0)) - delta)
+	for i in range(pedestrians.size()):
+		var first: Node3D = pedestrians[i]["actor"]
+		if float(pedestrians[i].get("social_cooldown", 0.0)) > 0.0 or float(pedestrians[i]["pause"]) > 0.0:
+			continue
+		if bool(pedestrians[i].get("sitting", false)) or (first.name == conversation_npc_name and conversation_timer > 0.0):
+			continue
+		for j in range(i + 1, pedestrians.size()):
+			var second: Node3D = pedestrians[j]["actor"]
+			if float(pedestrians[j].get("social_cooldown", 0.0)) > 0.0 or float(pedestrians[j]["pause"]) > 0.0:
+				continue
+			if bool(pedestrians[j].get("sitting", false)) or (second.name == conversation_npc_name and conversation_timer > 0.0):
+				continue
+			if Vector2(first.position.x-second.position.x, first.position.z-second.position.z).length() <= 1.35:
+				pedestrians[i]["pause"] = 2.25
+				pedestrians[j]["pause"] = 2.25
+				pedestrians[i]["ambient_partner"] = second.name
+				pedestrians[j]["ambient_partner"] = first.name
+				pedestrians[i]["social_cooldown"] = 22.0
+				pedestrians[j]["social_cooldown"] = 22.0
+				break
 
 func _build_city() -> void:
 	_box("Sol urbain", Vector3(0,-0.4,0), Vector3(80,0.8,80), Color("#9A9B83"))
