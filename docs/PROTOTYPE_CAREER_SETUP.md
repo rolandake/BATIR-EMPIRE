@@ -19,6 +19,9 @@
 - L’historique des achats est sauvegardé et consultable ; chaque phase affiche les quantités de matériaux requises et disponibles.
 - Le lancement d’une phase est bloqué si le stock requis est insuffisant ; les quantités consommées sont déduites du stock. Les achats de matériaux débitent la trésorerie au moment de l’approvisionnement, tandis que les coûts hors matériaux sont débités au lancement de la phase.
 - Le tableau de bord affiche désormais la trésorerie réelle après dépenses et encaissements ; les chantiers et leurs flux sont sauvegardés.
+- Chaque chantier dispose d’une durée contractuelle simulée de 120 jours et d’un compteur de temps écoulé ; le joueur peut faire avancer le calendrier par tranches de sept jours.
+- Les salariés recrutés peuvent être affectés individuellement à un chantier ; les affectations sont conservées dans la sauvegarde.
+- En cas de retard, une pénalité fictive de 0,5 % du marché par semaine entamée est appliquée, plafonnée à 10 % du marché ; la réputation baisse également. Le compteur global de jours est sauvegardé.
 - Reprise de partie avec restauration du profil, de l'équipe et de l'historique des offres.
 
 ## Convention monétaire
@@ -32,7 +35,8 @@
 - Le score technique dépend pour l'instant de l'effectif recruté ; les compétences détaillées, le matériel, les références et la capacité financière seront intégrés dans l'évaluation avancée.
 - Les coûts de chantier et paiements sont encore des ratios simplifiés du montant du contrat ; ils ne constituent pas un DQE détaillé ni un échéancier contractuel réel.
 - Les fournisseurs, prix et quantités de matériaux sont fictifs et indicatifs. Les besoins sont des hypothèses fixes par phase, non calculées à partir d’un DQE ou d’un métré réel. Les prix d’achat réels peuvent différer de la ventilation comptable forfaitaire.
-- Les effectifs affectés, délais calendaires, retards et pénalités ne sont pas encore simulés.
+- Le planning est volontairement simplifié : durée forfaitaire de 120 jours pour chaque chantier, progression du calendrier par pas de sept jours et pénalité illustrative de 0,5 % par semaine de retard, plafonnée à 10 %. Il ne s’agit pas d’une clause contractuelle réelle.
+- Les affectations de personnel sont enregistrées, mais elles ne déclenchent pas encore de paie périodique ni de calcul de productivité ou de disponibilité entre plusieurs chantiers.
 - Les événements de concurrence sont simulés ; il ne s'agit pas de véritables marchés ni de données économiques réelles.
 
 ## Vérifications manuelles à réaliser
@@ -45,6 +49,7 @@
 7. Si un marché est gagné, ouvrir le portefeuille de chantiers et lancer les quatre phases ; vérifier les dépenses, encaissements, avancement et réception.
 8. Vérifier que la trésorerie ne peut pas devenir négative par une phase non finançable et que la partie restaurée conserve les chantiers et leurs flux.
 9. Reprendre la partie et vérifier que l'historique des appels d'offres est conservé.
+10. Affecter un salarié à un chantier, simuler plusieurs semaines, vérifier la sauvegarde du planning et l’application des pénalités uniquement après le délai contractuel.
 
 ## Vérification automatisée
 Le workflow GitHub Actions `.github/workflows/godot-validation.yml` lance un import Godot 4 en mode headless, puis démarre brièvement la scène principale. La validation ne sera considérée comme réussie qu'après réception d'une exécution Actions verte. Aucun export APK Android n'est encore réalisé.
