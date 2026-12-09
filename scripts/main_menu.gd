@@ -34,6 +34,8 @@ var career_path := ""
 var narrative_flags: Dictionary = {}
 var choice_history: Array = []
 var last_choice_summary := ""
+var deferred_events: Array = []
+var active_story_event: Dictionary = {}
 var narrative_effects: Dictionary = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
@@ -191,6 +193,8 @@ func _reset_new_game() -> void:
 	career_path = ""
 	narrative_flags.clear()
 	choice_history.clear()
+	deferred_events.clear()
+	active_story_event.clear()
 	last_choice_summary = ""
 	narrative_effects = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 	specialty = "Génie civil"
@@ -311,6 +315,7 @@ func _apply_narrative_choice(option: Dictionary) -> void:
 			effect_parts.append(str(key).capitalize() + " " + ("+" if amount > 0 else "") + str(amount))
 	last_choice_summary = "CONSÉQUENCES IMMÉDIATES : " + (", ".join(effect_parts) if not effect_parts.is_empty() else "aucune variation financière immédiate") + ". Ton choix est conservé dans ton parcours."
 	choice_history.append({"stage": narrative_stage, "choice": str(option["id"]), "label": str(option["label"]), "effects": effects, "summary": last_choice_summary})
+	_schedule_choice_consequence(option)
 	narrative_stage += 1
 	if narrative_stage >= 3:
 		starting_cash = maxi(500000, starting_cash + int(narrative_effects.get("cash", 0)))
@@ -865,6 +870,77 @@ func _show_finances() -> void:
 	_add_label(layout, "Les achats encore présents en stock sont comptés comme actifs, pas comme dépenses consommées.", 12, TEXT_MUTED)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
+
+func _schedule_choice_consequence(option: Dictionary) -> void:
+	var choice_id := str(option.get("id", ""))
+	var event: Dictionary = {}
+	match choice_id:
+		"emploi", "poste", "etudes_soir":
+			event = {"id":"colleague_recontact","title":"Une ancienne connaissance reprend contact","description":"Un collègue rencontré au début de ton parcours t'appelle. Il a entendu parler de ton sérieux et te propose de participer à une petite étude rémunérée en dehors de tes horaires habituels.","due_day":game_day + 28,"choices":[{"id":"accept_sidework","label":"Accepter la mission complémentaire","benefit":"Revenu additionnel et réseau renforcé","cost":"Charge de travail et fatigue supplémentaires","effects":{"cash":90000,"network":1,"stress":1},"flag":"accepted_sidework"},{"id":"decline_sidework","label":"Refuser pour préserver ton équilibre","benefit":"Tu protèges ton temps et ta qualité de travail","cost":"Tu renonces à un revenu et à un contact professionnel","effects":{"stress":-1},"flag":"declined_sidework"}]}
+		"stage", "stage_long", "mentor_path", "formation", "full_specialization":
+			event = {"id":"mentor_recommendation","title":"Une recommandation inattendue","description":"Ton ancien encadrant a suivi tes efforts. Il te recommande auprès d'un bureau d'études qui cherche un profil sérieux pour une mission exigeante.","due_day":game_day + 35,"choices":[{"id":"take_recommendation","label":"Accepter la mission proposée","benefit":"Expérience reconnue et nouveau contact stratégique","cost":"Délais serrés et forte exigence de qualité","effects":{"experience":2,"network":2,"stress":1},"flag":"mentor_recommendation_accepted"},{"id":"ask_more_time","label":"Demander un délai pour mieux te préparer","benefit":"Tu sécurises tes méthodes et tes disponibilités","cost":"Le recruteur peut choisir un autre candidat","effects":{"experience":1,"network":1},"flag":"mentor_recommendation_delayed"}]}
+		"independant", "mission_seule", "mission_mentor", "solo_delivery", "guided_delivery":
+			event = {"id":"first_client_return","title":"Le premier client revient","description":"Le client de ta première mission te recontacte. Il apprécie le travail réalisé et souhaite une nouvelle intervention. Il demande toutefois un délai court et un prix ferme.","due_day":game_day + 30,"choices":[{"id":"client_fast","label":"Accepter le délai court avec un prix ferme","benefit":"Contrat rapide et recommandation possible","cost":"Marge réduite si les imprévus augmentent","effects":{"cash":120000,"reputation":1,"stress":2},"flag":"client_fast_contract"},{"id":"client_negotiate","label":"Négocier un délai réaliste","benefit":"Meilleure maîtrise de la qualité et des coûts","cost":"Le client peut réduire le périmètre","effects":{"cash":70000,"reputation":2,"experience":1},"flag":"client_negotiated"},{"id":"client_decline","label":"Décliner avec professionnalisme","benefit":"Tu préserves tes engagements en cours","cost":"Tu perds cette recette immédiate","effects":{"reputation":1,"stress":-1},"flag":"client_declined"}]}
+		"etudes", "assistant", "mixte", "independant_progressif":
+			event = {"id":"training_opportunity","title":"Une porte s'ouvre dans ta spécialité","description":"Une structure professionnelle organise une session pratique. Ta participation pourrait accélérer ton apprentissage et te faire rencontrer de futurs partenaires.","due_day":game_day + 32,"choices":[{"id":"pay_training","label":"Investir dans la formation","benefit":"Compétence et crédibilité supplémentaires","cost":"Frais de participation","effects":{"cash":-40000,"experience":3,"network":1},"flag":"invested_training"},{"id":"network_training","label":"Participer comme bénévole organisateur","benefit":"Contacts et visibilité sans frais importants","cost":"Temps personnel mobilisé","effects":{"network":2,"experience":1,"stress":1},"flag":"volunteer_training"},{"id":"skip_training","label":"Reporter et rester concentré sur tes priorités","benefit":"Tu conserves tes ressources disponibles","cost":"Tu manques une occasion de réseau","effects":{"cash":0},"flag":"postponed_training"}]}
+		"creer_maintenant", "early_entrepreneur", "consolider", "delayed_entrepreneur", "associer", "partnership_route":
+			event = {"id":"business_contact","title":"Une opportunité de collaboration","description":"Un professionnel de ton réseau te propose de répondre ensemble à une demande de travaux. La collaboration peut renforcer le dossier, mais les responsabilités doivent être clarifiées.","due_day":game_day + 45,"choices":[{"id":"partner_formal","label":"Formaliser un partenariat avec responsabilités écrites","benefit":"Compétences complémentaires et risque mieux réparti","cost":"Négociation plus longue et partage de marge","effects":{"network":3,"experience":1,"cash":30000},"flag":"formalized_partnership"},{"id":"partner_trial","label":"Commencer par une petite mission commune","benefit":"Tester la relation avant de s'engager davantage","cost":"Opportunité plus limitée au départ","effects":{"network":2,"experience":2},"flag":"trial_partnership"},{"id":"partner_decline","label":"Décliner et développer ton activité seul","benefit":"Tu conserves ton autonomie de décision","cost":"Tu renonces aux moyens du partenaire","effects":{"experience":1},"flag":"declined_partnership"}]}
+	if event.is_empty():
+		return
+	event["resolved"] = false
+	deferred_events.append(event)
+
+func _process_deferred_story_events() -> bool:
+	for index in range(deferred_events.size()):
+		var event: Dictionary = deferred_events[index]
+		if not bool(event.get("resolved", false)) and int(event.get("due_day", 999999)) <= game_day:
+			active_story_event = event
+			deferred_events.remove_at(index)
+			_show_story_event(event)
+			return true
+	return false
+
+func _show_story_event(event: Dictionary) -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "BÂTIR EMPIRE • ÉVÉNEMENT DE CARRIÈRE", 13, ACCENT)
+	_add_label(layout, str(event.get("title", "Un nouvel événement")), 28)
+	_add_label(layout, str(event.get("description", "")), 17, TEXT_MAIN)
+	_add_label(layout, "Cette situation est liée à ton parcours et aux décisions prises auparavant.", 13, TEXT_MUTED)
+	for option in event.get("choices", []):
+		var button := Button.new()
+		button.text = str(option.get("label", "")) + "\n+" + str(option.get("benefit", "")) + "\n↳ " + str(option.get("cost", ""))
+		button.custom_minimum_size = Vector2(0, 86)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var style := StyleBoxFlat.new()
+		style.bg_color = PANEL
+		style.set_corner_radius_all(12)
+		style.content_margin_left = 14
+		style.content_margin_right = 14
+		style.content_margin_top = 10
+		style.content_margin_bottom = 10
+		button.add_theme_stylebox_override("normal", style)
+		button.pressed.connect(_resolve_story_event.bind(option))
+		layout.add_child(button)
+
+func _resolve_story_event(option: Dictionary) -> void:
+	var effects: Dictionary = option.get("effects", {})
+	for key in effects:
+		var amount := int(effects[key])
+		if key == "cash":
+			cash_balance = maxi(0, cash_balance + amount)
+		elif key == "reputation":
+			reputation = clampi(reputation + amount, 0, 100)
+		else:
+			narrative_effects[key] = int(narrative_effects.get(key, 0)) + amount
+	narrative_flags[str(option.get("flag", option.get("id", "story_event")))] = true
+	choice_history.append({"stage":"deferred_event","event":str(active_story_event.get("id","")),"choice":str(option.get("id","")),"label":str(option.get("label","")),"effects":effects,"day":game_day})
+	last_choice_summary = "ÉVÉNEMENT RÉSOLU : " + str(active_story_event.get("title", "")) + " — " + str(option.get("benefit", "")) + ". Contrepartie : " + str(option.get("cost", "")) + "."
+	active_story_event.clear()
+	_save_game()
+	_show_finances()
+
+
 func _advance_calendar_week() -> void:
 	var has_active_project := false
 	for project in projects:
@@ -876,6 +952,8 @@ func _advance_calendar_week() -> void:
 		return
 	game_day += 7
 	_process_client_payments()
+	if _process_deferred_story_events():
+		return
 	_save_game()
 	_show_finances()
 
@@ -1143,6 +1221,8 @@ func _save_game() -> void:
 	config.set_value("game", "narrative_flags", narrative_flags)
 	config.set_value("game", "choice_history", choice_history)
 	config.set_value("game", "last_choice_summary", last_choice_summary)
+	config.set_value("game", "deferred_events", deferred_events)
+	config.set_value("game", "active_story_event", active_story_event)
 	config.set_value("game", "narrative_effects", narrative_effects)
 	config.save(SAVE_PATH)
 
@@ -1157,6 +1237,8 @@ func _load_game() -> void:
 	narrative_flags = config.get_value("game", "narrative_flags", {})
 	choice_history = config.get_value("game", "choice_history", [])
 	last_choice_summary = str(config.get_value("game", "last_choice_summary", ""))
+	deferred_events = config.get_value("game", "deferred_events", [])
+	active_story_event = config.get_value("game", "active_story_event", {})
 	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
