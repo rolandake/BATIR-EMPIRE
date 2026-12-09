@@ -147,3 +147,5 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 
 - Les personnages du siège reçoivent un second passage de finition sur les vêtements et le visage : cols de chemise, nœud de cravate, bouton de veste, bouche, favoris, plis de pantalon et semelles distinctes.
 - Cette amélioration enrichit les silhouettes procédurales sans prétendre remplacer des modèles humains réalistes. Les prochaines étapes restent l'intégration de modèles GLB optimisés, de matériaux PBR et d'animations squelettiques.
+
+- Variation des silhouettes en ville : les passants utilisent désormais une tenue décontractée avec détails de poche et de couture, tandis que les membres du siège conservent une tenue professionnelle. Les détails communs du visage et des chaussures restent partagés.
