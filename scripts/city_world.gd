@@ -148,6 +148,18 @@ func _build_city() -> void:
 	_build_block("CENTRE FINANCIER", Vector3(22,0,-16), Vector3(13,14,13), Color("#AABBC3"))
 	_build_block("RÉSIDENCE DES JARDINS", Vector3(-25,0,18), Vector3(13,10,13), Color("#D4C9B7"))
 	_build_block("GALERIE COMMERCIALE", Vector3(23,0,18), Vector3(15,8,13), Color("#D5D9D5"))
+	# Extension du quartier résidentiel : rues secondaires, immeubles bas et espaces verts.
+	_box("Rue résidentielle nord",Vector3(0,0.025,-29),Vector3(72,0.08,7),Color("#394149"))
+	_box("Rue résidentielle sud",Vector3(0,0.025,29),Vector3(72,0.08,7),Color("#394149"))
+	for x in [-30,-18,18,30]:
+		_build_block("RÉSIDENCE KANDORA",Vector3(float(x),0,-29),Vector3(7.5,7.5,6.5),Color("#C9BDAE") if x<0 else Color("#B8C8C2"))
+		_build_block("IMMEUBLE DES ACACIAS",Vector3(float(x),0,29),Vector3(7.5,8.5,6.5),Color("#C7C9BD") if x<0 else Color("#C6B7A8"))
+	for x in [-34,-26,-18,-10,10,18,26,34]:
+		_tree(Vector3(float(x),0,-23.5))
+		_tree(Vector3(float(x),0,23.5))
+	_box("Jardin résidentiel",Vector3(0,0.12,29),Vector3(10,0.2,5.5),Color("#82977A"))
+	_bench(Vector3(-2,0.28,29),0.0)
+	_bench(Vector3(2,0.28,29),PI)
 	_shop("CAFÉ KANDORA", Vector3(-9,0,-11), Color("#8A5639"), true)
 	_shop("ÉPICERIE DU CENTRE", Vector3(8,0,-11), Color("#557D63"), false)
 	_shop("AUTO OCCASION", Vector3(9,0,13), Color("#3F647C"), false)
@@ -663,7 +675,15 @@ func _is_city_obstacle(point: Vector3, vehicle: bool) -> bool:
 		[Vector2(-9,-11),Vector2(5.0,2.6)],
 		[Vector2(8,-11),Vector2(5.0,2.6)],
 		[Vector2(9,13),Vector2(5.0,2.6)],
-		[Vector2(-9,13),Vector2(5.0,2.6)]
+		[Vector2(-9,13),Vector2(5.0,2.6)],
+		[Vector2(-30,-29),Vector2(4.2,3.8)],
+		[Vector2(-18,-29),Vector2(4.2,3.8)],
+		[Vector2(18,-29),Vector2(4.2,3.8)],
+		[Vector2(30,-29),Vector2(4.2,3.8)],
+		[Vector2(-30,29),Vector2(4.2,3.8)],
+		[Vector2(-18,29),Vector2(4.2,3.8)],
+		[Vector2(18,29),Vector2(4.2,3.8)],
+		[Vector2(30,29),Vector2(4.2,3.8)]
 	]
 	for obstacle in buildings:
 		var center: Vector2 = obstacle[0]
