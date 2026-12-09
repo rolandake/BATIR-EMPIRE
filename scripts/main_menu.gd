@@ -899,8 +899,6 @@ func _apply_relationship_choice(choice_id: String) -> void:
 			changes = {"partner": -1}
 		"client_negotiate":
 			changes = {"client": 5}
-		"client_fast":
-			changes = {"client": 2}
 		"client_declined":
 			changes = {"client": 1}
 		"network_training", "volunteer_training":
@@ -909,16 +907,12 @@ func _apply_relationship_choice(choice_id: String) -> void:
 			changes = {"mentor": -1}
 		"pay_training", "invested_training":
 			changes = {"mentor": 2}
-		"decline_sidework":
-			changes = {"colleague": -1}
 		"client_negotiated":
 			changes = {"client": 4}
 		"formalized_partnership":
 			changes = {"partner": 6}
 		"trial_partnership":
 			changes = {"partner": 3}
-		"declined_partnership":
-			changes = {"partner": -1}
 	for key in changes:
 		relationships[key] = clampi(int(relationships.get(key, 0)) + int(changes[key]), -100, 100)
 		relationship_notes[key] = "Dernière évolution : " + choice_id.replace("_", " ") + "."
@@ -1014,7 +1008,7 @@ func _resolve_story_event(option: Dictionary) -> void:
 		elif key == "reputation":
 			reputation = clampi(reputation + amount, 0, 100)
 		else:
-				narrative_effects[key] = int(narrative_effects.get(key, 0)) + amount
+			narrative_effects[key] = int(narrative_effects.get(key, 0)) + amount
 	_apply_relationship_choice(str(option.get("id", "")))
 	narrative_flags[str(option.get("flag", option.get("id", "story_event")))] = true
 	choice_history.append({"stage":"deferred_event","event":str(active_story_event.get("id","")),"choice":str(option.get("id","")),"label":str(option.get("label","")),"effects":effects,"day":game_day})
