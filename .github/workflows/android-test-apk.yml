@@ -44,17 +44,22 @@ jobs:
       - name: Prepare Android debug signing key
         run: |
           mkdir -p /tmp/android
-          keytool -genkeypair -v \\
-            -keystore /tmp/android/debug.keystore \\
-            -storepass android \\
-            -alias androiddebugkey \\
-            -keypass android \\
-            -dname "CN=Android Debug,O=Android,C=US" \\
-            -keyalg RSA -keysize 2048 -validity 10000
+          keytool -genkeypair -v -keystore /tmp/android/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Configure temporary debug keystore
         run: |
-          sed -i '/^\\[preset.0.options\\]/a keystore/debug="/tmp/android/debug.keystore"\\nkeystore/debug_user="androiddebugkey"\\nkeystore/debug_password="android"' export_presets.cfg
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          content = path.read_text()
+          marker = "[preset.0.options]"
+          settings = 'keystore/debug="/tmp/android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n'
+          if marker not in content:
+              raise SystemExit("Android export preset options section not found")
+          if 'keystore/debug="/tmp/android/debug.keystore"' not in content:
+              content = content.replace(marker, marker + "\n" + settings.rstrip(), 1)
+          path.write_text(content)
+          PY
 
       - name: Import project
         run: godot --headless --editor --path . --quit
