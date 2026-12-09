@@ -1175,7 +1175,13 @@ func _load_game() -> void:
 	tender_history = config.get_value("game", "tender_history", [])
 	reputation = int(config.get_value("game", "reputation", 50))
 	game_day = int(config.get_value("game", "game_day", 1))
-	_show_dashboard()
+	if game_mode == "career" and company_name.is_empty():
+		if narrative_stage < 3:
+			_show_narrative_scene()
+		else:
+			_show_creation_form()
+	else:
+		_show_dashboard()
 
 func _save_and_confirm() -> void:
 	_save_game()
