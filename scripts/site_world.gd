@@ -24,6 +24,9 @@ var interaction_cooldown := 0.0
 var engaged_worker: Node3D
 var mixer_drum: Node3D
 var crane_hook: Node3D
+var site_sun: DirectionalLight3D
+var site_environment: Environment
+const DAY_CYCLE_SECONDS := 240.0
 
 func _ready() -> void:
 	_build_environment()
@@ -36,6 +39,7 @@ func set_move_direction(direction: Vector2) -> void:
 func _process(delta: float) -> void:
 	elapsed += delta
 	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
+	_update_day_night()
 	if mixer_drum != null:
 		mixer_drum.rotation.z = sin(elapsed * 1.8) * 0.12
 	if crane_hook != null:
@@ -82,19 +86,34 @@ func _process(delta: float) -> void:
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#91A7B4")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#E4E9E7")
-	env.ambient_light_energy = 0.85
-	world_env.environment = env
+	site_environment = Environment.new()
+	site_environment.background_mode = Environment.BG_COLOR
+	site_environment.background_color = Color("#91A7B4")
+	site_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	site_environment.ambient_light_color = Color("#E4E9E7")
+	site_environment.ambient_light_energy = 0.85
+	world_env.environment = site_environment
 	add_child(world_env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_energy = 1.35
-	sun.shadow_enabled = true
-	add_child(sun)
+	site_sun = DirectionalLight3D.new()
+	site_sun.rotation_degrees = Vector3(-48, -28, 0)
+	site_sun.light_energy = 1.35
+	site_sun.shadow_enabled = true
+	add_child(site_sun)
+
+
+func _update_day_night() -> void:
+	if site_sun == null or site_environment == null:
+		return
+	# Une journée complète dure quatre minutes dans cette tranche de simulation.
+	var cycle_position := fposmod(elapsed, DAY_CYCLE_SECONDS) / DAY_CYCLE_SECONDS
+	var daylight := clampf((sin((cycle_position - 0.25) * TAU) + 1.0) * 0.5, 0.0, 1.0)
+	var sun_height := lerpf(-8.0, -62.0, daylight)
+	site_sun.rotation_degrees = Vector3(sun_height, -28.0, 0.0)
+	site_sun.light_energy = lerpf(0.16, 1.35, daylight)
+	site_environment.ambient_light_energy = lerpf(0.32, 0.88, daylight)
+	site_environment.ambient_light_color = Color("#596575").lerp(Color("#E4E9E7"), daylight)
+	site_environment.background_color = Color("#202B3A").lerp(Color("#91A7B4"), daylight)
+
 
 func _build_site() -> void:
 	_add_box("Chantier - sol", Vector3(0, -0.25, 0), Vector3(30, 0.5, 24), SOIL)
