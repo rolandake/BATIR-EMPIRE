@@ -28,6 +28,8 @@ var company_display_name := "VOTRE ENTREPRISE"
 var owned_personal_assets: Array = []
 var personal_property_root: Node3D
 var property_inside := false
+var personal_car_door: Node3D
+var personal_car_door_open := false
 
 func _ready() -> void:
 	_build_environment()
@@ -326,6 +328,7 @@ func _build_personal_property() -> void:
 		_add_box_to(personal_property_root, "Parking marking", Vector3(10.0, 0.075, line_z), Vector3(4.2, 0.025, 0.07), Color("#E8E5D8"))
 	if owns_car:
 		_create_personal_car(Vector3(10.0, 0.12, 1.0), Color("#D87936") if _has_personal_asset("new_car") else Color("#7C8992"))
+		_add_interaction("Inspecter ton véhicule", Vector3(8.4, 0, 1.0), "personal_car", Vector3(8.4, 0, 1.0), 0.0)
 	if owns_land or owns_house or house_under_construction:
 		_add_box_to(personal_property_root, "Private residential plot", Vector3(18.0, 0.015, -1.5), Vector3(9.0, 0.08, 8.0), Color("#82916D"))
 		for edge in [-5.5, 2.5]:
@@ -343,7 +346,10 @@ func _build_personal_property() -> void:
 	property_label.modulate = Color("#F2A900")
 	property_label.position = Vector3(15.0, 2.8, 4.0)
 	personal_property_root.add_child(property_label)
-	_add_interaction("Garage et propriété personnelle", Vector3(10.0, 0, 4.0), "property", Vector3(10.0, 0, 4.0), 0.0)
+	if owns_house:
+		_add_interaction("Entrer dans ta maison", Vector3(18.0, 0, -4.0), "property", Vector3(18.0, 0, -3.35), 0.0)
+	elif owns_land or house_under_construction:
+		_add_interaction("Visiter ton terrain", Vector3(18.0, 0, 3.0), "property_land", Vector3(18.0, 0, 3.0), 0.0)
 
 
 func _has_personal_asset(asset_id: String) -> bool:
@@ -362,12 +368,21 @@ func _enter_personal_house() -> void:
 	if interior == null:
 		interior = Node3D.new()
 		interior.name = "Personal house interior"
-		interior.position = Vector3(18.0, 0.08, 8.0)
+		interior.position = Vector3(18.0, 0.08, -1.5)
 		personal_property_root.add_child(interior)
 		_add_box_to(interior, "Interior floor", Vector3(0, 0.08, 0), Vector3(7.2, 0.16, 5.8), Color("#C7BBA7"))
 		_add_box_to(interior, "Interior back wall", Vector3(0, 1.55, -2.85), Vector3(7.2, 3.0, 0.16), Color("#E5DED1"))
 		_add_box_to(interior, "Interior left wall", Vector3(-3.55, 1.55, 0), Vector3(0.16, 3.0, 5.8), Color("#E5DED1"))
 		_add_box_to(interior, "Interior right wall", Vector3(3.55, 1.55, 0), Vector3(0.16, 3.0, 5.8), Color("#E5DED1"))
+		_add_box_to(interior, "Interior ceiling", Vector3(0, 3.05, 0), Vector3(7.2, 0.14, 5.8), Color("#F0EADF"))
+		_add_box_to(interior, "Bedroom divider", Vector3(0.15, 1.35, 0.65), Vector3(0.14, 2.5, 2.7), Color("#D7CFC1"))
+		_add_box_to(interior, "Kitchen counter", Vector3(-2.45, 0.72, -1.8), Vector3(1.4, 0.18, 1.25), Color("#777F83"))
+		_add_box_to(interior, "Kitchen cabinet", Vector3(-2.45, 0.38, -1.8), Vector3(1.4, 0.62, 1.2), Color("#795C43"))
+		_add_box_to(interior, "Kitchen sink", Vector3(-2.45, 0.84, -1.8), Vector3(0.58, 0.06, 0.48), Color("#AEB9BC"))
+		_add_box_to(interior, "Dining table", Vector3(-1.0, 0.78, 1.95), Vector3(1.35, 0.12, 0.85), Color("#79583F"))
+		for chair_x in [-1.8, -0.2]:
+			_add_box_to(interior, "Dining chair seat", Vector3(chair_x, 0.48, 1.95), Vector3(0.48, 0.12, 0.48), Color("#6A5140"))
+			_add_box_to(interior, "Dining chair back", Vector3(chair_x, 0.85, 2.15), Vector3(0.48, 0.75, 0.12), Color("#6A5140"))
 		_add_box_to(interior, "Living room rug", Vector3(-1.0, 0.18, 0.4), Vector3(3.0, 0.06, 2.0), Color("#9B7658"))
 		_add_box_to(interior, "Living room sofa", Vector3(-1.0, 0.62, -0.45), Vector3(2.8, 0.78, 0.85), Color("#687D78"))
 		_add_box_to(interior, "Sofa back", Vector3(-1.0, 1.0, -0.82), Vector3(2.8, 0.8, 0.22), Color("#526963"))
@@ -381,9 +396,12 @@ func _enter_personal_house() -> void:
 		_add_box_to(interior, "Ceiling light", Vector3(0, 2.9, 0), Vector3(1.0, 0.08, 0.45), Color("#F5DFA4"))
 		_add_interaction("Sortie de la maison", Vector3(0, 0, 2.3) + interior.position, "property_exit", Vector3(0, 0, 2.3) + interior.position, PI)
 		interior.visible = false
+	var exterior_house := personal_property_root.get_node_or_null("Owned family house") as Node3D
+	if exterior_house != null:
+		exterior_house.visible = false
 	interior.visible = true
-	player.position = Vector3(18.0, 0, 10.0)
-	player.rotation.y = PI
+	player.position = Vector3(18.0, 0, -3.35)
+	player.rotation.y = 0.0
 	nearby_interaction = {"label":"Sortie de la maison","kind":"property_exit","position":player.position}
 
 
@@ -392,9 +410,12 @@ func _exit_personal_house() -> void:
 	var interior := personal_property_root.get_node_or_null("Personal house interior") as Node3D
 	if interior != null:
 		interior.visible = false
-	player.position = Vector3(10.0, 0, 4.0)
+	var exterior_house := personal_property_root.get_node_or_null("Owned family house") as Node3D
+	if exterior_house != null:
+		exterior_house.visible = true
+	player.position = Vector3(18.0, 0, -4.0)
 	player.rotation.y = 0.0
-	nearby_interaction = {"label":"Garage et propriété personnelle","kind":"property","position":Vector3(10.0, 0, 4.0)}
+	nearby_interaction = {"label":"Entrer dans ta maison","kind":"property","position":Vector3(18.0, 0, -4.0)}
 
 
 func _create_personal_car(position: Vector3, paint: Color) -> void:
@@ -423,6 +444,12 @@ func _create_personal_car(position: Vector3, paint: Color) -> void:
 	for side in [-1.0, 1.0]:
 		_add_box_to(car, "Headlamp", Vector3(side * 0.62, 0.58, -1.92), Vector3(0.38, 0.18, 0.06), Color("#F4E9C8"))
 		_add_box_to(car, "Rear lamp", Vector3(side * 0.62, 0.58, 1.92), Vector3(0.34, 0.18, 0.06), Color("#B84E43"))
+	personal_car_door = Node3D.new()
+	personal_car_door.name = "Driver door hinge"
+	personal_car_door.position = Vector3(-0.92, 0.88, -0.35)
+	car.add_child(personal_car_door)
+	_add_box_to(personal_car_door, "Driver door", Vector3(-0.42, 0, 0), Vector3(0.88, 0.62, 0.12), paint)
+	_add_box_to(personal_car_door, "Driver door window", Vector3(-0.42, 0.42, 0), Vector3(0.78, 0.36, 0.08), Color("#83A9B9"))
 
 
 func _create_personal_house(position: Vector3, under_construction: bool) -> void:
@@ -597,6 +624,13 @@ func interact() -> String:
 	if kind == "property_exit":
 		_exit_personal_house()
 		return "Tu sors de ta maison et retournes dans la cour."
+	if kind == "personal_car":
+		personal_car_door_open = not personal_car_door_open
+		if personal_car_door != null:
+			personal_car_door.rotation.y = -0.95 if personal_car_door_open else 0.0
+		return "Tu ouvres la portière conducteur." if personal_car_door_open else "Tu refermes la portière. Véhicule verrouillé."
+	if kind == "property_land":
+		return "Tu visites ta parcelle. La construction de ta maison sera possible dès que tu auras financé le projet."
 	return "Action effectuée."
 
 func _start_meeting() -> void:
