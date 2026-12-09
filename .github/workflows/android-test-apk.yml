@@ -48,18 +48,13 @@ jobs:
 
       - name: Configure temporary debug keystore
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("export_presets.cfg")
-          content = path.read_text()
-          marker = "[preset.0.options]"
-          settings = 'keystore/debug="/tmp/android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n'
-          if marker not in content:
-              raise SystemExit("Android export preset options section not found")
-          if 'keystore/debug="/tmp/android/debug.keystore"' not in content:
-              content = content.replace(marker, marker + "\n" + settings.rstrip(), 1)
-          path.write_text(content)
-          PY
+          set -eux
+          if ! grep -q 'keystore/debug="/tmp/android/debug.keystore"' export_presets.cfg; then
+            sed -i '/^\[preset.0.options\]$/a keystore/debug="/tmp/android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"' export_presets.cfg
+          fi
+          grep -q 'keystore/debug="/tmp/android/debug.keystore"' export_presets.cfg
+          grep -q 'keystore/debug_user="androiddebugkey"' export_presets.cfg
+          grep -q 'keystore/debug_password="android"' export_presets.cfg
 
       - name: Import project
         run: godot --headless --editor --path . --quit
