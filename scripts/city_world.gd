@@ -208,12 +208,14 @@ func interact() -> String:
 			return "AUTO OCCASION — Berline d'occasion proposée à 3,5 M. L'achat sera confirmé selon ton compte personnel."
 		"enter_car":
 			driving = true
+			player.visible = false
 			car.position = player.position
 			car.rotation.y = player.rotation.y
 			car.visible = true
 			return "Tu prends le volant. Les commandes directionnelles te permettent de circuler dans Kandora."
 		"exit_car":
 			driving = false
+			player.visible = true
 			player.position += Vector3(1.8,0,0)
 			return "Tu as garé la voiture et tu es descendu."
 		"grocery":
