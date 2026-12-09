@@ -174,7 +174,6 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 func _add_person_mesh(parent: Node3D, label: String, mesh: PrimitiveMesh, position: Vector3, dimensions: Vector3, color: Color) -> void:
 	var part := MeshInstance3D.new()
 	part.name = label
-	mesh.radius = dimensions.x * 0.5 if mesh is SphereMesh else mesh.radius
 	if mesh is CapsuleMesh:
 		mesh.radius = dimensions.x * 0.5
 		mesh.height = dimensions.y
