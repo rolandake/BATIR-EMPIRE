@@ -106,12 +106,21 @@ func _build_environment() -> void:
 	site_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	site_environment.ambient_light_color = Color("#E4E9E7")
 	site_environment.ambient_light_energy = 0.85
+	site_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	site_environment.tonemap_exposure = 1.02
+	site_environment.glow_enabled = true
+	site_environment.glow_intensity = 0.18
+	site_environment.glow_strength = 0.5
 	world_env.environment = site_environment
 	add_child(world_env)
 	site_sun = DirectionalLight3D.new()
 	site_sun.rotation_degrees = Vector3(-48, -28, 0)
 	site_sun.light_energy = 1.35
+	site_sun.light_color = Color("#FFF0D8")
 	site_sun.shadow_enabled = true
+	site_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	site_sun.directional_shadow_max_distance = 65.0
+	site_sun.angular_distance = 0.4
 	add_child(site_sun)
 
 
@@ -132,6 +141,11 @@ func _update_day_night() -> void:
 func _build_site() -> void:
 	_add_box("Chantier - sol", Vector3(0, -0.25, 0), Vector3(30, 0.5, 24), SOIL)
 	_add_box("Dalle principale", Vector3(3.0, 0.0, -2.0), Vector3(13, 0.28, 9), Color("#B9B7AE"))
+	# Control joints and slab perimeter strips improve concrete scale and readability.
+	for joint_x in [-2.0, 1.0, 4.0, 7.0, 9.2]:
+		_add_box("Joint de dalle", Vector3(joint_x, 0.145, -2.0), Vector3(0.025, 0.012, 8.8), Color("#777F83"))
+	for edge_z in [-6.45, 2.45]:
+		_add_box("Rive de dalle", Vector3(3.0, 0.17, edge_z), Vector3(13.0, 0.06, 0.10), Color("#858D91"))
 	# Perimeter fence and gate
 	for x in [-14.5, 14.5]:
 		_add_box("Clôture latérale", Vector3(x, 1.25, 0), Vector3(0.16, 2.5, 23), SAFETY.darkened(0.2))
@@ -139,6 +153,9 @@ func _build_site() -> void:
 		_add_box("Clôture périphérique", Vector3(0, 1.25, z), Vector3(29, 2.5, 0.16), SAFETY.darkened(0.2))
 	_add_box("Portail chantier gauche", Vector3(-2.0, 1.2, 11.35), Vector3(4.0, 2.2, 0.14), STEEL)
 	_add_box("Portail chantier droite", Vector3(3.0, 1.2, 11.35), Vector3(4.0, 2.2, 0.14), STEEL)
+	for bollard_x in [-6.0, -4.8, 5.8, 7.0]:
+		_add_cylinder("Borne de sécurité", Vector3(bollard_x, 0.55, 10.5), 0.14, 1.1, GOLD)
+		_add_box("Bande réfléchissante borne", Vector3(bollard_x, 0.72, 10.5), Vector3(0.29, 0.12, 0.29), Color("#F0E6C8"))
 	# Building under construction: columns, beams and a partial upper slab
 	for x in [-2.0, 3.0, 8.0]:
 		for z in [-5.0, 0.0]:
@@ -158,6 +175,10 @@ func _build_site() -> void:
 	for z in [-5.0, 1.0]:
 		_add_box("Échafaudage montant", Vector3(8.7, 2.3, z), Vector3(0.12, 4.8, 0.12), SAFETY)
 		_add_box("Échafaudage montant", Vector3(9.7, 2.3, z), Vector3(0.12, 4.8, 0.12), SAFETY)
+	for level in range(2):
+		var brace_y := 1.3 + float(level) * 1.25
+		_add_box("Contreventement échafaudage", Vector3(9.2, brace_y, -3.5), Vector3(0.08, 1.75, 0.08), GOLD)
+		_add_box("Contreventement échafaudage", Vector3(9.2, brace_y, -1.5), Vector3(0.08, 1.75, 0.08), GOLD)
 	# Tower crane, mast, jib and animated hook
 	_add_box("Grue - mât", Vector3(-10.5, 5.0, -4.0), Vector3(0.5, 10.0, 0.5), GOLD)
 	_add_box("Grue - flèche", Vector3(-6.5, 10.0, -4.0), Vector3(8.5, 0.35, 0.35), GOLD)
@@ -185,6 +206,11 @@ func _build_site() -> void:
 	mixer_drum.add_child(drum)
 	_add_box("Camion benne - cabine", Vector3(-5.0, 1.0, 8.0), Vector3(1.7, 1.8, 1.8), Color("#D6A52E"))
 	_add_box("Camion benne - benne", Vector3(-7.0, 1.45, 8.0), Vector3(2.5, 1.4, 1.8), STEEL)
+	_add_box("Pare-brise camion", Vector3(-5.0, 1.48, 7.07), Vector3(1.25, 0.82, 0.045), Color("#557789"))
+	_add_box("Pare-chocs camion", Vector3(-5.0, 0.38, 7.02), Vector3(1.75, 0.18, 0.16), Color("#353A40"))
+	for side in [-1.0, 1.0]:
+		_add_box("Phare camion", Vector3(-5.0 + side * 0.62, 0.92, 7.02), Vector3(0.20, 0.18, 0.05), Color("#F5E8BE"))
+		_add_box("Rétroviseur camion", Vector3(-5.0 + side * 0.92, 1.38, 7.55), Vector3(0.12, 0.28, 0.12), STEEL)
 	for x in [-7.6, -4.5]:
 		for z in [7.25, 8.75]:
 			_add_cylinder("Roue camion", Vector3(x, 0.55, z), 0.48, 0.25, Color("#25282D"))
@@ -529,6 +555,9 @@ func _create_person(label: String, skin: Color, clothing: Color, position: Vecto
 	_add_person_part(root, "Body", CapsuleMesh.new(), Vector3(0, 1.12, 0), Vector3(0.48, 0.9, 0.3), clothing)
 	_add_person_part(root, "Head", SphereMesh.new(), Vector3(0, 1.92, 0), Vector3(0.27, 0.3, 0.27), skin)
 	_add_person_part(root, "Helmet", SphereMesh.new(), Vector3(0, 2.12, 0), Vector3(0.34, 0.14, 0.34), GOLD)
+	_add_person_part(root, "Helmet brim", CylinderMesh.new(), Vector3(0, 2.075, 0), Vector3(0.42, 0.035, 0.42), GOLD)
+	_add_person_part(root, "High visibility vest front", BoxMesh.new(), Vector3(0, 1.24, 0.16), Vector3(0.30, 0.52, 0.035), Color("#F4B52B"))
+	_add_person_part(root, "Reflective vest stripe", BoxMesh.new(), Vector3(0, 1.28, 0.185), Vector3(0.31, 0.07, 0.025), Color("#E8E9DF"))
 	var left_arm := _make_limb(root, "Bras gauche", Vector3(-0.34, 1.45, 0), skin, 0.12, 0.62)
 	var right_arm := _make_limb(root, "Bras droit", Vector3(0.34, 1.45, 0), skin, 0.12, 0.62)
 	var left_leg := _make_limb(root, "Jambe gauche", Vector3(-0.15, 0.62, 0), STEEL, 0.14, 0.72)
@@ -610,5 +639,5 @@ func _add_cylinder(label: String, position: Vector3, radius: float, height: floa
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.86
+	material.roughness = 0.72
 	return material
