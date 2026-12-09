@@ -460,6 +460,7 @@ func _show_office_3d() -> void:
 	var office := Node3D.new()
 	office.set_script(preload("res://scripts/office_world.gd"))
 	office.call("set_company_name", company_name)
+	office.call("set_personal_assets", personal_assets)
 	sub_viewport.add_child(office)
 
 	var overlay := Control.new()
