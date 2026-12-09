@@ -14,6 +14,7 @@ var clock := 0.0
 var city_environment: Environment
 var city_sun: DirectionalLight3D
 var street_lamps: Array[OmniLight3D] = []
+var traffic_signal_groups: Array = []
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -218,6 +219,7 @@ func _bench(pos: Vector3, angle: float) -> void:
 func _traffic_signal(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,1.8,0),0.07,3.6,Color("#424A50"))
 	_box("Boîtier feu tricolore",pos+Vector3(0,3.25,0.12),Vector3(0.42,1.05,0.32),Color("#242B31"))
+	var bulbs: Array[MeshInstance3D] = []
 	for i in range(3):
 		var lamp := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
@@ -225,8 +227,13 @@ func _traffic_signal(pos: Vector3) -> void:
 		sphere.height = 0.23
 		lamp.mesh = sphere
 		lamp.position = pos+Vector3(0,3.58-float(i)*0.32,0.31)
-		lamp.material_override = _mat([Color("#D84A43"),Color("#E4B84F"),Color("#65A879")][i])
+		var material := _mat([Color("#D84A43"),Color("#E4B84F"),Color("#65A879")][i])
+		material.emission_enabled = true
+		material.emission = Color("#17191B")
+		lamp.material_override = material
 		add_child(lamp)
+		bulbs.append(lamp)
+	traffic_signal_groups.append(bulbs)
 
 func _build_people() -> void:
 	var skin_tones := [Color("#8D5A3C"),Color("#A96F4D"),Color("#C18A65"),Color("#70452F")]
@@ -333,6 +340,26 @@ func _update_city_lighting() -> void:
 	for lamp in street_lamps:
 		if is_instance_valid(lamp):
 			lamp.light_energy = lerpf(0.82,0.025,daylight)
+	_update_traffic_signals()
+
+func _update_traffic_signals() -> void:
+	for group_index in range(traffic_signal_groups.size()):
+		var bulbs: Array = traffic_signal_groups[group_index]
+		var phase := fposmod(clock + float(group_index) * 7.0,24.0)
+		var active_index := 0
+		if phase >= 12.0 and phase < 21.0:
+			active_index = 2
+		elif phase >= 21.0:
+			active_index = 1
+		for i in range(bulbs.size()):
+			var bulb := bulbs[i] as MeshInstance3D
+			if bulb == null: continue
+			var material := bulb.material_override as StandardMaterial3D
+			if material == null: continue
+			var base_color: Color = [Color("#D84A43"),Color("#E4B84F"),Color("#65A879")][i]
+			var lit := i == active_index
+			material.albedo_color = base_color if lit else base_color.darkened(0.72)
+			material.emission = base_color if lit else base_color.darkened(0.92)
 
 func _streetlight(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,2.2,0),0.075,4.4,Color("#424A50"))
