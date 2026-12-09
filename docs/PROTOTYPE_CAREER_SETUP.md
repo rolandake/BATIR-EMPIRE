@@ -22,3 +22,14 @@
 4. Revenir au menu puis reprendre la partie ; vérifier la restauration des données.
 5. Démarrer le Mode Libre ; vérifier les 25 000 000 FCFA et l'absence de dette.
 6. Fermer puis relancer l'application ; vérifier que la sauvegarde locale est toujours disponible.
+
+## Recrutement — tranche ajoutée
+- Consultation de quatre CV fictifs avec poste, expérience/compétence et prétention salariale.
+- Recrutement d'un candidat depuis sa fiche.
+- Prévention du double recrutement d'un même candidat.
+- Affichage de l'effectif et de la masse salariale mensuelle au siège.
+- Recrutements conservés dans la sauvegarde locale.
+
+## Limites du recrutement
+- Les profils sont fixes dans ce prototype ; la génération de candidatures et les entretiens viendront plus tard.
+- Les salaires sont affichés comme charges mensuelles prévisionnelles ; aucun cycle de paie ni débit automatique n'est encore simulé.
