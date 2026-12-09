@@ -422,10 +422,10 @@ func _apply_site_decision(choice_id: String) -> void:
 			active_project["expenses"] = int(active_project.get("expenses", 0)) + reinforcement_cost
 			active_project["phase_work_progress"] = int(active_project.get("phase_work_progress", 0)) + 7
 			var ledger: Array = active_project.get("operating_ledger", [])
-			ledger.append({"day": game_day, "payroll": cost, "equipment": 0, "fuel": 0, "total": cost, "event": "Renfort exceptionnel de l equipe"})
+			ledger.append({"day": game_day, "payroll": reinforcement_cost, "equipment": 0, "fuel": 0, "total": reinforcement_cost, "event": "Renfort exceptionnel de l equipe"})
 			active_project["operating_ledger"] = ledger
 			reputation = mini(reputation + 1, 100)
-			projects[project_index] = project
+			projects[project_index] = active_project
 			_save_game()
 			current_site_node.call("set_decision_feedback", "Decision appliquee : 150 k debites, 7 points de progression ajoutes et renfort inscrit dans les charges.")
 		"order_cement":
@@ -436,7 +436,7 @@ func _apply_site_decision(choice_id: String) -> void:
 			cash_balance -= cement_order_cost
 			inventory["cement"] = int(inventory.get("cement", 0)) + 20
 			inventory_value["cement"] = int(inventory_value.get("cement", 0)) + cement_order_cost
-			purchase_ledger.append({"day": game_day, "material": "Ciment", "quantity": 20, "unit": "sac", "unit_price": 5500, "total": cost, "supplier": "Kandora Materiaux", "event": "Commande urgente depuis le chantier"})
+			purchase_ledger.append({"day": game_day, "material": "Ciment", "quantity": 20, "unit": "sac", "unit_price": 5500, "total": cement_order_cost, "supplier": "Kandora Materiaux", "event": "Commande urgente depuis le chantier"})
 			_save_game()
 			current_site_node.call("set_decision_feedback", "Commande enregistree : 110 k debites et 20 sacs ajoutes au stock. Livraison physique a organiser.")
 		"reorganize":
