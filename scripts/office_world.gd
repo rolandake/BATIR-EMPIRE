@@ -27,6 +27,7 @@ var city_pedestrians: Array[Dictionary] = []
 var company_display_name := "VOTRE ENTREPRISE"
 var owned_personal_assets: Array = []
 var personal_property_root: Node3D
+var property_inside := false
 
 func _ready() -> void:
 	_build_environment()
@@ -61,7 +62,7 @@ func _process(delta: float) -> void:
 		if direction.length() > 0.05:
 			player.position += direction * 3.5 * delta
 			player.position.x = clampf(player.position.x, -7.2, 22.0)
-			player.position.z = clampf(player.position.z, -5.7, 9.0)
+			player.position.z = clampf(player.position.z, -5.7, 14.0)
 			player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), minf(delta * 10.0, 1.0))
 			walk_clock += delta * 9.0
 			_animate_person(player, walk_clock, 1.0)
@@ -352,6 +353,45 @@ func _has_personal_asset(asset_id: String) -> bool:
 	return false
 
 
+
+func _enter_personal_house() -> void:
+	if property_inside:
+		return
+	property_inside = true
+	var interior := personal_property_root.get_node_or_null("Personal house interior") as Node3D
+	if interior == null:
+		interior = Node3D.new()
+		interior.name = "Personal house interior"
+		interior.position = Vector3(18.0, 0.08, 8.0)
+		personal_property_root.add_child(interior)
+		_add_box_to(interior, "Interior floor", Vector3(0, 0.08, 0), Vector3(7.2, 0.16, 5.8), Color("#C7BBA7"))
+		_add_box_to(interior, "Interior back wall", Vector3(0, 1.55, -2.85), Vector3(7.2, 3.0, 0.16), Color("#E5DED1"))
+		_add_box_to(interior, "Interior left wall", Vector3(-3.55, 1.55, 0), Vector3(0.16, 3.0, 5.8), Color("#E5DED1"))
+		_add_box_to(interior, "Interior right wall", Vector3(3.55, 1.55, 0), Vector3(0.16, 3.0, 5.8), Color("#E5DED1"))
+		_add_box_to(interior, "Living room rug", Vector3(-1.0, 0.18, 0.4), Vector3(3.0, 0.06, 2.0), Color("#9B7658"))
+		_add_box_to(interior, "Living room sofa", Vector3(-1.0, 0.62, -0.45), Vector3(2.8, 0.78, 0.85), Color("#687D78"))
+		_add_box_to(interior, "Sofa back", Vector3(-1.0, 1.0, -0.82), Vector3(2.8, 0.8, 0.22), Color("#526963"))
+		_add_box_to(interior, "Coffee table", Vector3(-1.0, 0.48, 1.0), Vector3(1.6, 0.12, 0.8), Color("#76543C"))
+		_add_box_to(interior, "Television console", Vector3(2.55, 0.42, -1.9), Vector3(1.3, 0.75, 0.5), Color("#684B37"))
+		_add_box_to(interior, "Television screen", Vector3(2.55, 1.45, -2.55), Vector3(1.55, 1.0, 0.10), Color("#202A33"))
+		_add_box_to(interior, "Bedroom bed base", Vector3(1.7, 0.35, 1.45), Vector3(2.4, 0.55, 1.65), Color("#765B4D"))
+		_add_box_to(interior, "Bedroom mattress", Vector3(1.7, 0.72, 1.45), Vector3(2.35, 0.25, 1.6), Color("#E6E2D8"))
+		_add_box_to(interior, "Bedroom headboard", Vector3(1.7, 1.05, 2.25), Vector3(2.5, 1.0, 0.16), Color("#604A3D"))
+		_add_box_to(interior, "Wardrobe", Vector3(-2.65, 1.15, 2.0), Vector3(1.0, 2.2, 0.65), Color("#795A42"))
+		_add_box_to(interior, "Ceiling light", Vector3(0, 2.9, 0), Vector3(1.0, 0.08, 0.45), Color("#F5DFA4"))
+		_add_interaction("Sortie de la maison", Vector3(0, 0, 2.3) + interior.position, "property_exit", Vector3(0, 0, 2.3) + interior.position, PI)
+	player.position = Vector3(18.0, 0, 10.0)
+	player.rotation.y = PI
+	nearby_interaction = {"label":"Sortie de la maison","kind":"property_exit","position":player.position}
+
+
+func _exit_personal_house() -> void:
+	property_inside = false
+	player.position = Vector3(10.0, 0, 4.0)
+	player.rotation.y = 0.0
+	nearby_interaction = {"label":"Garage et propriété personnelle","kind":"property","position":Vector3(10.0, 0, 4.0)}
+
+
 func _create_personal_car(position: Vector3, paint: Color) -> void:
 	var car := Node3D.new()
 	car.name = "Owned personal vehicle"
@@ -543,6 +583,15 @@ func interact() -> String:
 	if kind == "board":
 		action_state = "reviewing"
 		return "Tu consultes le planning et les échéances de l’entreprise. Appuie sur INTERAGIR pour repartir."
+	if kind == "property":
+		if property_inside:
+			_exit_personal_house()
+			return "Tu sors de ta maison et retournes dans la cour."
+		_enter_personal_house()
+		return "Tu entres chez toi. Tu peux parcourir le séjour et la chambre, puis utiliser INTERAGIR près de la sortie."
+	if kind == "property_exit":
+		_exit_personal_house()
+		return "Tu sors de ta maison et retournes dans la cour."
 	return "Action effectuée."
 
 func _start_meeting() -> void:
