@@ -289,6 +289,7 @@ func _show_dashboard() -> void:
 	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
+	_add_button(layout, "VISITER LE SIÈGE EN 3D", _show_office_3d)
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
 	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
@@ -299,6 +300,77 @@ func _show_dashboard() -> void:
 	_add_button(layout, "FINANCES DE L’ENTREPRISE", _show_finances)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
+
+func _show_office_3d() -> void:
+	_clear_screen()
+	var viewport_container := SubViewportContainer.new()
+	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport_container.stretch = true
+	add_child(viewport_container)
+	var sub_viewport := SubViewport.new()
+	sub_viewport.size = Vector2i(720, 1280)
+	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_container.add_child(sub_viewport)
+	var office := Node3D.new()
+	office.set_script(preload("res://scripts/office_world.gd"))
+	sub_viewport.add_child(office)
+
+	var overlay := Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(overlay)
+
+	var title := Label.new()
+	title.text = "SIÈGE SOCIAL • KANDORA"
+	title.position = Vector2(16, 18)
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color("#F2A900"))
+	overlay.add_child(title)
+
+	var hint := Label.new()
+	hint.text = "Explore ton bureau et observe ton équipe."
+	hint.position = Vector2(16, 46)
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color("#FFFFFF"))
+	overlay.add_child(hint)
+
+	var back := Button.new()
+	back.text = "← RETOUR"
+	back.position = Vector2(16, 82)
+	back.custom_minimum_size = Vector2(132, 54)
+	back.add_theme_font_size_override("font_size", 16)
+	back.pressed.connect(_show_dashboard)
+	overlay.add_child(back)
+
+	_add_office_direction_button(overlay, "◀", office, Vector2(-1, 0), Vector2(-142, -148, -72, -88))
+	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector2(-68, -218, 2, -158))
+	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector2(-68, -78, 2, -18))
+	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector2(6, -148, 76, -88))
+
+func _add_office_direction_button(parent: Control, caption: String, office: Node3D, direction: Vector2, offsets: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	button.anchor_left = 0.5
+	button.anchor_right = 0.5
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = offsets.x
+	button.offset_top = offsets.y
+	button.offset_right = offsets.x + 70.0
+	button.offset_bottom = offsets.y + 60.0
+	button.add_theme_font_size_override("font_size", 24)
+	button.add_theme_color_override("font_color", Color("#171A20"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#F2A900")
+	normal.set_corner_radius_all(14)
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate()
+	hover.bg_color = Color("#FFC233")
+	button.add_theme_stylebox_override("hover", hover)
+	button.button_down.connect(Callable(office, "set_move_direction").bind(direction))
+	button.button_up.connect(Callable(office, "set_move_direction").bind(Vector2.ZERO))
+	parent.add_child(button)
 
 func _show_finances() -> void:
 	_clear_screen()
