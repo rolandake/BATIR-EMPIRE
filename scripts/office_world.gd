@@ -52,7 +52,9 @@ func _process(delta: float) -> void:
 			_animate_person(player, walk_clock, 1.0)
 		elif action_state == "working":
 			_animate_work_pose(player, elapsed)
-		elif action_state != "meeting":
+		elif action_state == "meeting":
+			_animate_meeting_pose(player, elapsed)
+		else:
 			_animate_person(player, elapsed, 0.12)
 		_update_follow_camera(delta)
 		_update_interaction_hint()
@@ -60,6 +62,7 @@ func _process(delta: float) -> void:
 		var worker: Dictionary = staff[i]
 		var actor: Node3D = worker["actor"]
 		if meeting_active:
+			_animate_meeting_pose(actor, elapsed + float(worker["offset"]))
 			continue
 		if actor == engaged_worker:
 			var toward_player := player.global_position - actor.global_position
@@ -352,6 +355,17 @@ func _make_limb(parent: Node3D, label: String, pivot_position: Vector3, color: C
 	limb.material_override = _material(color)
 	pivot.add_child(limb)
 	return pivot
+
+func _animate_meeting_pose(actor: Node3D, time_value: float) -> void:
+	var head := actor.get_node_or_null("Head") as MeshInstance3D
+	if head != null:
+		head.rotation.y = sin(time_value * 0.8) * 0.12
+	var limbs: Array = actor.get_meta("limbs", [])
+	if limbs.size() == 4:
+		var gesture := sin(time_value * 2.1) * 0.06
+		limbs[0].rotation.x = 0.85 + gesture
+		limbs[1].rotation.x = 0.85 - gesture
+	actor.position.y = 0.0
 
 func _animate_work_pose(actor: Node3D, time_value: float) -> void:
 	var limbs: Array = actor.get_meta("limbs", [])
