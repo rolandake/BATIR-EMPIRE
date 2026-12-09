@@ -963,6 +963,15 @@ func _schedule_choice_consequence(option: Dictionary) -> void:
 			event = {"id":"business_contact","title":"Une opportunité de collaboration","description":"Un professionnel de ton réseau te propose de répondre ensemble à une demande de travaux. La collaboration peut renforcer le dossier, mais les responsabilités doivent être clarifiées.","due_day":game_day + 45,"choices":[{"id":"partner_formal","label":"Formaliser un partenariat avec responsabilités écrites","benefit":"Compétences complémentaires et risque mieux réparti","cost":"Négociation plus longue et partage de marge","effects":{"network":3,"experience":1,"cash":30000},"flag":"formalized_partnership"},{"id":"partner_trial","label":"Commencer par une petite mission commune","benefit":"Tester la relation avant de s'engager davantage","cost":"Opportunité plus limitée au départ","effects":{"network":2,"experience":2},"flag":"trial_partnership"},{"id":"partner_decline","label":"Décliner et développer ton activité seul","benefit":"Tu conserves ton autonomie de décision","cost":"Tu renonces aux moyens du partenaire","effects":{"experience":1},"flag":"declined_partnership"}]}
 	if event.is_empty():
 		return
+	if str(event.get("id", "")) == "mentor_recommendation":
+		if int(relationships.get("mentor", 0)) >= 5:
+			event["description"] = "M. N’Dri a gardé un excellent souvenir de ton sérieux. Il te recommande personnellement auprès d’un bureau d’études et accepte de défendre ton profil."
+		else:
+			event["description"] = "M. N’Dri hésite encore à engager sa réputation pour toi. Il accepte de transmettre ton dossier, mais te demande des preuves supplémentaires de ton sérieux."
+	if str(event.get("id", "")) == "first_client_return" and int(relationships.get("client", 0)) >= 3:
+		event["description"] = "Mme Bamba garde un bon souvenir de votre première collaboration. Elle revient avec une nouvelle demande et souhaite savoir si elle peut encore compter sur toi."
+	if str(event.get("id", "")) == "business_contact" and int(relationships.get("partner", 0)) < 0:
+		event["description"] = "Idriss reste prudent après vos premiers échanges. Il propose une collaboration limitée pour vérifier si vous pouvez travailler ensemble en confiance."
 	event["resolved"] = false
 	deferred_events.append(event)
 
