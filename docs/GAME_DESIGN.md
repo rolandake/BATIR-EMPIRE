@@ -36,3 +36,12 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Interactive 3D office and construction-site scenes.
 - Reliable local save/load and offline operation.
 - Touch-first navigation and an interactive onboarding guide.
+
+
+## Financial dashboard and cost-accounting rules (prototype)
+- The company finance screen summarizes available cash, remaining inventory value, contract value, receipts, outstanding contractual receivables, bank debt, project expenses and a simplified net position.
+- Inventory still held is treated as an asset; its purchase reduces cash, while its expense is recognized when consumed on a project.
+- Actual weekly payroll, equipment rental and fuel are recorded in operating costs. Phase-level provisional labor and equipment allocations are not charged again; the phase execution currently records actual consumed materials and a simplified transport/logistics allowance.
+- Repairs, preventive maintenance and delay penalties are included in project expenses.
+- The difference between awarded contract amounts and expenses already incurred is only a provisional indicator, not a finalized accounting profit. Future costs, unpaid receivables and cash collection timing still matter.
+- All prices, quantities, allowances, payment milestones and penalties remain fictional game-balance values, not real construction estimates or accounting advice.
