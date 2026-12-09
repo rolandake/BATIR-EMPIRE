@@ -310,6 +310,10 @@ func advance_dialogue() -> String:
 func _current_dialogue() -> String:
 	return dialogue_lines[dialogue_index]
 
+func get_available_choices() -> Array[Dictionary]:
+	if dialogue_index < dialogue_lines.size() - 1:
+		return []
+	return dialogue_choices
 func choose_dialogue_option(choice_id: String) -> String:
 	var valid := false
 	for option in dialogue_choices:
