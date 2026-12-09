@@ -766,6 +766,14 @@ func _open_project(project_index: int) -> void:
 func _assign_staff(project_index: int, staff_id: String) -> void:
 	if project_index < 0 or project_index >= projects.size() or not hired_candidates.has(staff_id):
 		return
+	for other_index in range(projects.size()):
+		if other_index != project_index and int(projects[other_index].get("phase", 0)) < PROJECT_PHASES.size() and (projects[other_index].get("assigned_staff", []) as Array).has(staff_id):
+			var unavailable := AcceptDialog.new()
+			unavailable.title = "Salarié déjà affecté"
+			unavailable.dialog_text = "Ce salarié travaille déjà sur un autre chantier actif."
+			add_child(unavailable)
+			unavailable.popup_centered()
+			return
 	var project: Dictionary = projects[project_index]
 	var assigned: Array = project.get("assigned_staff", [])
 	if not assigned.has(staff_id):
