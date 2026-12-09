@@ -21,6 +21,7 @@ var debt := 0
 var hired_candidates: Array[String] = []
 var tender_history: Array = []
 var reputation := 50
+var game_day := 1
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
 var bid_preview_label: Label
@@ -169,6 +170,7 @@ func _reset_new_game() -> void:
 	projects.clear()
 	inventory.clear()
 	purchase_ledger.clear()
+	game_day = 1
 	reputation = 50
 
 func _show_creation_form() -> void:
@@ -363,7 +365,8 @@ func _save_game() -> void:
 	config.set_value("game", "hired_candidates", hired_candidates)
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
-	config.set_value("game", "save_version", 1)
+	config.set_value("game", "game_day", game_day)
+	config.set_value("game", "save_version", 2)
 	config.save(SAVE_PATH)
 
 func _load_game() -> void:
@@ -387,6 +390,7 @@ func _load_game() -> void:
 		hired_candidates.append(str(candidate_id))
 	tender_history = config.get_value("game", "tender_history", [])
 	reputation = int(config.get_value("game", "reputation", 50))
+	game_day = int(config.get_value("game", "game_day", 1))
 	_show_dashboard()
 
 func _save_and_confirm() -> void:
@@ -491,7 +495,12 @@ func _submit_tender() -> void:
 			"phase": 0,
 			"expenses": 0,
 			"revenue_received": 0,
-			"status": "En préparation"
+			"status": "En préparation",
+			"planned_days": 120,
+			"elapsed_days": 0,
+			"penalty_paid_days": 0,
+			"penalties_paid": 0,
+			"assigned_staff": []
 		})
 	var result := {
 		"id": tender_id,
@@ -620,6 +629,7 @@ func _show_projects() -> void:
 	_add_label(layout, "EXPLOITATION • SUIVI DES TRAVAUX", 13, ACCENT)
 	_add_label(layout, "Mon portefeuille de chantiers", 28)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 17, ACCENT)
+	_add_label(layout, "Jour de simulation : " + str(game_day), 13, TEXT_MUTED)
 	if projects.is_empty():
 		_add_label(layout, "Aucun chantier attribué pour le moment. Remporte un appel d'offres pour lancer ton premier projet.", 15, TEXT_MUTED)
 	else:
@@ -663,6 +673,26 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, "Dépenses cumulées : " + _format_money(expenses), 14)
 	_add_label(layout, "Encaissements cumulés : " + _format_money(revenue_received), 14)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
+	var planned_days := int(project.get("planned_days", 120))
+	var elapsed_days := int(project.get("elapsed_days", 0))
+	var delay_days := maxi(elapsed_days - planned_days, 0)
+	_add_label(layout, "PLANNING DU CHANTIER", 13, ACCENT)
+	_add_label(layout, "Durée contractuelle : " + str(planned_days) + " jours • Temps écoulé : " + str(elapsed_days) + " jours", 14)
+	_add_label(layout, "Retard : " + str(delay_days) + " jour(s) • Pénalités déjà payées : " + _format_money(int(project.get("penalties_paid", 0))), 13, Color("#FF9B83") if delay_days > 0 else TEXT_MUTED)
+	_add_button(layout, "SIMULER 7 JOURS", Callable(self, "_advance_project_days").bind(project_index))
+	_add_label(layout, "ÉQUIPE AFFECTÉE", 13, ACCENT)
+	var assigned_staff: Array = project.get("assigned_staff", [])
+	if assigned_staff.is_empty():
+		_add_label(layout, "Aucun salarié affecté à ce chantier.", 13, TEXT_MUTED)
+	else:
+		for staff_id in assigned_staff:
+			for candidate in CANDIDATES:
+				if str(candidate["id"]) == str(staff_id):
+					_add_label(layout, str(candidate["name"]) + " • " + str(candidate["role"]), 13)
+	for candidate in CANDIDATES:
+		var staff_id := str(candidate["id"])
+		if hired_candidates.has(staff_id) and not assigned_staff.has(staff_id):
+			_add_button(layout, "AFFECTER : " + str(candidate["name"]), Callable(self, "_assign_staff").bind(project_index, staff_id), true)
 	_add_label(layout, "JOURNAL DES DÉPENSES", 13, ACCENT)
 	var expense_ledger: Array = project.get("expense_ledger", [])
 	if expense_ledger.is_empty():
@@ -701,6 +731,48 @@ func _open_project(project_index: int) -> void:
 		_add_label(layout, "Résultat brut simulé : " + _format_money(revenue_received - expenses), 16, ACCENT)
 	_add_button(layout, "RETOUR AUX CHANTIERS", _show_projects, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+
+func _assign_staff(project_index: int, staff_id: String) -> void:
+	if project_index < 0 or project_index >= projects.size() or not hired_candidates.has(staff_id):
+		return
+	var project: Dictionary = projects[project_index]
+	var assigned: Array = project.get("assigned_staff", [])
+	if not assigned.has(staff_id):
+		assigned.append(staff_id)
+	project["assigned_staff"] = assigned
+	projects[project_index] = project
+	_save_game()
+	_open_project(project_index)
+
+
+func _advance_project_days(project_index: int) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		_show_projects()
+		return
+	var project: Dictionary = projects[project_index]
+	if int(project.get("phase", 0)) >= PROJECT_PHASES.size():
+		_open_project(project_index)
+		return
+	game_day += 7
+	project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 7
+	var delay_days := maxi(int(project["elapsed_days"]) - int(project.get("planned_days", 120)), 0)
+	var penalty_days := int(project.get("penalty_paid_days", 0))
+	var new_penalty_weeks := int(delay_days / 7) - int(penalty_days / 7)
+	if new_penalty_weeks > 0:
+		var contract_amount := int(project.get("contract_amount", 0))
+		var already_paid := int(project.get("penalties_paid", 0))
+		var penalty_cap := int(float(contract_amount) * 0.10)
+		var penalty := mini(int(float(contract_amount) * 0.005) * new_penalty_weeks, maxi(penalty_cap - already_paid, 0))
+		if penalty > 0:
+			cash_balance -= penalty
+			project["penalties_paid"] = already_paid + penalty
+			reputation = maxi(reputation - 2 * new_penalty_weeks, 0)
+		project["penalty_paid_days"] = int(delay_days / 7) * 7
+	projects[project_index] = project
+	_save_game()
+	_open_project(project_index)
+
 
 func _advance_project(project_index: int) -> void:
 	if project_index < 0 or project_index >= projects.size():
