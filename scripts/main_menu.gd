@@ -14,6 +14,8 @@ var company_name := ""
 var starting_cash := 2500000
 var cash_balance := 2500000
 var projects: Array = []
+var inventory: Dictionary = {}
+var purchase_ledger: Array = []
 var loan_amount := 0
 var debt := 0
 var hired_candidates: Array[String] = []
@@ -30,11 +32,20 @@ const COST_SPLITS := [
 	{"name": "Matériel et engins", "share": 0.15},
 	{"name": "Transport et logistique", "share": 0.10}
 ]
+const MATERIALS := [
+	{"id": "cement", "name": "Ciment", "unit": "sac", "price": 5500, "supplier": "Kandora Matériaux"},
+	{"id": "sand", "name": "Sable", "unit": "m³", "price": 12000, "supplier": "Carrières Nombasa"},
+	{"id": "gravel", "name": "Gravier", "unit": "m³", "price": 18000, "supplier": "Carrières Nombasa"},
+	{"id": "steel", "name": "Acier", "unit": "kg", "price": 950, "supplier": "Kandora Matériaux"},
+	{"id": "electrical", "name": "Kit électrique", "unit": "lot", "price": 85000, "supplier": "ÉlecPro Kandora"},
+	{"id": "paint", "name": "Peinture", "unit": "seau", "price": 22000, "supplier": "Finitions & Co"},
+	{"id": "tiles", "name": "Carrelage", "unit": "carton", "price": 14500, "supplier": "Finitions & Co"}
+]
 const PROJECT_PHASES := [
-	{"name": "Installation et terrassements", "cost_rate": 0.12},
-	{"name": "Gros œuvre et structure", "cost_rate": 0.16},
-	{"name": "Second œuvre et réseaux", "cost_rate": 0.14},
-	{"name": "Finitions et réception", "cost_rate": 0.12}
+	{"name": "Installation et terrassements", "cost_rate": 0.12, "materials": {"cement": 5, "sand": 8, "gravel": 6}},
+	{"name": "Gros œuvre et structure", "cost_rate": 0.16, "materials": {"cement": 35, "sand": 12, "gravel": 10, "steel": 450}},
+	{"name": "Second œuvre et réseaux", "cost_rate": 0.14, "materials": {"cement": 12, "sand": 4, "electrical": 2}},
+	{"name": "Finitions et réception", "cost_rate": 0.12, "materials": {"paint": 18, "tiles": 35, "cement": 8}}
 ]
 const TENDERS := [
 	{"id": "school_renovation", "title": "Rénovation d'un groupe scolaire", "client": "Ministère de l'Éducation de Kandora", "budget": 18000000, "duration": "4 mois", "scope": "Réfection des salles de classe, sanitaires et peinture générale.", "requirements": "Conducteur de travaux ou chef d'équipe recommandé."},
@@ -156,6 +167,8 @@ func _reset_new_game() -> void:
 	hired_candidates.clear()
 	tender_history.clear()
 	projects.clear()
+	inventory.clear()
+	purchase_ledger.clear()
 	reputation = 50
 
 func _show_creation_form() -> void:
@@ -259,6 +272,7 @@ func _show_dashboard() -> void:
 	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "GÉRER MES CHANTIERS (" + str(projects.size()) + ")", _show_projects)
+	_add_button(layout, "FOURNISSEURS & STOCK", _show_suppliers, true)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
 
@@ -342,6 +356,8 @@ func _save_game() -> void:
 	config.set_value("game", "starting_cash", starting_cash)
 	config.set_value("game", "cash_balance", cash_balance)
 	config.set_value("game", "projects", projects)
+	config.set_value("game", "inventory", inventory)
+	config.set_value("game", "purchase_ledger", purchase_ledger)
 	config.set_value("game", "loan_amount", loan_amount)
 	config.set_value("game", "debt", debt)
 	config.set_value("game", "hired_candidates", hired_candidates)
@@ -362,6 +378,8 @@ func _load_game() -> void:
 	starting_cash = int(config.get_value("game", "starting_cash", 2500000))
 	cash_balance = int(config.get_value("game", "cash_balance", starting_cash + int(config.get_value("game", "loan_amount", 0))))
 	projects = config.get_value("game", "projects", [])
+	inventory = config.get_value("game", "inventory", {})
+	purchase_ledger = config.get_value("game", "purchase_ledger", [])
 	loan_amount = int(config.get_value("game", "loan_amount", 0))
 	debt = int(config.get_value("game", "debt", loan_amount))
 	hired_candidates.clear()
@@ -512,6 +530,73 @@ func _update_bid_preview(index: int) -> void:
 	bid_preview_label.text = "Offre proposée : " + _format_money(bid_amount)
 
 
+func _show_suppliers() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "APPROVISIONNEMENT • FOURNISSEURS", 13, ACCENT)
+	_add_label(layout, "Achats et gestion du stock", 28)
+	_add_label(layout, "Achète les matériaux avant de lancer les phases de chantier. Chaque achat débite immédiatement la trésorerie.", 14, TEXT_MUTED)
+	_add_label(layout, "Trésorerie : " + _format_money(cash_balance), 17, ACCENT)
+	_add_label(layout, "STOCK DISPONIBLE", 13, ACCENT)
+	for material in MATERIALS:
+		var material_id := str(material["id"])
+		_add_label(layout, str(material["name"]) + " : " + str(int(inventory.get(material_id, 0))) + " " + str(material["unit"]), 14)
+	_add_label(layout, "FOURNISSEURS DISPONIBLES", 13, ACCENT)
+	for material in MATERIALS:
+		var card := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = PANEL
+		style.set_corner_radius_all(12)
+		style.content_margin_left = 14
+		style.content_margin_right = 14
+		style.content_margin_top = 12
+		style.content_margin_bottom = 12
+		card.add_theme_stylebox_override("panel", style)
+		layout.add_child(card)
+		var details := VBoxContainer.new()
+		card.add_child(details)
+		_add_label(details, str(material["name"]) + " • " + str(material["supplier"]), 16)
+		_add_label(details, _format_money(int(material["price"])) + " / " + str(material["unit"]), 13, TEXT_MUTED)
+		var quantity := SpinBox.new()
+		quantity.min_value = 1
+		quantity.max_value = 10000
+		quantity.value = 1
+		quantity.step = 1
+		quantity.custom_minimum_size.y = 48
+		details.add_child(quantity)
+		var buy_button := Button.new()
+		buy_button.text = "ACHETER"
+		buy_button.custom_minimum_size.y = 48
+		buy_button.pressed.connect(_purchase_material.bind(material, quantity))
+		details.add_child(buy_button)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _purchase_material(material: Dictionary, quantity_control: SpinBox) -> void:
+	var quantity := int(quantity_control.value)
+	var material_id := str(material["id"])
+	var unit_price := int(material["price"])
+	var total := quantity * unit_price
+	if quantity <= 0 or cash_balance < total:
+		var warning := AcceptDialog.new()
+		warning.title = "Achat impossible"
+		warning.dialog_text = "La trésorerie est insuffisante pour cet achat."
+		add_child(warning)
+		warning.popup_centered()
+		return
+	cash_balance -= total
+	inventory[material_id] = int(inventory.get(material_id, 0)) + quantity
+	purchase_ledger.append({
+		"material": str(material["name"]),
+		"supplier": str(material["supplier"]),
+		"quantity": quantity,
+		"unit": str(material["unit"]),
+		"unit_price": unit_price,
+		"total": total
+	})
+	_save_game()
+	_show_suppliers()
+
+
 func _calculate_phase_costs(total: int) -> Dictionary:
 	var result: Dictionary = {}
 	var allocated := 0
@@ -612,15 +697,33 @@ func _advance_project(project_index: int) -> void:
 	var contract_amount := int(project.get("contract_amount", 0))
 	var phase: Dictionary = PROJECT_PHASES[phase_index]
 	var phase_cost := int(float(contract_amount) * float(phase["cost_rate"]))
-	if cash_balance < phase_cost:
+	var required_materials: Dictionary = phase.get("materials", {})
+	var missing: Array[String] = []
+	for material_id in required_materials:
+		var required_quantity := int(required_materials[material_id])
+		var available_quantity := int(inventory.get(str(material_id), 0))
+		if available_quantity < required_quantity:
+			missing.append(str(material_id) + " : " + str(required_quantity - available_quantity) + " manquant(s)")
+	if not missing.is_empty():
+		var stock_warning := AcceptDialog.new()
+		stock_warning.title = "Matériaux manquants"
+		stock_warning.dialog_text = "Approvisionne le stock avant de lancer cette phase.\n" + "\n".join(missing)
+		add_child(stock_warning)
+		stock_warning.popup_centered()
+		return
+	var cost_items := _calculate_phase_costs(phase_cost)
+	var material_budget := int(cost_items.get("Matériaux", 0))
+	var non_material_cost := phase_cost - material_budget
+	if cash_balance < non_material_cost:
 		var warning := AcceptDialog.new()
 		warning.title = "Trésorerie insuffisante"
-		warning.dialog_text = "Il te manque " + _format_money(phase_cost - cash_balance) + " pour engager cette phase. Réduis tes charges ou sécurise un financement avant de poursuivre."
+		warning.dialog_text = "Il te manque " + _format_money(non_material_cost - cash_balance) + " pour engager les coûts hors matériaux de cette phase."
 		add_child(warning)
 		warning.popup_centered()
 		return
-	var cost_items := _calculate_phase_costs(phase_cost)
-	cash_balance -= phase_cost
+	for material_id in required_materials:
+		inventory[str(material_id)] = int(inventory.get(str(material_id), 0)) - int(required_materials[material_id])
+	cash_balance -= non_material_cost
 	project["expenses"] = int(project.get("expenses", 0)) + phase_cost
 	var expense_ledger: Array = project.get("expense_ledger", [])
 	expense_ledger.append({
