@@ -1,10 +1,12 @@
 # Game Design — BÂTIR EMPIRE
 
 ## High concept
-A mobile business-management simulation in which a newly graduated professional launches a construction company and grows it into a major group—or fails through poor decisions.
+A narrative life-and-career simulation in the construction industry. The player embodies one protagonist and shapes their future through meaningful decisions with immediate and delayed advantages, costs and consequences. The player does not directly command employees; other characters act with their own agency.
 
 ## Approved pillars
-- Mixed presentation: realistic architectural 3D environments with a clear, game-oriented management interface.
+- Narrative-first presentation: cinematic, character-led 3D scenes, expressive dialogue, meaningful choices and persistent consequences.
+- The player directs their own path, not individual workers. Employees, clients, partners and institutions have independent motivations and react to the player's decisions.
+- Every meaningful choice has a benefit, a trade-off and, where appropriate, delayed consequences. No single route is universally optimal.
 - Two modes: guided Career and open-ended Free mode.
 - Fictional setting: the Republic of Kandora.
 - Android-first, offline-first V1 with local saves.
