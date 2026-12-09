@@ -1,0 +1,265 @@
+extends Node3D
+
+signal economy_action_requested(action_id: String, amount: int)
+var player: Node3D
+var camera: Camera3D
+var car: Node3D
+var pedestrians: Array[Dictionary] = []
+var move_direction := Vector2.ZERO
+var nearby := ""
+var driving := false
+var car_owned := false
+var personal_cash := 0
+var clock := 0.0
+
+func _ready() -> void:
+	var world := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#91AFC1")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#E7E8E4")
+	env.ambient_light_energy = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.3
+	sun.shadow_enabled = true
+	add_child(sun)
+	_build_city()
+	player = _person("Joueur", Color("#C68E68"), Color("#263C50"))
+	player.position = Vector3(0, 0, 3)
+	add_child(player)
+	camera = Camera3D.new()
+	camera.fov = 67
+	camera.current = true
+	add_child(camera)
+	camera.global_position = player.global_position + Vector3(0, 7, 10)
+	camera.look_at(player.global_position + Vector3(0, 1, 0))
+	_build_people()
+
+func set_personal_state(balance: int, owns_car: bool) -> void:
+	personal_cash = balance
+	car_owned = owns_car
+	if car != null:
+		car.visible = true
+
+func set_move_direction(direction: Vector2) -> void:
+	move_direction = direction.normalized()
+
+func _process(delta: float) -> void:
+	clock += delta
+	if player == null: return
+	var forward := -camera.global_transform.basis.z
+	var right := camera.global_transform.basis.x
+	forward.y = 0
+	right.y = 0
+	var dir := (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
+	if dir.length() > 0.05:
+		player.position += dir * (10.0 if driving else 4.2) * delta
+		player.position.x = clampf(player.position.x, -36, 36)
+		player.position.z = clampf(player.position.z, -34, 34)
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(dir.x, dir.z), delta * 8)
+		if driving and car != null:
+			car.position = player.position
+			car.rotation.y = player.rotation.y
+	camera.global_position = camera.global_position.lerp(player.global_position + (Vector3(0, 8, 13) if driving else Vector3(0, 7, 10)), delta * 4)
+	camera.look_at(player.global_position + Vector3(0, 1, 0))
+	_update_nearby()
+	for p in pedestrians:
+		var actor: Node3D = p["actor"]
+		var points: Array = p["points"]
+		var target: Vector3 = points[int(p["target"])]
+		actor.position = actor.position.move_toward(target, delta * float(p["speed"]))
+		if actor.position.distance_to(target) < 0.2:
+			p["target"] = (int(p["target"]) + 1) % points.size()
+		else:
+			var v := target - actor.position
+			actor.rotation.y = atan2(v.x, v.z)
+
+func _build_city() -> void:
+	_box("Sol urbain", Vector3(0,-0.4,0), Vector3(80,0.8,80), Color("#9A9B83"))
+	_box("Avenue", Vector3(0,0.02,0), Vector3(80,0.08,12), Color("#303841"))
+	_box("Rue transversale", Vector3(0,0.03,-19), Vector3(12,0.08,42), Color("#303841"))
+	for x in range(-36,37,4):
+		_box("Marquage", Vector3(float(x),0.08,0), Vector3(2,0.025,0.12), Color("#E8E2C9"))
+	for z in [-6.3,6.3]:
+		_box("Trottoir", Vector3(0,0.16,z), Vector3(80,0.28,1.3), Color("#C4C5BF"))
+	_build_block("TOUR KANDORA", Vector3(-25,0,-16), Vector3(12,18,13), Color("#C5D0D5"))
+	_build_block("CENTRE FINANCIER", Vector3(22,0,-16), Vector3(13,14,13), Color("#AABBC3"))
+	_build_block("RÉSIDENCE DES JARDINS", Vector3(-25,0,18), Vector3(13,10,13), Color("#D4C9B7"))
+	_build_block("GALERIE COMMERCIALE", Vector3(23,0,18), Vector3(15,8,13), Color("#D5D9D5"))
+	_shop("CAFÉ KANDORA", Vector3(-9,0,-11), Color("#8A5639"), true)
+	_shop("ÉPICERIE DU CENTRE", Vector3(8,0,-11), Color("#557D63"), false)
+	_shop("AUTO OCCASION", Vector3(9,0,13), Color("#3F647C"), false)
+	_shop("BOUTIQUE", Vector3(-9,0,13), Color("#A66C48"), false)
+	car = Node3D.new()
+	car.position = Vector3(14,0,9)
+	add_child(car)
+	_box_child(car,"Carrosserie",Vector3(0,0.7,0),Vector3(2,0.65,4),Color("#B64F3F"))
+	_box_child(car,"Habitacle",Vector3(0,1.25,-0.15),Vector3(1.55,0.75,2),Color("#6E9BAA"))
+	for x in [-0.92,0.92]:
+		for z in [-1.3,1.3]:
+			var wheel := MeshInstance3D.new()
+			var wm := CylinderMesh.new()
+			wm.top_radius = 0.34
+			wm.bottom_radius = 0.34
+			wm.height = 0.22
+			wheel.mesh = wm
+			wheel.rotation_degrees.z = 90
+			wheel.position = Vector3(x,0.38,z)
+			wheel.material_override = _mat(Color("#24272A"))
+			car.add_child(wheel)
+	for x in [-34,-20,-4,12,26,36]:
+		_tree(Vector3(x,0,-7.6))
+		_tree(Vector3(x,0,7.6))
+	_box("Place piétonne",Vector3(0,0.12,19),Vector3(12,0.2,8),Color("#B9B7A8"))
+
+func _build_block(label: String, pos: Vector3, size: Vector3, tint: Color) -> void:
+	_box(label,pos+Vector3(0,size.y*0.55,0),Vector3(size.x,size.y,size.z),tint)
+	for floor in range(1,int(size.y/2.5)):
+		var y := float(floor)*2.5
+		_box("Bande étage",pos+Vector3(0,y,size.z*0.51),Vector3(size.x*0.96,0.12,0.1),Color("#E6E5DE"))
+		for k in range(3):
+			_box("Vitrage",pos+Vector3(-size.x*0.3+float(k)*size.x*0.3,y+0.9,size.z*0.515),Vector3(size.x*0.2,1.5,0.06),Color("#6E9BAA"))
+	_box("Acrotère",pos+Vector3(0,size.y+0.12,0),Vector3(size.x+0.3,0.22,size.z+0.3),tint.lightened(0.1))
+
+func _shop(label: String, pos: Vector3, tint: Color, cafe: bool) -> void:
+	var shop := Node3D.new()
+	shop.position = pos
+	add_child(shop)
+	_box_child(shop,"Bâtiment commerce",Vector3(0,1.8,0),Vector3(10,3.6,5.2),Color("#D9D8D0"))
+	_box_child(shop,"Vitrine",Vector3(0,1.75,2.64),Vector3(6.5,2.1,0.08),Color("#6E9BAA"))
+	_box_child(shop,"Auvent",Vector3(0,3.35,2.9),Vector3(10.3,0.32,0.8),tint)
+	_box_child(shop,"Enseigne",Vector3(0,2.95,2.72),Vector3(8,0.65,0.12),tint.darkened(0.1))
+	var sign := Label3D.new()
+	sign.text = label
+	sign.font_size = 34
+	sign.pixel_size = 0.008
+	sign.position = Vector3(0,3.0,2.82)
+	shop.add_child(sign)
+	_box_child(shop,"Porte",Vector3(3.9,1.1,2.68),Vector3(1,2.2,0.12),Color("#394C57"))
+	if cafe:
+		_box_child(shop,"Comptoir",Vector3(0,0.8,-1.3),Vector3(5,1.3,0.7),Color("#704A36"))
+		_box_child(shop,"Machine café",Vector3(-1.5,1.8,-1.5),Vector3(1,0.9,0.8),Color("#333A40"))
+		for x in [-2.5,2.3]:
+			_box_child(shop,"Table",Vector3(x,0.65,0),Vector3(1.3,0.12,1.3),Color("#79563E"))
+
+func _build_people() -> void:
+	for i in range(6):
+		var start := Vector3(-22.0+float(i)*8,0,5 if i%2==0 else -5)
+		var npc := _person("Passant",Color("#B9805B"),[Color("#344F68"),Color("#8D573B"),Color("#5C765B")][i%3])
+		npc.position = start
+		add_child(npc)
+		pedestrians.append({"actor":npc,"points":[start,start+Vector3(5,0,1),start+Vector3(9,0,0)],"target":1,"speed":0.7+float(i%3)*0.1})
+
+func _person(label: String, skin: Color, clothes: Color) -> Node3D:
+	var actor := Node3D.new()
+	actor.name = label
+	var body := MeshInstance3D.new()
+	var bm := CapsuleMesh.new()
+	bm.radius = 0.34
+	bm.height = 1.05
+	body.mesh = bm
+	body.position.y = 0.95
+	body.material_override = _mat(clothes)
+	actor.add_child(body)
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.24
+	hm.height = 0.48
+	head.mesh = hm
+	head.position.y = 1.72
+	head.material_override = _mat(skin)
+	actor.add_child(head)
+	return actor
+
+func _tree(pos: Vector3) -> void:
+	_cylinder(pos+Vector3(0,1,0),0.18,2,Color("#76543A"))
+	var crown := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.05
+	mesh.height = 2
+	crown.mesh = mesh
+	crown.position = pos+Vector3(0,2.5,0)
+	crown.material_override = _mat(Color("#52785A"))
+	add_child(crown)
+
+func _update_nearby() -> void:
+	var p := player.position
+	if driving: nearby = "exit_car"
+	elif Vector2(p.x+9,p.z+11).length()<7: nearby = "coffee"
+	elif Vector2(p.x-9,p.z-13).length()<7: nearby = "dealer"
+	elif car_owned and Vector2(p.x-14,p.z-9).length()<4: nearby = "enter_car"
+	elif Vector2(p.x-8,p.z+11).length()<7: nearby = "grocery"
+	else: nearby = ""
+
+func interact() -> String:
+	match nearby:
+		"coffee":
+			economy_action_requested.emit("coffee",1500)
+			return "CAFÉ KANDORA — Commande d'un café : 1,5 k. Tu peux faire une pause et rencontrer les habitués."
+		"dealer":
+			if car_owned: return "AUTO OCCASION — Tu possèdes déjà une voiture. Elle est stationnée sur le parking."
+			economy_action_requested.emit("used_car",3500000)
+			return "AUTO OCCASION — Berline d'occasion proposée à 3,5 M. L'achat sera confirmé selon ton compte personnel."
+		"enter_car":
+			driving = true
+			car.position = player.position
+			car.rotation.y = player.rotation.y
+			car.visible = true
+			return "Tu prends le volant. Les commandes directionnelles te permettent de circuler dans Kandora."
+		"exit_car":
+			driving = false
+			player.position += Vector3(1.8,0,0)
+			return "Tu as garé la voiture et tu es descendu."
+		"grocery":
+			return "ÉPICERIE DU CENTRE — Le magasin est ouvert. Les achats du quotidien seront ajoutés dans une prochaine mise à jour."
+		_:
+			return "Explore Kandora à pied. Approche-toi du café, de l'épicerie ou du concessionnaire pour interagir."
+
+func confirm_purchase(action_id: String, success: bool, balance: int) -> void:
+	personal_cash = balance
+	if action_id == "used_car" and success:
+		car_owned = true
+		car.visible = true
+
+func _box(label: String, pos: Vector3, size: Vector3, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = _mat(color)
+	add_child(node)
+
+func _box_child(parent: Node3D,label: String,pos: Vector3,size: Vector3,color: Color) -> void:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = _mat(color)
+	parent.add_child(node)
+
+func _cylinder(pos: Vector3,radius: float,height: float,color: Color) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = _mat(color)
+	add_child(node)
+
+func _mat(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.72
+	return m
