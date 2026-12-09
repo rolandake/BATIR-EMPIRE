@@ -63,3 +63,12 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Local save format is version 5. Older projects receive safe default payment fields when loaded; their already recorded cash receipts are preserved.
 - These percentages and delays are fictional game-balance rules, not real contract terms or payment guarantees.
 - When all projects are completed but client receivables remain, the finance screen allows the calendar to advance in seven-day steps without creating new site operating costs, so delayed receipts can still be collected.
+
+## Client reminders, disputes and retention guarantee (prototype)
+- The final work-progress certificate withholds a 5% retention guarantee from the contract value. The withheld amount remains a client receivable and is scheduled for release 30 simulation days after project acceptance.
+- The final ordinary certificate is reduced by the retained amount, so the sum of the 10% start-up advance, progress certificates and retention guarantee remains equal to the awarded contract value.
+- An overdue ordinary certificate can be followed up twice. Each reminder costs 10 k in simulated administrative expenses and brings the expected payment date forward by up to five simulation days, with a minimum two-day wait.
+- After at least one reminder, the player may open a dispute on an overdue ordinary certificate. The payment is then deferred by at least 14 simulation days and remains visible as a disputed receivable until its scheduled automatic payment.
+- The project view records reminders and disputes; the company finance view separately displays pending guarantees and disputed receivables.
+- The save format is version 6. New payment fields are optional with safe defaults so existing payment histories remain readable.
+- These mechanisms are fictional game rules. They do not represent actual legal remedies, contract clauses, guarantee periods or accounting treatment.
