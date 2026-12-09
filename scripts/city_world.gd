@@ -319,14 +319,15 @@ func _traffic_signal(pos: Vector3) -> void:
 func _build_people() -> void:
 	var skin_tones := [Color("#8D5A3C"),Color("#A96F4D"),Color("#C18A65"),Color("#70452F")]
 	var outfits := [Color("#344F68"),Color("#8D573B"),Color("#5C765B"),Color("#6B547B"),Color("#B1A18A")]
-	for i in range(8):
-		var start := Vector3(-26.0+float(i)*7.2,0,5 if i%2==0 else -5)
+	for i in range(16):
+		# Deux flux de piétons répartis sur les trottoirs de l'avenue.
+		var start := Vector3(-30.0+float(i)*4.0,0,5.7 if i%2==0 else -5.7)
 		var npc := _person("Passant %02d" % (i+1),skin_tones[i%skin_tones.size()],outfits[i%outfits.size()])
 		npc.scale = Vector3(0.92+float(i%3)*0.07,0.94+float(i%4)*0.04,0.92+float(i%3)*0.07)
 		npc.position = start
 		add_child(npc)
-		var side_offset := 1.0 if i%2==0 else -1.0
-		var route := [start,start+Vector3(3.5,0,side_offset),start+Vector3(7.0,0,0),start+Vector3(3.5,0,-side_offset)]
+		var side_offset := 0.75 if i%2==0 else -0.75
+		var route := [start,start+Vector3(2.8,0,side_offset),start+Vector3(5.6,0,0),start+Vector3(2.8,0,-side_offset)]
 		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.72+float(i%4)*0.12,"pause":float(i%3)*0.18})
 
 func _person(label: String, skin: Color, clothes: Color) -> Node3D:
@@ -363,6 +364,15 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 		shoe.position = Vector3(float(shoe_side)*0.17,0.09,0.08)
 		shoe.material_override = _mat(Color("#25282A"))
 		actor.add_child(shoe)
+	var neck := MeshInstance3D.new()
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.105
+	neck_mesh.bottom_radius = 0.12
+	neck_mesh.height = 0.22
+	neck.mesh = neck_mesh
+	neck.position = Vector3(0,1.48,0)
+	neck.material_override = _mat(skin)
+	actor.add_child(neck)
 	var head := MeshInstance3D.new()
 	var hm := SphereMesh.new()
 	hm.radius = 0.24
@@ -379,10 +389,21 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	hair.mesh = hair_mesh
 	hair.scale = Vector3(1.0,0.62,1.0)
 	hair.position = Vector3(0,1.91,-0.025)
-	hair.material_override = _mat(Color("#292622"))
+	var hair_colors := [Color("#292622"),Color("#3C2A22"),Color("#17191C"),Color("#5A4030")]
+	hair.material_override = _mat(hair_colors[abs(label.hash()) % hair_colors.size()])
 	actor.add_child(hair)
+	for ear_x in [-0.235,0.235]:
+		var ear := MeshInstance3D.new()
+		var ear_mesh := SphereMesh.new()
+		ear_mesh.radius = 0.075
+		ear_mesh.height = 0.13
+		ear.mesh = ear_mesh
+		ear.position = Vector3(float(ear_x),1.72,0.015)
+		ear.material_override = _mat(skin)
+		actor.add_child(ear)
 	for eye_x in [-0.085,0.085]:
 		var eye := MeshInstance3D.new()
+		eye.name = "EyeLeft" if eye_x < 0 else "EyeRight"
 		var eye_mesh := SphereMesh.new()
 		eye_mesh.radius = 0.026
 		eye_mesh.height = 0.045
@@ -390,6 +411,20 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 		eye.position = Vector3(float(eye_x),1.77,0.218)
 		eye.material_override = _mat(Color("#282522"))
 		actor.add_child(eye)
+		var brow := MeshInstance3D.new()
+		var brow_mesh := BoxMesh.new()
+		brow_mesh.size = Vector3(0.085,0.025,0.035)
+		brow.mesh = brow_mesh
+		brow.position = Vector3(float(eye_x),1.825,0.225)
+		brow.material_override = _mat(Color("#342922"))
+		actor.add_child(brow)
+	var mouth := MeshInstance3D.new()
+	var mouth_mesh := BoxMesh.new()
+	mouth_mesh.size = Vector3(0.105,0.025,0.025)
+	mouth.mesh = mouth_mesh
+	mouth.position = Vector3(0,1.615,0.235)
+	mouth.material_override = _mat(Color("#70483E"))
+	actor.add_child(mouth)
 	var nose := MeshInstance3D.new()
 	var nose_mesh := SphereMesh.new()
 	nose_mesh.radius = 0.045
@@ -409,6 +444,14 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 		arm.rotation.z = deg_to_rad(float(side) * -9.0)
 		arm.material_override = _mat(skin)
 		actor.add_child(arm)
+		var hand := MeshInstance3D.new()
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = 0.105
+		hand_mesh.height = 0.19
+		hand.mesh = hand_mesh
+		hand.position = Vector3(float(side)*0.4,0.64,0)
+		hand.material_override = _mat(skin)
+		actor.add_child(hand)
 		var leg := MeshInstance3D.new()
 		leg.name = "LegLeft" if side < 0 else "LegRight"
 		var leg_mesh := CapsuleMesh.new()
@@ -423,6 +466,12 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
 	var stride := sin(phase * 7.0) * (0.48 if moving else 0.035)
 	var head := actor.get_node_or_null("Tete") as Node3D
+	# Clignement discret des yeux pour rendre les visages moins statiques.
+	var blink := sin(phase * 2.15 + float(actor.name.hash() % 17))
+	for eye_name in ["EyeLeft","EyeRight"]:
+		var eye := actor.get_node_or_null(eye_name) as Node3D
+		if eye != null:
+			eye.scale.y = 0.12 if blink > 0.985 else 1.0
 	if head != null:
 		# Petits regards latéraux pour casser l'effet de mannequins figés.
 		head.rotation.y = sin(phase * 1.35) * (0.12 if moving else 0.22)
