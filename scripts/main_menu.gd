@@ -290,6 +290,7 @@ func _show_dashboard() -> void:
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
 	_add_button(layout, "VISITER LE SIÈGE EN 3D", _show_office_3d)
+	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_site_3d, true)
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
 	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
@@ -347,6 +348,54 @@ func _show_office_3d() -> void:
 	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-68, -78, 2, -18))
 	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector4(6, -148, 76, -88))
 	_add_office_interact_button(overlay, office, hint)
+
+
+func _show_site_3d() -> void:
+	_clear_screen()
+	var viewport_container := SubViewportContainer.new()
+	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport_container.stretch = true
+	add_child(viewport_container)
+	var sub_viewport := SubViewport.new()
+	sub_viewport.size = Vector2i(720, 1280)
+	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_container.add_child(sub_viewport)
+	var site := Node3D.new()
+	site.set_script(preload("res://scripts/site_world.gd"))
+	sub_viewport.add_child(site)
+
+	var overlay := Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(overlay)
+
+	var title := Label.new()
+	title.text = "CHANTIER • KANDORA"
+	title.position = Vector2(16, 18)
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color("#F2A900"))
+	overlay.add_child(title)
+
+	var hint := Label.new()
+	hint.text = "Flèches : déplacement • INTERAGIR : inspecter, discuter, contrôler."
+	hint.position = Vector2(16, 46)
+	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_color_override("font_color", Color("#FFFFFF"))
+	overlay.add_child(hint)
+
+	var back := Button.new()
+	back.text = "← RETOUR"
+	back.position = Vector2(16, 82)
+	back.custom_minimum_size = Vector2(132, 54)
+	back.add_theme_font_size_override("font_size", 16)
+	back.pressed.connect(_show_dashboard)
+	overlay.add_child(back)
+
+	_add_office_direction_button(overlay, "◀", site, Vector2(-1, 0), Vector4(-142, -148, -72, -88))
+	_add_office_direction_button(overlay, "▲", site, Vector2(0, -1), Vector4(-68, -218, 2, -158))
+	_add_office_direction_button(overlay, "▼", site, Vector2(0, 1), Vector4(-68, -78, 2, -18))
+	_add_office_direction_button(overlay, "▶", site, Vector2(1, 0), Vector4(6, -148, 76, -88))
+	_add_office_interact_button(overlay, site, hint)
 
 
 func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -> void:
