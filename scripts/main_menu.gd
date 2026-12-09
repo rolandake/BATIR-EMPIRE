@@ -14,6 +14,14 @@ var company_name := ""
 var starting_cash := 2500000
 var loan_amount := 0
 var debt := 0
+var hired_candidates: Array[String] = []
+
+const CANDIDATES := [
+	{"id": "koffi", "name": "Yao Koffi", "role": "Conducteur de travaux", "skill": "Planification de chantier • 4 ans d’expérience", "salary": 280000},
+	{"id": "aicha", "name": "Aïcha Traoré", "role": "Ingénieure études de prix", "skill": "Métrés et analyse des coûts • 3 ans", "salary": 240000},
+	{"id": "marc", "name": "Marc N’Guessan", "role": "Chef d’équipe maçonnerie", "skill": "Gros œuvre et encadrement • 6 ans", "salary": 190000},
+	{"id": "fatou", "name": "Fatou Diallo", "role": "Assistante administrative", "skill": "Dossiers d’appels d’offres • 2 ans", "salary": 160000}
+]
 
 var name_input: LineEdit
 var company_input: LineEdit
@@ -199,14 +207,64 @@ func _show_dashboard() -> void:
 	panel.add_child(stats)
 	_add_label(stats, "TRÉSORERIE", 12, TEXT_MUTED)
 	_add_label(stats, _format_money(starting_cash + loan_amount), 28, ACCENT)
+	_add_label(stats, "Masse salariale mensuelle : " + _format_money(_calculate_payroll()), 14)
+	_add_label(stats, "Effectif : " + str(hired_candidates.size()) + " salarié(s)", 14)
 	_add_label(stats, "Dette bancaire : " + _format_money(debt), 15)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
 	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. La prochaine étape sera de constituer ton équipe, d'étudier un premier appel d'offres et de préparer une offre technique et financière.", 15, TEXT_MUTED)
-	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm)
+	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
+	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
+
+func _show_recruitment() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "RECRUTEMENT • CANDIDATURES", 13, ACCENT)
+	_add_label(layout, "Constitue ta première équipe", 28)
+	_add_label(layout, "Étudie les profils, compare les compétences et les salaires. Chaque recrutement augmente durablement tes charges mensuelles.", 14, TEXT_MUTED)
+	_add_label(layout, "Masse salariale engagée : " + _format_money(_calculate_payroll()) + " / mois", 17, ACCENT)
+	for candidate in CANDIDATES:
+		var card := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = PANEL
+		style.set_corner_radius_all(14)
+		style.content_margin_left = 16
+		style.content_margin_right = 16
+		style.content_margin_top = 14
+		style.content_margin_bottom = 14
+		card.add_theme_stylebox_override("panel", style)
+		layout.add_child(card)
+		var details := VBoxContainer.new()
+		details.add_theme_constant_override("separation", 7)
+		card.add_child(details)
+		_add_label(details, str(candidate["name"]), 19)
+		_add_label(details, str(candidate["role"]), 15, ACCENT)
+		_add_label(details, str(candidate["skill"]), 13, TEXT_MUTED)
+		_add_label(details, "Prétention salariale : " + _format_money(int(candidate["salary"])) + " / mois", 13)
+		var candidate_id := str(candidate["id"])
+		if hired_candidates.has(candidate_id):
+			_add_label(details, "RECRUTÉ", 13, Color("#79C99A"))
+		else:
+			_add_button(details, "RECRUTER CE CANDIDAT", Callable(self, "_hire_candidate").bind(candidate))
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _hire_candidate(candidate: Dictionary) -> void:
+	var candidate_id := str(candidate["id"])
+	if hired_candidates.has(candidate_id):
+		return
+	hired_candidates.append(candidate_id)
+	_save_game()
+	_show_recruitment()
+
+func _calculate_payroll() -> int:
+	var total := 0
+	for candidate in CANDIDATES:
+		if hired_candidates.has(str(candidate["id"])):
+			total += int(candidate["salary"])
+	return total
 
 func _format_money(value: int) -> String:
 	var raw := str(value)
@@ -232,6 +290,7 @@ func _save_game() -> void:
 	config.set_value("game", "starting_cash", starting_cash)
 	config.set_value("game", "loan_amount", loan_amount)
 	config.set_value("game", "debt", debt)
+	config.set_value("game", "hired_candidates", hired_candidates)
 	config.set_value("game", "save_version", 1)
 	config.save(SAVE_PATH)
 
@@ -247,6 +306,9 @@ func _load_game() -> void:
 	starting_cash = int(config.get_value("game", "starting_cash", 2500000))
 	loan_amount = int(config.get_value("game", "loan_amount", 0))
 	debt = int(config.get_value("game", "debt", loan_amount))
+	hired_candidates.clear()
+	for candidate_id in config.get_value("game", "hired_candidates", []):
+		hired_candidates.append(str(candidate_id))
 	_show_dashboard()
 
 func _save_and_confirm() -> void:
