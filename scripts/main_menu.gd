@@ -325,6 +325,26 @@ func _hire_candidate(candidate: Dictionary) -> void:
 	_save_game()
 	_show_recruitment()
 
+func _calculate_productivity_bonus(project: Dictionary) -> int:
+	var bonus := 0
+	var assigned_staff: Array = project.get("assigned_staff", [])
+	for staff_id in assigned_staff:
+		for candidate in CANDIDATES:
+			if str(candidate["id"]) == str(staff_id):
+				var role := str(candidate["role"])
+				if role == "Conducteur de travaux" or role == "Ingénieure études de prix":
+					bonus += 2
+				elif role == "Chef d’équipe maçonnerie":
+					bonus += 2
+				else:
+					bonus += 1
+	var assigned_equipment: Array = project.get("assigned_equipment", [])
+	for equipment_id in assigned_equipment:
+		for equipment in EQUIPMENT:
+			if str(equipment["id"]) == str(equipment_id):
+				bonus += int(equipment["productivity"])
+	return mini(bonus, 7)
+
 func _calculate_payroll() -> int:
 	var total := 0
 	for candidate in CANDIDATES:
@@ -509,6 +529,7 @@ func _submit_tender() -> void:
 			"penalties_paid": 0,
 			"assigned_staff": [],
 			"assigned_equipment": [],
+			"phase_work_progress": 0,
 			"operating_ledger": []
 		})
 	var result := {
@@ -679,6 +700,10 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, str(project.get("title", "Chantier")), 27)
 	_add_label(layout, "Montant du marché : " + _format_money(contract_amount), 16, ACCENT)
 	_add_label(layout, "Avancement physique : " + str(phase_index * 25) + " %", 18)
+	if phase_index < PROJECT_PHASES.size():
+		var current_productivity_bonus := _calculate_productivity_bonus(project)
+		_add_label(layout, "Production de la phase : " + str(int(project.get("phase_work_progress", 0))) + " / 28 jours productifs", 14, ACCENT)
+		_add_label(layout, "Bonus de productivité équipe + engins : +" + str(current_productivity_bonus) + " jour(s) productif(s) par semaine", 13, TEXT_MUTED)
 	_add_label(layout, "Dépenses cumulées : " + _format_money(expenses), 14)
 	_add_label(layout, "Encaissements cumulés : " + _format_money(revenue_received), 14)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
@@ -688,7 +713,8 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, "PLANNING DU CHANTIER", 13, ACCENT)
 	_add_label(layout, "Durée contractuelle : " + str(planned_days) + " jours • Temps écoulé : " + str(elapsed_days) + " jours", 14)
 	_add_label(layout, "Retard : " + str(delay_days) + " jour(s) • Pénalités déjà payées : " + _format_money(int(project.get("penalties_paid", 0))), 13, Color("#FF9B83") if delay_days > 0 else TEXT_MUTED)
-	_add_button(layout, "SIMULER 7 JOURS", Callable(self, "_advance_project_days").bind(project_index))
+	_add_button(layout, "SIMULER 7 JOURS DE TRAVAUX", Callable(self, "_advance_project_days").bind(project_index))
+	_add_label(layout, "Chaque semaine simulée ajoute 7 jours de base, plus le bonus de productivité de l’équipe et des engins affectés. Une phase demande 28 jours productifs.", 12, TEXT_MUTED)
 	_add_label(layout, "ÉQUIPE AFFECTÉE", 13, ACCENT)
 	var assigned_staff: Array = project.get("assigned_staff", [])
 	if assigned_staff.is_empty():
@@ -835,6 +861,8 @@ func _advance_project_days(project_index: int) -> void:
 	project["operating_ledger"] = operating_ledger
 	game_day += 7
 	project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 7
+	var productivity_bonus := _calculate_productivity_bonus(project)
+	project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 7 + productivity_bonus
 	var delay_days := maxi(int(project["elapsed_days"]) - int(project.get("planned_days", 120)), 0)
 	var penalty_days := int(project.get("penalty_paid_days", 0))
 	var new_penalty_weeks := int(delay_days / 7) - int(penalty_days / 7)
@@ -861,6 +889,14 @@ func _advance_project(project_index: int) -> void:
 	var phase_index := int(project.get("phase", 0))
 	if phase_index >= PROJECT_PHASES.size():
 		_open_project(project_index)
+		return
+	var phase_work_progress := int(project.get("phase_work_progress", 0))
+	if phase_work_progress < 28:
+		var work_warning := AcceptDialog.new()
+		work_warning.title = "Phase pas encore prête"
+		work_warning.dialog_text = "Il reste " + str(28 - phase_work_progress) + " jour(s) productif(s) à simuler avant de valider cette phase. Affecte une équipe et des engins pour accélérer la production."
+		add_child(work_warning)
+		work_warning.popup_centered()
 		return
 	var contract_amount := int(project.get("contract_amount", 0))
 	var phase: Dictionary = PROJECT_PHASES[phase_index]
@@ -901,6 +937,7 @@ func _advance_project(project_index: int) -> void:
 	})
 	project["expense_ledger"] = expense_ledger
 	project["phase"] = phase_index + 1
+	project["phase_work_progress"] = 0
 	var payment := int(float(contract_amount) * 0.20)
 	if phase_index == PROJECT_PHASES.size() - 1:
 		# Le dernier règlement inclut le solde et la retenue de garantie.
