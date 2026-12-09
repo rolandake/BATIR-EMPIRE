@@ -15,6 +15,7 @@ var starting_cash := 2500000
 var cash_balance := 2500000
 var projects: Array = []
 var inventory: Dictionary = {}
+var inventory_value: Dictionary = {}
 var purchase_ledger: Array = []
 var loan_amount := 0
 var debt := 0
@@ -177,6 +178,7 @@ func _reset_new_game() -> void:
 	tender_history.clear()
 	projects.clear()
 	inventory.clear()
+	inventory_value.clear()
 	purchase_ledger.clear()
 	game_day = 1
 	reputation = 50
@@ -390,6 +392,7 @@ func _save_game() -> void:
 	config.set_value("game", "cash_balance", cash_balance)
 	config.set_value("game", "projects", projects)
 	config.set_value("game", "inventory", inventory)
+	config.set_value("game", "inventory_value", inventory_value)
 	config.set_value("game", "purchase_ledger", purchase_ledger)
 	config.set_value("game", "loan_amount", loan_amount)
 	config.set_value("game", "debt", debt)
@@ -397,7 +400,7 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 2)
+	config.set_value("game", "save_version", 3)
 	config.save(SAVE_PATH)
 
 func _load_game() -> void:
@@ -413,6 +416,11 @@ func _load_game() -> void:
 	cash_balance = int(config.get_value("game", "cash_balance", starting_cash + int(config.get_value("game", "loan_amount", 0))))
 	projects = config.get_value("game", "projects", [])
 	inventory = config.get_value("game", "inventory", {})
+	inventory_value = config.get_value("game", "inventory_value", {})
+	if inventory_value.is_empty():
+		for material in MATERIALS:
+			var material_id := str(material["id"])
+			inventory_value[material_id] = int(inventory.get(material_id, 0)) * int(material["price"])
 	purchase_ledger = config.get_value("game", "purchase_ledger", [])
 	loan_amount = int(config.get_value("game", "loan_amount", 0))
 	debt = int(config.get_value("game", "debt", loan_amount))
@@ -635,6 +643,7 @@ func _purchase_material(material: Dictionary, quantity_control: SpinBox) -> void
 		return
 	cash_balance -= total
 	inventory[material_id] = int(inventory.get(material_id, 0)) + quantity
+	inventory_value[material_id] = int(inventory_value.get(material_id, 0)) + total
 	purchase_ledger.append({
 		"material": str(material["name"]),
 		"supplier": str(material["supplier"]),
@@ -772,7 +781,7 @@ func _open_project(project_index: int) -> void:
 		_add_label(layout, "Aucune dépense enregistrée pour ce chantier.", 13, TEXT_MUTED)
 	else:
 		for entry in expense_ledger:
-			_add_label(layout, str(entry.get("phase_name", "Phase")) + " — total : " + _format_money(int(entry.get("total", 0))), 14)
+			_add_label(layout, str(entry.get("phase_name", "Phase")) + " — réel : " + _format_money(int(entry.get("total", 0))) + " / budget : " + _format_money(int(entry.get("budget", entry.get("total", 0)))), 14)
 			var entry_items: Dictionary = entry.get("items", {})
 			for item_name in entry_items:
 				_add_label(layout, "  • " + str(item_name) + " : " + _format_money(int(entry_items[item_name])), 12, TEXT_MUTED)
@@ -793,6 +802,7 @@ func _open_project(project_index: int) -> void:
 			var available_quantity := int(inventory.get(str(material_id), 0))
 			_add_label(layout, material_name + " : " + str(available_quantity) + " / " + str(required_quantity) + " disponible(s)", 13, TEXT_MUTED)
 		_add_label(layout, "Budget prévisionnel de la phase : " + _format_money(phase_cost), 15)
+		_add_label(layout, "Le coût réel des matériaux est calculé à partir du prix moyen du stock acheté ; il n'est pas débité une seconde fois lors de la consommation.", 12, TEXT_MUTED)
 		_add_label(layout, "DÉCOMPOSITION PRÉVISIONNELLE", 13, ACCENT)
 		var cost_items := _calculate_phase_costs(phase_cost)
 		for item_name in cost_items:
@@ -1032,6 +1042,14 @@ func _advance_project(project_index: int) -> void:
 	var cost_items := _calculate_phase_costs(phase_cost)
 	var material_budget := int(cost_items.get("Matériaux", 0))
 	var non_material_cost := phase_cost - material_budget
+	var actual_material_cost := 0
+	for material_id in required_materials:
+		var material_key := str(material_id)
+		var available_quantity := int(inventory.get(material_key, 0))
+		var required_quantity := int(required_materials[material_id])
+		var available_value := int(inventory_value.get(material_key, 0))
+		var consumed_value := available_value if required_quantity == available_quantity else int(round(float(available_value) * float(required_quantity) / float(maxi(available_quantity, 1))))
+		actual_material_cost += consumed_value
 	if cash_balance < non_material_cost:
 		var warning := AcceptDialog.new()
 		warning.title = "Trésorerie insuffisante"
@@ -1040,13 +1058,22 @@ func _advance_project(project_index: int) -> void:
 		warning.popup_centered()
 		return
 	for material_id in required_materials:
-		inventory[str(material_id)] = int(inventory.get(str(material_id), 0)) - int(required_materials[material_id])
+		var material_key := str(material_id)
+		var available_quantity := int(inventory.get(material_key, 0))
+		var required_quantity := int(required_materials[material_id])
+		var available_value := int(inventory_value.get(material_key, 0))
+		var consumed_value := available_value if required_quantity == available_quantity else int(round(float(available_value) * float(required_quantity) / float(maxi(available_quantity, 1))))
+		inventory[material_key] = available_quantity - required_quantity
+		inventory_value[material_key] = maxi(available_value - consumed_value, 0)
+	cost_items["Matériaux"] = actual_material_cost
+	var actual_phase_cost := non_material_cost + actual_material_cost
 	cash_balance -= non_material_cost
-	project["expenses"] = int(project.get("expenses", 0)) + phase_cost
+	project["expenses"] = int(project.get("expenses", 0)) + actual_phase_cost
 	var expense_ledger: Array = project.get("expense_ledger", [])
 	expense_ledger.append({
 		"phase_name": str(phase["name"]),
-		"total": phase_cost,
+		"budget": phase_cost,
+		"total": actual_phase_cost,
 		"items": cost_items
 	})
 	project["expense_ledger"] = expense_ledger
