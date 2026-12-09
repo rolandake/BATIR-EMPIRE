@@ -541,6 +541,12 @@ func _show_suppliers() -> void:
 	for material in MATERIALS:
 		var material_id := str(material["id"])
 		_add_label(layout, str(material["name"]) + " : " + str(int(inventory.get(material_id, 0))) + " " + str(material["unit"]), 14)
+	_add_label(layout, "HISTORIQUE DES ACHATS", 13, ACCENT)
+	if purchase_ledger.is_empty():
+		_add_label(layout, "Aucun achat enregistré.", 13, TEXT_MUTED)
+	else:
+		for purchase in purchase_ledger:
+			_add_label(layout, str(purchase.get("material", "Matériau")) + " • " + str(purchase.get("quantity", 0)) + " " + str(purchase.get("unit", "")) + " — " + _format_money(int(purchase.get("total", 0))), 13, TEXT_MUTED)
 	_add_label(layout, "FOURNISSEURS DISPONIBLES", 13, ACCENT)
 	for material in MATERIALS:
 		var card := PanelContainer.new()
@@ -672,6 +678,17 @@ func _open_project(project_index: int) -> void:
 		var phase_cost := int(float(contract_amount) * float(phase["cost_rate"]))
 		_add_label(layout, "PROCHAINE PHASE", 13, ACCENT)
 		_add_label(layout, str(phase["name"]), 20)
+		_add_label(layout, "Matériaux requis", 14, ACCENT)
+		var required_materials: Dictionary = phase.get("materials", {})
+		for material_id in required_materials:
+			var material_name := str(material_id)
+			for material in MATERIALS:
+				if str(material["id"]) == str(material_id):
+					material_name = str(material["name"])
+					break
+			var required_quantity := int(required_materials[material_id])
+			var available_quantity := int(inventory.get(str(material_id), 0))
+			_add_label(layout, material_name + " : " + str(available_quantity) + " / " + str(required_quantity) + " disponible(s)", 13, TEXT_MUTED)
 		_add_label(layout, "Budget prévisionnel de la phase : " + _format_money(phase_cost), 15)
 		_add_label(layout, "DÉCOMPOSITION PRÉVISIONNELLE", 13, ACCENT)
 		var cost_items := _calculate_phase_costs(phase_cost)
