@@ -882,6 +882,18 @@ func _show_finances() -> void:
 
 
 
+
+func _process_personal_construction_events() -> void:
+	for index in range(personal_assets.size()):
+		var asset: Dictionary = personal_assets[index]
+		if str(asset.get("status", "")) == "En construction" and int(asset.get("delivery_day", 999999)) <= game_day:
+			asset["status"] = "Livré"
+			asset["delivered_day"] = game_day
+			personal_assets[index] = asset
+			last_choice_summary = "TA MAISON EST LIVRÉE : " + str(asset.get("name", "Maison")) + ". Un nouveau chapitre de ta vie commence."
+			choice_history.append({"stage":"personal_asset_delivery","asset":str(asset.get("id","")),"day":game_day})
+			_save_game()
+
 func _business_realized_profit() -> int:
 	var total := 0
 	for project in projects:
@@ -909,30 +921,60 @@ func _show_personal_assets() -> void:
 	_add_label(layout, "Résultat encaissé cumulé des chantiers : " + _format_money(profit), 16, Color("#79C99A") if profit > 0 else Color("#FF9B83"))
 	_add_label(layout, "Biens personnels possédés : " + str(personal_assets.size()), 15)
 	for asset in personal_assets:
-		_add_label(layout, str(asset.get("name", "Bien")) + " • Acquis le jour " + str(asset.get("day", 1)) + " • " + _format_money(int(asset.get("price", 0))), 14)
+		var ownership_status := str(asset.get("status", "Possédé"))
+		if ownership_status == "En construction":
+			ownership_status += " • Livraison prévue jour " + str(asset.get("delivery_day", 0))
+		_add_label(layout, str(asset.get("name", "Bien")) + " • " + ownership_status + " • " + _format_money(int(asset.get("price", 0))), 14)
 	_add_label(layout, "ACHETER OU CONSTRUIRE", 13, ACCENT)
 	var eligible := profit > 0 and cash_balance > debt
 	for asset in _personal_asset_catalog():
 		var price := int(asset["price"])
-		var can_afford := eligible and cash_balance - price >= _calculate_payroll() and cash_balance - price >= 1000000
+		var already_owned := false
+		for owned in personal_assets:
+			if str(owned.get("id", "")) == str(asset["id"]):
+				already_owned = true
+		var needs_land := str(asset["id"]) == "build_house"
+		var owns_land := false
+		for owned in personal_assets:
+			if str(owned.get("id", "")) == "urban_land":
+				owns_land = true
+		var can_afford := eligible and not already_owned and (not needs_land or owns_land) and cash_balance - price >= _calculate_payroll() and cash_balance - price >= 1000000
 		_add_label(layout, str(asset["name"]) + " • " + _format_money(price), 17)
 		_add_label(layout, str(asset["description"]), 13, TEXT_MUTED)
 		if can_afford:
 			_add_button(layout, "ACQUÉRIR • " + str(asset["name"]), _buy_personal_asset.bind(asset), true)
 		else:
 			var reason := "Accessible après un bénéfice encaissé" if profit <= 0 else "Trésorerie insuffisante : réserve minimale de 1 M et charges à protéger"
+			if already_owned:
+				reason = "Déjà acquis"
+			elif needs_land and not owns_land:
+				reason = "Il faut d’abord acquérir un terrain résidentiel"
 			_add_label(layout, "INDISPONIBLE • " + reason, 12, Color("#FF9B83"))
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
 func _buy_personal_asset(asset: Dictionary) -> void:
 	var profit := _business_realized_profit()
 	var price := int(asset.get("price", 0))
-	if profit <= 0 or cash_balance - price < maxi(_calculate_payroll(), 1000000) or cash_balance <= debt:
+	var already_owned := false
+	for owned in personal_assets:
+		if str(owned.get("id", "")) == str(asset.get("id", "")):
+			already_owned = true
+	var needs_land := str(asset.get("id", "")) == "build_house"
+	var owns_land := false
+	for owned in personal_assets:
+		if str(owned.get("id", "")) == "urban_land":
+			owns_land = true
+	if profit <= 0 or already_owned or (needs_land and not owns_land) or cash_balance - price < maxi(_calculate_payroll(), 1000000) or cash_balance <= debt:
 		_show_personal_assets()
 		return
 	cash_balance -= price
 	var acquired := asset.duplicate(true)
 	acquired["day"] = game_day
+	if needs_land:
+		acquired["status"] = "En construction"
+		acquired["delivery_day"] = game_day + 90
+	else:
+		acquired["status"] = "Possédé"
 	personal_assets.append(acquired)
 	personal_asset_ledger.append({"day":game_day,"asset":str(asset.get("name","Bien")),"amount":price,"business_profit_at_purchase":profit})
 	last_choice_summary = "PATRIMOINE : tu as acquis " + str(asset.get("name","un bien")) + ". Le coût a été prélevé sur la trésorerie de l'entreprise."
@@ -1099,6 +1141,7 @@ func _advance_calendar_week() -> void:
 		_show_finances()
 		return
 	game_day += 7
+	_process_personal_construction_events()
 	_process_client_payments()
 	if _process_deferred_story_events():
 		return
