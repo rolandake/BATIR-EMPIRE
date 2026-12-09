@@ -94,3 +94,11 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Contextual interactions allow the player to speak with the foreman or workers and inspect the material storage, progress board, mixer and delivery truck.
 - The slice is a visual and spatial gameplay prototype. Inspection dialogue is currently informational; it does not yet change stock, project costs, delivery records or construction progress. The scene still uses procedural primitive meshes, simple patrol movement and no collision/navigation system.
 - Next steps: connect site actions to persistent project data, add physical collision and navigation, improve character/vehicle assets and animations, and profile performance on target Android devices.
+
+
+## Dialogue UI — chantier 3D (prototype)
+- Les interactions du chantier ouvrent une fenêtre de dialogue persistante dans l'interface mobile, avec le nom du locuteur, un texte lisible et un bouton CONTINUER.
+- Les échanges sont présentés en plusieurs répliques successives pour le chef de chantier, le maçon, le manœuvre, le conducteur d'engin, le magasinier et le chauffeur-livreur.
+- Le joueur peut lire à son rythme ; les déplacements ne sont pas requis pendant la lecture et le panneau reste affiché jusqu'à la fin de l'échange.
+- Les dialogues de livraison, de stock et de suivi précisent explicitement quand une action n'est pas encore reliée aux données comptables.
+- Les choix ramifiés, les conséquences économiques et les doublages restent à développer.
