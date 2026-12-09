@@ -96,8 +96,10 @@ func _process(delta: float) -> void:
 	for pedestrian in city_pedestrians:
 		var passerby: Node3D = pedestrian["actor"]
 		passerby.position.z += float(pedestrian["speed"]) * delta
-		if passerby.position.z > 17.0:
+		if float(pedestrian["speed"]) >= 0.0 and passerby.position.z > 17.0:
 			passerby.position.z = -17.0
+		elif float(pedestrian["speed"]) < 0.0 and passerby.position.z < -17.0:
+			passerby.position.z = 17.0
 		_animate_person(passerby, elapsed * 4.0 + float(pedestrian["offset"]), 0.45)
 
 func _build_environment() -> void:
