@@ -168,6 +168,8 @@ func _build_city() -> void:
 	_traffic_signal(Vector3(6,0,-12.5))
 	_traffic_signal(Vector3(-6,0,-25.5))
 	_build_clouds()
+	_build_skyline()
+	_build_street_furniture()
 
 func _build_block(label: String, pos: Vector3, size: Vector3, tint: Color) -> void:
 	_box(label,pos+Vector3(0,size.y*0.55,0),Vector3(size.x,size.y,size.z),tint)
@@ -437,6 +439,41 @@ func _streetlight(pos: Vector3) -> void:
 	glow.shadow_enabled = false
 	add_child(glow)
 	street_lamps.append(glow)
+
+func _build_skyline() -> void:
+	# Silhouette de quartier en arrière-plan pour éviter une ville qui s'arrête brusquement.
+	var positions := [
+		Vector3(-37,0,-30),Vector3(-20,0,-36),Vector3(0,0,-37),
+		Vector3(20,0,-36),Vector3(37,0,-28),Vector3(-37,0,29),
+		Vector3(0,0,37),Vector3(36,0,30)
+	]
+	for i in range(positions.size()):
+		var width := 5.5+float(i%3)*1.6
+		var depth := 5.0+float(i%2)*1.4
+		var height := 8.0+float((i*7)%5)*2.2
+		var base := [Color("#8C9CA4"),Color("#B3B8B2"),Color("#9B8E83"),Color("#718894")][i%4]
+		_box("Immeuble skyline",positions[i]+Vector3(0,height*0.5,0),Vector3(width,height,depth),base)
+		for floor in range(1,int(height/2.2)):
+			for window in range(2):
+				var wx := -width*0.24+float(window)*width*0.48
+				_box("Fenêtre skyline",positions[i]+Vector3(wx,float(floor)*2.2,depth*0.51),Vector3(width*0.25,0.95,0.06),Color("#7899A6"))
+		_box("Couronnement skyline",positions[i]+Vector3(0,height+0.12,0),Vector3(width+0.25,0.24,depth+0.25),base.lightened(0.12))
+
+func _build_street_furniture() -> void:
+	for x in [-12,-4,4,12]:
+		for z in [-7.2,7.2]:
+			_cylinder(Vector3(float(x),0.52,z),0.13,1.04,Color("#51585A"))
+	for pos in [Vector3(-15,0,7.0),Vector3(15,0,-7.0),Vector3(-15,0,-7.0),Vector3(15,0,7.0)]:
+		_box("Corbeille urbaine",pos+Vector3(0,0.55,0),Vector3(0.58,1.1,0.58),Color("#4F625C"))
+		_box("Couvercle corbeille",pos+Vector3(0,1.12,0),Vector3(0.66,0.12,0.66),Color("#303A3B"))
+	for pos in [Vector3(-18,0,8.1),Vector3(18,0,-8.1)]:
+		_box("Panneau directionnel",pos+Vector3(0,2.2,0),Vector3(1.6,0.72,0.12),Color("#2D6654"))
+		var sign := Label3D.new()
+		sign.text = "KANDORA"
+		sign.font_size = 28
+		sign.pixel_size = 0.009
+		sign.position = pos+Vector3(0,2.2,0.08)
+		add_child(sign)
 
 func _build_clouds() -> void:
 	var cloud_material := StandardMaterial3D.new()
