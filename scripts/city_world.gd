@@ -65,6 +65,13 @@ func set_personal_state(balance: int, owns_car: bool) -> void:
 	if car != null:
 		car.visible = true
 
+func set_socialized_contacts(contacts: Array) -> void:
+	socialized_npcs.clear()
+	for contact in contacts:
+		var contact_name := str(contact).strip_edges()
+		if not contact_name.is_empty() and not socialized_npcs.has(contact_name):
+			socialized_npcs.append(contact_name)
+
 func set_move_direction(direction: Vector2) -> void:
 	move_direction = direction.normalized()
 
