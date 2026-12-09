@@ -380,6 +380,8 @@ func _enter_personal_house() -> void:
 		_add_box_to(interior, "Wardrobe", Vector3(-2.65, 1.15, 2.0), Vector3(1.0, 2.2, 0.65), Color("#795A42"))
 		_add_box_to(interior, "Ceiling light", Vector3(0, 2.9, 0), Vector3(1.0, 0.08, 0.45), Color("#F5DFA4"))
 		_add_interaction("Sortie de la maison", Vector3(0, 0, 2.3) + interior.position, "property_exit", Vector3(0, 0, 2.3) + interior.position, PI)
+		interior.visible = false
+	interior.visible = true
 	player.position = Vector3(18.0, 0, 10.0)
 	player.rotation.y = PI
 	nearby_interaction = {"label":"Sortie de la maison","kind":"property_exit","position":player.position}
@@ -387,6 +389,9 @@ func _enter_personal_house() -> void:
 
 func _exit_personal_house() -> void:
 	property_inside = false
+	var interior := personal_property_root.get_node_or_null("Personal house interior") as Node3D
+	if interior != null:
+		interior.visible = false
 	player.position = Vector3(10.0, 0, 4.0)
 	player.rotation.y = 0.0
 	nearby_interaction = {"label":"Garage et propriété personnelle","kind":"property","position":Vector3(10.0, 0, 4.0)}
