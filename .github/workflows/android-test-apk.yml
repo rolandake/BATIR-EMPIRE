@@ -1,0 +1,54 @@
+name: Android test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "feat/**"
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Android debug signing key
+        run: |
+          mkdir -p /tmp/android
+          keytool -genkeypair -v \
+            -keystore /tmp/android/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Configure temporary debug keystore
+        run: |
+          sed -i '/^\[preset.0.options\]/a keystore/debug="/tmp/android/debug.keystore"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"' export_presets.cfg
+
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/BATIR-EMPIRE-test.apk
+
+      - name: Verify APK
+        run: test -s build/BATIR-EMPIRE-test.apk
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BATIR-EMPIRE-Android-test
+          path: build/BATIR-EMPIRE-test.apk
+          if-no-files-found: error
+          retention-days: 7
