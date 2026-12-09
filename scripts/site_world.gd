@@ -1,4 +1,6 @@
 extends Node3D
+
+signal decision_selected(choice_id: String)
 ## First playable construction-site slice for the Kandora career.
 
 const GOLD := Color("#F2A900")
@@ -220,6 +222,8 @@ func _update_interaction_hint() -> void:
 var dialogue_lines: Array[String] = []
 var dialogue_index := 0
 var dialogue_speaker := "Chantier"
+var dialogue_choices: Array[Dictionary] = []
+var decision_feedback := ""
 
 func interact() -> String:
 	if interaction_cooldown > 0.0:
@@ -285,6 +289,13 @@ func interact() -> String:
 			return "Aucune conversation disponible."
 	dialogue_lines = lines
 	dialogue_index = 0
+	dialogue_choices.clear()
+	if kind == "foreman":
+		dialogue_choices = [
+			{"id": "reinforce_team", "label": "Renforcer l equipe (150 k)"},
+			{"id": "order_cement", "label": "Commander 20 sacs de ciment (110 k)"},
+			{"id": "reorganize", "label": "Reorganiser le planning"}
+		]
 	return _current_dialogue()
 
 func advance_dialogue() -> String:
@@ -299,11 +310,32 @@ func advance_dialogue() -> String:
 func _current_dialogue() -> String:
 	return dialogue_lines[dialogue_index]
 
+func choose_dialogue_option(choice_id: String) -> String:
+	var valid := false
+	for option in dialogue_choices:
+		if str(option.get("id", "")) == choice_id:
+			valid = true
+			break
+	if not valid:
+		return "Decision indisponible."
+	dialogue_choices.clear()
+	decision_feedback = ""
+	decision_selected.emit(choice_id)
+	if decision_feedback.is_empty():
+		decision_feedback = "Decision transmise."
+	dialogue_lines = [decision_feedback]
+	dialogue_index = 0
+	return decision_feedback
+
+func set_decision_feedback(message: String) -> void:
+	decision_feedback = message
+
 func _end_dialogue() -> void:
 	if engaged_worker != null:
 		engaged_worker = null
 	action_state = "idle"
 	dialogue_lines.clear()
+	dialogue_choices.clear()
 	dialogue_index = 0
 
 func _find_worker(worker_name: String) -> Node3D:
