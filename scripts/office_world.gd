@@ -22,11 +22,18 @@ var interaction_cooldown := 0.0
 var action_state := "idle"
 var engaged_worker: Node3D
 var meeting_active := false
+var company_display_name := "VOTRE ENTREPRISE"
 
 func _ready() -> void:
 	_build_environment()
+	_build_city_exterior()
 	_build_office()
 	_build_camera()
+
+func set_company_name(value: String) -> void:
+	company_display_name = value.strip_edges()
+	if company_display_name.is_empty():
+		company_display_name = "VOTRE ENTREPRISE"
 
 func set_move_direction(direction: Vector2) -> void:
 	move_direction = direction.normalized()
@@ -95,6 +102,66 @@ func _build_environment() -> void:
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	add_child(sun)
+
+
+func _build_city_exterior() -> void:
+	# Modern Kandora skyline, visible through the headquarters glass facade.
+	_add_box("City avenue", Vector3(-13.2, -0.10, -1.0), Vector3(5.8, 0.18, 34.0), Color("#343B43"))
+	_add_box("Avenue center marking", Vector3(-13.2, 0.005, -1.0), Vector3(0.10, 0.02, 34.0), Color("#E5D8A8"))
+	_add_box("City sidewalk", Vector3(-9.9, 0.02, -1.0), Vector3(1.0, 0.12, 34.0), Color("#AEB6BC"))
+	_add_box("Opposite sidewalk", Vector3(-16.5, 0.02, -1.0), Vector3(0.8, 0.12, 34.0), Color("#AEB6BC"))
+	var building_data := [
+		{"x": -20.0, "z": -9.0, "w": 5.0, "d": 8.0, "h": 13.0, "c": Color("#8999A7")},
+		{"x": -21.0, "z": 2.0, "w": 5.5, "d": 7.0, "h": 9.0, "c": Color("#C0C6C9")},
+		{"x": -27.0, "z": -5.0, "w": 6.0, "d": 9.0, "h": 18.0, "c": Color("#657989")},
+		{"x": -27.0, "z": 8.0, "w": 5.0, "d": 7.0, "h": 11.0, "c": Color("#B5AFA6")}
+	]
+	for index in range(building_data.size()):
+		var data: Dictionary = building_data[index]
+		var center := Vector3(float(data["x"]), float(data["h"]) * 0.5, float(data["z"]))
+		_add_box("Modern city building %d" % index, center, Vector3(float(data["w"]), float(data["h"]), float(data["d"])), data["c"])
+		_add_box("Building roof edge %d" % index, center + Vector3(0, float(data["h"]) * 0.5 + 0.12, 0), Vector3(float(data["w"]) + 0.25, 0.24, float(data["d"]) + 0.25), Color("#303B46"))
+		# Repeated blue-grey glazing gives the distant blocks a contemporary office look.
+		for floor_index in range(int(float(data["h"]) / 2.5)):
+			for window_index in range(2):
+				var window_z := float(data["z"]) - float(data["d"]) * 0.28 + float(window_index) * float(data["d"]) * 0.55
+				_add_box("City facade glazing", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.035, 1.4 + float(floor_index) * 2.5, window_z), Vector3(0.07, 1.25, 1.65), Color("#426477"))
+	# Street furniture and planted trees along the avenue.
+	for lamp_index in range(4):
+		var z_pos := -13.0 + float(lamp_index) * 8.0
+		_add_box("Streetlight pole", Vector3(-10.5, 2.0, z_pos), Vector3(0.10, 4.0, 0.10), Color("#424C57"))
+		_add_box("Streetlight arm", Vector3(-10.9, 3.9, z_pos), Vector3(0.9, 0.08, 0.08), Color("#424C57"))
+		var lamp := _add_box("Streetlight", Vector3(-11.3, 3.82, z_pos), Vector3(0.45, 0.12, 0.24), Color("#F6D98A"))
+		var lamp_material := lamp.material_override as StandardMaterial3D
+		lamp_material.emission_enabled = true
+		lamp_material.emission = Color("#D7B96D")
+	for tree_index in range(5):
+		var tree_z := -14.0 + float(tree_index) * 6.0
+		_add_box("Street tree trunk", Vector3(-10.0, 1.0, tree_z), Vector3(0.24, 2.0, 0.24), Color("#76563E"))
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 1.0
+		crown_mesh.height = 1.8
+		crown.mesh = crown_mesh
+		crown.position = Vector3(-10.0, 2.6, tree_z)
+		crown.material_override = _material(Color("#527A61"))
+		add_child(crown)
+	# The company name is physically displayed on a sign fixed to the HQ facade.
+	_add_box("Headquarters company sign backing", Vector3(-9.48, 3.35, -1.2), Vector3(0.18, 1.05, 5.4), Color("#202832"))
+	_add_box("Headquarters company sign gold trim", Vector3(-9.37, 3.35, -1.2), Vector3(0.06, 0.08, 5.45), GOLD_MAT)
+	var sign_text := Label3D.new()
+	sign_text.name = "Company name facade sign"
+	sign_text.text = company_display_name.to_upper()
+	sign_text.font_size = 72
+	sign_text.pixel_size = 0.012
+	sign_text.modulate = Color("#F4F6F8")
+	sign_text.outline_size = 8
+	sign_text.outline_modulate = Color("#151A20")
+	sign_text.position = Vector3(-9.34, 3.35, -1.2)
+	sign_text.rotation.y = PI * 0.5
+	sign_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sign_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(sign_text)
 
 func _build_office() -> void:
 	_add_box("Floor", Vector3(0, -0.18, 0), Vector3(18, 0.35, 14), FLOOR_MAT)
@@ -315,10 +382,19 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	root.scale = Vector3.ONE * scale_factor
 	add_child(root)
 	_add_person_mesh(root, "Body", CapsuleMesh.new(), Vector3(0, 1.15, 0), Vector3(0.48, 0.9, 0.3), clothing)
+	_add_person_mesh(root, "Neck", CapsuleMesh.new(), Vector3(0, 1.68, 0), Vector3(0.13, 0.28, 0.13), skin)
 	_add_person_mesh(root, "Head", SphereMesh.new(), Vector3(0, 1.95, 0), Vector3(0.27, 0.31, 0.27), skin)
 	_add_person_mesh(root, "Hair", SphereMesh.new(), Vector3(0, 2.12, -0.035), Vector3(0.28, 0.16, 0.28), Color("#29221E"))
+	_add_person_mesh(root, "Shirt front", BoxMesh.new(), Vector3(0, 1.43, 0.158), Vector3(0.19, 0.46, 0.035), Color("#E6E8E9"))
+	_add_person_mesh(root, "Tie", BoxMesh.new(), Vector3(0, 1.38, 0.185), Vector3(0.075, 0.34, 0.035), Color("#B58A35"))
+	_add_person_mesh(root, "Left lapel", BoxMesh.new(), Vector3(-0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
+	_add_person_mesh(root, "Right lapel", BoxMesh.new(), Vector3(0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
+	_add_person_mesh(root, "Left ear", SphereMesh.new(), Vector3(-0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
+	_add_person_mesh(root, "Right ear", SphereMesh.new(), Vector3(0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
 	_add_person_mesh(root, "Left eye", SphereMesh.new(), Vector3(-0.085, 1.98, 0.235), Vector3(0.035, 0.04, 0.025), Color("#25211F"))
 	_add_person_mesh(root, "Right eye", SphereMesh.new(), Vector3(0.085, 1.98, 0.235), Vector3(0.035, 0.04, 0.025), Color("#25211F"))
+	_add_person_mesh(root, "Left eyebrow", BoxMesh.new(), Vector3(-0.085, 2.045, 0.235), Vector3(0.075, 0.018, 0.025), Color("#302720"))
+	_add_person_mesh(root, "Right eyebrow", BoxMesh.new(), Vector3(0.085, 2.045, 0.235), Vector3(0.075, 0.018, 0.025), Color("#302720"))
 	_add_person_mesh(root, "Nose", SphereMesh.new(), Vector3(0, 1.91, 0.265), Vector3(0.045, 0.055, 0.045), skin.darkened(0.08))
 	_add_person_mesh(root, "Left shoe", BoxMesh.new(), Vector3(-0.15, 0.12, 0.08), Vector3(0.22, 0.16, 0.38), Color("#25272B"))
 	_add_person_mesh(root, "Right shoe", BoxMesh.new(), Vector3(0.15, 0.12, 0.08), Vector3(0.22, 0.16, 0.38), Color("#25272B"))
