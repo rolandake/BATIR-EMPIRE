@@ -10,6 +10,10 @@
 - Trois marchés fictifs : rénovation scolaire (18 M), voie urbaine (42 M) et centre de santé (65 M).
 - Consultation des dossiers, choix d'un prix de 85 % à 105 % du budget estimatif, aperçu actualisé du montant, puis comparaison d'une note technique et financière avec un concurrent simulé.
 - Résultats des appels d'offres, montants soumis, scores et réputation sauvegardés localement.
+- Chaque marché remporté ouvre un chantier dans le portefeuille de l'entreprise.
+- Gestion en quatre phases : installation/terrassements, gros œuvre, second œuvre/réseaux, finitions/réception.
+- Chaque phase débite les dépenses simulées de la trésorerie, augmente les dépenses cumulées et déclenche un encaissement de situation de travaux ; le solde du marché est encaissé à la réception.
+- Le tableau de bord affiche désormais la trésorerie réelle après dépenses et encaissements ; les chantiers et leurs flux sont sauvegardés.
 - Reprise de partie avec restauration du profil, de l'équipe et de l'historique des offres.
 
 ## Convention monétaire
@@ -21,7 +25,8 @@
 - Les salaires sont des charges mensuelles prévisionnelles ; aucun cycle de paie ni débit automatique n'est simulé.
 - Les CV et appels d'offres sont des données fixes de prototype.
 - Le score technique dépend pour l'instant de l'effectif recruté ; les compétences détaillées, le matériel, les références et la capacité financière seront intégrés dans l'évaluation avancée.
-- Un marché gagné n'est pas crédité immédiatement à la trésorerie. L'exécution, les dépenses de chantier, les situations de travaux et les encaissements restent à développer.
+- Les coûts de chantier et paiements sont encore des ratios simplifiés du montant du contrat ; ils ne constituent pas un DQE détaillé ni un échéancier contractuel réel.
+- Les stocks, quantités de matériaux, commandes fournisseurs, effectifs affectés, délais calendaires, retards et pénalités ne sont pas encore simulés.
 - Les événements de concurrence sont simulés ; il ne s'agit pas de véritables marchés ni de données économiques réelles.
 
 ## Vérifications manuelles à réaliser
@@ -31,7 +36,9 @@
 4. Fermer puis reprendre la partie ; vérifier la restauration du profil et de l'équipe.
 5. Ouvrir un marché, changer le positionnement tarifaire et vérifier que le montant proposé évolue.
 6. Soumettre une offre, vérifier le résultat, la réputation en cas de victoire et l'impossibilité de soumettre une seconde fois le même marché.
-7. Reprendre la partie et vérifier que l'historique des appels d'offres est conservé.
+7. Si un marché est gagné, ouvrir le portefeuille de chantiers et lancer les quatre phases ; vérifier les dépenses, encaissements, avancement et réception.
+8. Vérifier que la trésorerie ne peut pas devenir négative par une phase non finançable et que la partie restaurée conserve les chantiers et leurs flux.
+9. Reprendre la partie et vérifier que l'historique des appels d'offres est conservé.
 
 ## Vérification automatisée
 Le workflow GitHub Actions `.github/workflows/godot-validation.yml` lance un import Godot 4 en mode headless, puis démarre brièvement la scène principale. La validation ne sera considérée comme réussie qu'après réception d'une exécution Actions verte. Aucun export APK Android n'est encore réalisé.
