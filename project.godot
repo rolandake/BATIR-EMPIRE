@@ -1,0 +1,20 @@
+; BÂTIR EMPIRE - Godot 4 starter project
+config_version=5
+
+[application]
+config/name="BÂTIR EMPIRE"
+config/description="Simulation entrepreneuriale et stratégie dans le secteur du BTP."
+run/main_scene="res://scenes/main_menu.tscn"
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=450
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.075, 0.082, 0.098, 1)
