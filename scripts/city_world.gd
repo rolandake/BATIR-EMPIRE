@@ -253,7 +253,8 @@ func interact() -> String:
 			player.position += Vector3(1.8,0,0)
 			return "Tu as garé la voiture et tu es descendu."
 		"grocery":
-			return "ÉPICERIE DU CENTRE — Le magasin est ouvert. Les achats du quotidien seront ajoutés dans une prochaine mise à jour."
+			economy_action_requested.emit("grocery",5000)
+			return "ÉPICERIE DU CENTRE — Panier de provisions : 5 k. Le montant sera prélevé uniquement sur ton compte personnel."
 		_:
 			return "Explore Kandora à pied. Approche-toi du café, de l'épicerie ou du concessionnaire pour interagir."
 
