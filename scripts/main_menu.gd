@@ -313,11 +313,13 @@ func _show_finances() -> void:
 	var stock_value := 0
 	for material_id in inventory_value:
 		stock_value += int(inventory_value[material_id])
-	var receivables := maxi(total_contracts - total_received, 0)
+	var receivables := _total_client_receivables()
+	var overdue_receivables := _total_overdue_client_receivables()
 	_add_label(layout, "TRÉSORERIE ET ACTIFS", 13, ACCENT)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 20, ACCENT)
 	_add_label(layout, "Valeur du stock restant : " + _format_money(stock_value), 15)
-	_add_label(layout, "Créances contractuelles restantes : " + _format_money(receivables), 15)
+	_add_label(layout, "Créances clients en attente : " + _format_money(receivables), 15)
+	_add_label(layout, "Dont échues / en retard : " + _format_money(overdue_receivables), 14, Color("#FF9B83") if overdue_receivables > 0 else TEXT_MUTED)
 	_add_label(layout, "Dette bancaire : " + _format_money(debt), 15)
 	_add_label(layout, "Position nette simplifiée (trésorerie + stock - dette) : " + _format_money(cash_balance + stock_value - debt), 14, TEXT_MUTED)
 	var four_week_burn := _estimate_four_week_operating_cost()
@@ -355,6 +357,44 @@ func _show_finances() -> void:
 	_add_label(layout, "Indicateur prévisionnel simplifié : il compare la valeur contractuelle des marchés aux dépenses déjà engagées. Ce n’est pas un bénéfice comptable définitif ; les créances ne sont pas encore encaissées et les charges futures restent à payer.", 12, TEXT_MUTED)
 	_add_label(layout, "Les achats encore présents en stock sont comptés comme actifs, pas comme dépenses consommées.", 12, TEXT_MUTED)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _total_client_receivables() -> int:
+	var total := 0
+	for project in projects:
+		for payment in project.get("payment_ledger", []):
+			if str(payment.get("status", "pending")) != "paid":
+				total += int(payment.get("amount", 0))
+	return total
+
+
+func _total_overdue_client_receivables() -> int:
+	var total := 0
+	for project in projects:
+		for payment in project.get("payment_ledger", []):
+			if str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) < game_day:
+				total += int(payment.get("amount", 0))
+	return total
+
+
+func _process_client_payments() -> void:
+	for project_index in range(projects.size()):
+		var project: Dictionary = projects[project_index]
+		var ledger: Array = project.get("payment_ledger", [])
+		var changed := false
+		for payment_index in range(ledger.size()):
+			var payment: Dictionary = ledger[payment_index]
+			if str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) <= game_day:
+				var amount := int(payment.get("amount", 0))
+				payment["status"] = "paid"
+				payment["paid_day"] = game_day
+				ledger[payment_index] = payment
+				project["revenue_received"] = int(project.get("revenue_received", 0)) + amount
+				cash_balance += amount
+				changed = true
+		if changed:
+			project["payment_ledger"] = ledger
+			projects[project_index] = project
+
 
 func _estimate_four_week_operating_cost() -> int:
 	var weekly_total := 0
@@ -499,7 +539,7 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 4)
+	config.set_value("game", "save_version", 5)
 	config.save(SAVE_PATH)
 
 func _load_game() -> void:
@@ -514,6 +554,12 @@ func _load_game() -> void:
 	starting_cash = int(config.get_value("game", "starting_cash", 2500000))
 	cash_balance = int(config.get_value("game", "cash_balance", starting_cash + int(config.get_value("game", "loan_amount", 0))))
 	projects = config.get_value("game", "projects", [])
+	for project_index in range(projects.size()):
+		var saved_project: Dictionary = projects[project_index]
+		saved_project["payment_ledger"] = saved_project.get("payment_ledger", [])
+		saved_project["advance_received"] = int(saved_project.get("advance_received", 0))
+		saved_project["revenue_certified"] = int(saved_project.get("revenue_certified", saved_project.get("revenue_received", 0)))
+		projects[project_index] = saved_project
 	inventory = config.get_value("game", "inventory", {})
 	inventory_value = config.get_value("game", "inventory_value", {})
 	if inventory_value.is_empty():
@@ -628,13 +674,24 @@ func _submit_tender() -> void:
 	var won := player_score >= competitor_score
 	if won:
 		reputation = mini(reputation + 5, 100)
+		var advance_payment := int(round(float(bid_amount) * 0.10))
 		projects.append({
 			"id": tender_id,
 			"title": str(selected_tender["title"]),
 			"contract_amount": bid_amount,
 			"phase": 0,
 			"expenses": 0,
-			"revenue_received": 0,
+			"advance_received": advance_payment,
+			"revenue_certified": advance_payment,
+			"revenue_received": advance_payment,
+			"payment_ledger": [{
+				"label": "Avance de démarrage",
+				"amount": advance_payment,
+				"certified_day": game_day,
+				"due_day": game_day,
+				"paid_day": game_day,
+				"status": "paid"
+			}],
 			"status": "En préparation",
 			"planned_days": 120,
 			"elapsed_days": 0,
@@ -646,6 +703,7 @@ func _submit_tender() -> void:
 			"phase_work_progress": 0,
 			"operating_ledger": []
 		})
+		cash_balance += advance_payment
 	var result := {
 		"id": tender_id,
 		"title": str(selected_tender["title"]),
@@ -820,7 +878,20 @@ func _open_project(project_index: int) -> void:
 		_add_label(layout, "Production de la phase : " + str(int(project.get("phase_work_progress", 0))) + " / 28 jours productifs", 14, ACCENT)
 		_add_label(layout, "Bonus de productivité équipe + engins : +" + str(current_productivity_bonus) + " jour(s) productif(s) par semaine", 13, TEXT_MUTED)
 	_add_label(layout, "Dépenses cumulées : " + _format_money(expenses), 14)
+	_add_label(layout, "Avance client encaissée : " + _format_money(int(project.get("advance_received", 0))), 14)
+	_add_label(layout, "Travaux certifiés : " + _format_money(int(project.get("revenue_certified", revenue_received))), 14)
 	_add_label(layout, "Encaissements cumulés : " + _format_money(revenue_received), 14)
+	var project_receivables := 0
+	for payment in project.get("payment_ledger", []):
+		if str(payment.get("status", "pending")) != "paid":
+			project_receivables += int(payment.get("amount", 0))
+	_add_label(layout, "Créances clients : " + _format_money(project_receivables), 14, ACCENT)
+	var project_payment_ledger: Array = project.get("payment_ledger", [])
+	if not project_payment_ledger.is_empty():
+		_add_label(layout, "ÉCHÉANCIER DES RÈGLEMENTS", 13, ACCENT)
+		for payment in project_payment_ledger:
+			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("En retard" if int(payment.get("due_day", 0)) < game_day else "À recevoir au jour " + str(payment.get("due_day", 0)))
+			_add_label(layout, str(payment.get("label", "Situation")) + " • " + _format_money(int(payment.get("amount", 0))) + " • " + payment_status, 12, Color("#FF9B83") if payment_status == "En retard" else TEXT_MUTED)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
 	var planned_days := int(project.get("planned_days", 120))
 	var elapsed_days := int(project.get("elapsed_days", 0))
@@ -908,7 +979,7 @@ func _open_project(project_index: int) -> void:
 		var cost_items := _calculate_phase_costs(phase_cost)
 		for item_name in cost_items:
 			_add_label(layout, str(item_name) + " : " + _format_money(int(cost_items[item_name])), 14, TEXT_MUTED)
-		_add_label(layout, "La validation enregistre ces dépenses dans le journal du chantier et déclenche une situation de travaux de 20 % du marché.", 13, TEXT_MUTED)
+		_add_label(layout, "La validation enregistre les dépenses et émet une situation de travaux. Le client règle après un délai de 14 jours de simulation.", 13, TEXT_MUTED)
 		_add_button(layout, "ENGAGER LA PHASE ET FAIRE AVANCER LE CHANTIER", Callable(self, "_advance_project").bind(project_index))
 	else:
 		_add_label(layout, "CHANTIER TERMINÉ • RÉCEPTION EFFECTUÉE", 17, Color("#79C99A"))
@@ -1027,6 +1098,7 @@ func _advance_project_days(project_index: int) -> void:
 			reputation = maxi(reputation - 2 * new_penalty_weeks, 0)
 		project["penalty_paid_days"] = int(delay_days / 7) * 7
 	projects[project_index] = project
+	_process_client_payments()
 	_save_game()
 	_open_project(project_index)
 
@@ -1186,10 +1258,20 @@ func _advance_project(project_index: int) -> void:
 	project["phase_work_progress"] = 0
 	var payment := int(float(contract_amount) * 0.20)
 	if phase_index == PROJECT_PHASES.size() - 1:
-		# Le dernier règlement inclut le solde et la retenue de garantie.
-		payment = maxi(contract_amount - int(project.get("revenue_received", 0)), 0)
-	project["revenue_received"] = int(project.get("revenue_received", 0)) + payment
-	cash_balance += payment
+		# Le dernier règlement solde le contrat après l'avance et les situations précédentes.
+		payment = maxi(contract_amount - int(project.get("revenue_certified", 0)), 0)
+	if payment > 0:
+		var payment_ledger: Array = project.get("payment_ledger", [])
+		payment_ledger.append({
+			"label": "Situation " + str(phase_index + 1) + " — " + str(phase.get("name", "Travaux")),
+			"amount": payment,
+			"certified_day": game_day,
+			"due_day": game_day + 14,
+			"paid_day": 0,
+			"status": "pending"
+		})
+		project["payment_ledger"] = payment_ledger
+		project["revenue_certified"] = int(project.get("revenue_certified", project.get("revenue_received", 0))) + payment
 	if int(project["phase"]) >= PROJECT_PHASES.size():
 		project["status"] = "Terminé et réceptionné"
 		reputation = mini(reputation + 8, 100)
