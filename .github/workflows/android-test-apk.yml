@@ -49,8 +49,10 @@ jobs:
           test -x /usr/lib/android-sdk/build-tools/34.0.0/aapt
           test -x /usr/lib/android-sdk/build-tools/34.0.0/zipalign
           test -x /usr/lib/android-sdk/build-tools/34.0.0/apksigner
-          grep -q 'gradle_build/min_sdk="24"' export_presets.cfg
-          grep -q 'gradle_build/target_sdk="34"' export_presets.cfg
+          grep -q 'gradle_build/use_gradle_build=false' export_presets.cfg
+          grep -q 'gradle_build/min_sdk=""' export_presets.cfg
+          grep -q 'gradle_build/target_sdk=""' export_presets.cfg
+          grep -q 'textures/vram_compression/import_etc2_astc=true' project.godot
 
       - name: Prepare Android debug signing key
         run: |
