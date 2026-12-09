@@ -301,6 +301,28 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	body.position.y = 0.95
 	body.material_override = _mat(clothes)
 	actor.add_child(body)
+	var collar := MeshInstance3D.new()
+	var collar_mesh := BoxMesh.new()
+	collar_mesh.size = Vector3(0.34,0.16,0.18)
+	collar.mesh = collar_mesh
+	collar.position = Vector3(0,1.43,0.16)
+	collar.material_override = _mat(Color("#D9D5C9"))
+	actor.add_child(collar)
+	var belt := MeshInstance3D.new()
+	var belt_mesh := BoxMesh.new()
+	belt_mesh.size = Vector3(0.57,0.1,0.38)
+	belt.mesh = belt_mesh
+	belt.position = Vector3(0,0.59,0)
+	belt.material_override = _mat(Color("#40352D"))
+	actor.add_child(belt)
+	for shoe_side in [-1,1]:
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.27,0.15,0.42)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(float(shoe_side)*0.17,0.09,0.08)
+		shoe.material_override = _mat(Color("#25282A"))
+		actor.add_child(shoe)
 	var head := MeshInstance3D.new()
 	var hm := SphereMesh.new()
 	hm.radius = 0.24
