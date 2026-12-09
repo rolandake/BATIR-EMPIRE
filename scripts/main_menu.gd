@@ -280,7 +280,6 @@ func _show_narrative_scene() -> void:
 		button.text = str(option["label"]) + "\n+" + str(option["benefit"]) + "\n↳ " + str(option["cost"])
 		button.custom_minimum_size = Vector2(0, 88)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.add_theme_font_size_override("font_size", 15)
 		var style := StyleBoxFlat.new()
 		style.bg_color = PANEL
