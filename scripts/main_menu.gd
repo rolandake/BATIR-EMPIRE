@@ -19,6 +19,8 @@ var inventory_value: Dictionary = {}
 var purchase_ledger: Array = []
 var loan_amount := 0
 var debt := 0
+var loan_repaid := 0
+var loan_repayment_ledger: Array = []
 var hired_candidates: Array[String] = []
 var tender_history: Array = []
 var reputation := 50
@@ -173,6 +175,8 @@ func _reset_new_game() -> void:
 	company_name = ""
 	specialty = "Génie civil"
 	debt = 0
+	loan_repaid = 0
+	loan_repayment_ledger.clear()
 	cash_balance = starting_cash
 	hired_candidates.clear()
 	tender_history.clear()
@@ -316,6 +320,31 @@ func _show_finances() -> void:
 	_add_label(layout, "Créances contractuelles restantes : " + _format_money(receivables), 15)
 	_add_label(layout, "Dette bancaire : " + _format_money(debt), 15)
 	_add_label(layout, "Position nette simplifiée (trésorerie + stock - dette) : " + _format_money(cash_balance + stock_value - debt), 14, TEXT_MUTED)
+	var four_week_burn := _estimate_four_week_operating_cost()
+	_add_label(layout, "REMBOURSEMENT DU PRÊT", 13, ACCENT)
+	_add_label(layout, "Capital déjà remboursé : " + _format_money(loan_repaid), 14)
+	if debt > 0:
+		_add_label(layout, "Choisis un remboursement de capital. Il sera débité immédiatement, sans frais ni intérêt dans cette version.", 12, TEXT_MUTED)
+		var repayment_input := SpinBox.new()
+		repayment_input.min_value = 1
+		repayment_input.max_value = mini(debt, maxi(cash_balance, 1))
+		repayment_input.value = mini(debt, maxi(int(cash_balance * 0.1), 1))
+		repayment_input.step = 1000
+		repayment_input.custom_minimum_size.y = 48
+		layout.add_child(repayment_input)
+		_add_button(layout, "REMBOURSER LE CAPITAL", Callable(self, "_repay_loan").bind(repayment_input))
+	else:
+		_add_label(layout, "Aucun capital bancaire restant à rembourser.", 14, Color("#79C99A"))
+	_add_label(layout, "HISTORIQUE DES REMBOURSEMENTS", 13, ACCENT)
+	if loan_repayment_ledger.is_empty():
+		_add_label(layout, "Aucun remboursement effectué.", 12, TEXT_MUTED)
+	else:
+		for entry in loan_repayment_ledger:
+			_add_label(layout, "Jour " + str(entry.get("day", 0)) + " • " + _format_money(int(entry.get("amount", 0))), 12, TEXT_MUTED)
+	_add_label(layout, "TRÉSORERIE MULTI-CHANTIERS", 13, ACCENT)
+	_add_label(layout, "Charges d’exploitation estimées sur 4 semaines (salaires, loyers et carburant) : " + _format_money(four_week_burn), 14)
+	_add_label(layout, "Trésorerie après ces charges estimées : " + _format_money(cash_balance - four_week_burn), 16, Color("#79C99A") if cash_balance >= four_week_burn else Color("#FF9B83"))
+	_add_label(layout, "Cette projection additionne les charges hebdomadaires de tous les chantiers actifs. Elle n’inclut pas les achats de matériaux, réparations, logistique ni nouveaux imprévus.", 12, TEXT_MUTED)
 	_add_label(layout, "ACTIVITÉ DES CHANTIERS", 13, ACCENT)
 	_add_label(layout, "Valeur totale des marchés : " + _format_money(total_contracts), 16)
 	_add_label(layout, "Encaissements reçus : " + _format_money(total_received), 16)
@@ -326,6 +355,35 @@ func _show_finances() -> void:
 	_add_label(layout, "Indicateur prévisionnel simplifié : il compare la valeur contractuelle des marchés aux dépenses déjà engagées. Ce n’est pas un bénéfice comptable définitif ; les créances ne sont pas encore encaissées et les charges futures restent à payer.", 12, TEXT_MUTED)
 	_add_label(layout, "Les achats encore présents en stock sont comptés comme actifs, pas comme dépenses consommées.", 12, TEXT_MUTED)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _estimate_four_week_operating_cost() -> int:
+	var weekly_total := 0
+	for project in projects:
+		if int(project.get("phase", 0)) >= PROJECT_PHASES.size():
+			continue
+		for staff_id in project.get("assigned_staff", []):
+			for candidate in CANDIDATES:
+				if str(candidate["id"]) == str(staff_id):
+					weekly_total += int(round(float(candidate["salary"]) * 7.0 / 30.0))
+		for equipment_id in project.get("assigned_equipment", []):
+			for equipment in EQUIPMENT:
+				if str(equipment["id"]) == str(equipment_id):
+					weekly_total += int(equipment["weekly_cost"])
+					if not (project.get("broken_equipment", []) as Array).has(equipment_id):
+						weekly_total += int(equipment.get("fuel_weekly", 0))
+	return weekly_total * 4
+
+func _repay_loan(amount_control: SpinBox) -> void:
+	var amount := int(amount_control.value)
+	if debt <= 0 or amount <= 0 or amount > debt or amount > cash_balance:
+		_show_validation_error("Montant invalide : vérifie le capital restant et la trésorerie disponible.")
+		return
+	cash_balance -= amount
+	debt -= amount
+	loan_repaid += amount
+	loan_repayment_ledger.append({"day": game_day, "amount": amount})
+	_save_game()
+	_show_finances()
 
 func _show_recruitment() -> void:
 	_clear_screen()
@@ -435,11 +493,13 @@ func _save_game() -> void:
 	config.set_value("game", "purchase_ledger", purchase_ledger)
 	config.set_value("game", "loan_amount", loan_amount)
 	config.set_value("game", "debt", debt)
+	config.set_value("game", "loan_repaid", loan_repaid)
+	config.set_value("game", "loan_repayment_ledger", loan_repayment_ledger)
 	config.set_value("game", "hired_candidates", hired_candidates)
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 3)
+	config.set_value("game", "save_version", 4)
 	config.save(SAVE_PATH)
 
 func _load_game() -> void:
@@ -463,6 +523,8 @@ func _load_game() -> void:
 	purchase_ledger = config.get_value("game", "purchase_ledger", [])
 	loan_amount = int(config.get_value("game", "loan_amount", 0))
 	debt = int(config.get_value("game", "debt", loan_amount))
+	loan_repaid = int(config.get_value("game", "loan_repaid", maxi(loan_amount - debt, 0)))
+	loan_repayment_ledger = config.get_value("game", "loan_repayment_ledger", [])
 	hired_candidates.clear()
 	for candidate_id in config.get_value("game", "hired_candidates", []):
 		hired_candidates.append(str(candidate_id))
