@@ -22,6 +22,8 @@ var interaction_cooldown := 0.0
 var action_state := "idle"
 var engaged_worker: Node3D
 var meeting_active := false
+var city_traffic: Array[Dictionary] = []
+var city_pedestrians: Array[Dictionary] = []
 var company_display_name := "VOTRE ENTREPRISE"
 
 func _ready() -> void:
@@ -86,6 +88,17 @@ func _process(delta: float) -> void:
 		if flat.length() > 0.08:
 			actor.rotation.y = atan2(flat.x, flat.z)
 		_animate_person(actor, elapsed * 3.0 + float(worker["offset"]), 0.55 if actor.position.distance_to(target) > 0.1 else 0.08)
+	for vehicle in city_traffic:
+		var car: Node3D = vehicle["actor"]
+		car.position.z += float(vehicle["speed"]) * delta
+		if car.position.z > 18.0:
+			car.position.z = -18.0
+	for pedestrian in city_pedestrians:
+		var passerby: Node3D = pedestrian["actor"]
+		passerby.position.z += float(pedestrian["speed"]) * delta
+		if passerby.position.z > 17.0:
+			passerby.position.z = -17.0
+		_animate_person(passerby, elapsed * 4.0 + float(pedestrian["offset"]), 0.45)
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -146,13 +159,20 @@ func _build_city_exterior() -> void:
 		crown.position = Vector3(-10.0, 2.6, tree_z)
 		crown.material_override = _material(Color("#527A61"))
 		add_child(crown)
+	# Slow background traffic and pedestrians make the street feel inhabited.
+	_create_city_car(Vector3(-13.2, 0.18, -12.0), Color("#B9C4CC"), 2.4)
+	_create_city_car(Vector3(-13.2, 0.18, 4.0), Color("#8B4E3F"), 1.8)
+	var pedestrian_a := _create_person("Passant", Color("#8B5E43"), Color("#E7E8E6"), Vector3(-10.0, 0, -10.0), 0.78)
+	var pedestrian_b := _create_person("Passante", Color("#A56F50"), Color("#4B596C"), Vector3(-10.0, 0, 3.0), 0.78)
+	city_pedestrians.append({"actor": pedestrian_a, "speed": 0.65, "offset": 0.0})
+	city_pedestrians.append({"actor": pedestrian_b, "speed": -0.48, "offset": 2.0})
 	# The company name is physically displayed on a sign fixed to the HQ facade.
 	_add_box("Headquarters company sign backing", Vector3(-9.48, 3.35, -1.2), Vector3(0.18, 1.05, 5.4), Color("#202832"))
 	_add_box("Headquarters company sign gold trim", Vector3(-9.37, 3.35, -1.2), Vector3(0.06, 0.08, 5.45), GOLD_MAT)
 	var sign_text := Label3D.new()
 	sign_text.name = "Company name facade sign"
 	sign_text.text = company_display_name.to_upper()
-	sign_text.font_size = 72
+	sign_text.font_size = clampi(88 - company_display_name.length() * 2, 30, 64)
 	sign_text.pixel_size = 0.012
 	sign_text.modulate = Color("#F4F6F8")
 	sign_text.outline_size = 8
@@ -162,6 +182,41 @@ func _build_city_exterior() -> void:
 	sign_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sign_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(sign_text)
+
+
+func _create_city_car(position: Vector3, paint: Color, speed: float) -> void:
+	var car := Node3D.new()
+	car.name = "City traffic vehicle"
+	car.position = position
+	add_child(car)
+	var paint_material := _material(paint)
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(1.45, 0.52, 2.65)
+	body.mesh = body_mesh
+	body.position.y = 0.42
+	body.material_override = paint_material
+	car.add_child(body)
+	var cabin := MeshInstance3D.new()
+	var cabin_mesh := BoxMesh.new()
+	cabin_mesh.size = Vector3(1.18, 0.48, 1.25)
+	cabin.mesh = cabin_mesh
+	cabin.position = Vector3(0, 0.88, -0.12)
+	cabin.material_override = _material(Color("#567080"))
+	car.add_child(cabin)
+	for side in [-1.0, 1.0]:
+		for axle in [-0.82, 0.82]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.28
+			wheel_mesh.bottom_radius = 0.28
+			wheel_mesh.height = 0.16
+			wheel.mesh = wheel_mesh
+			wheel.position = Vector3(side * 0.73, 0.28, axle)
+			wheel.rotation.z = PI * 0.5
+			wheel.material_override = _material(Color("#202328"))
+			car.add_child(wheel)
+	city_traffic.append({"actor": car, "speed": speed})
 
 func _build_office() -> void:
 	_add_box("Floor", Vector3(0, -0.18, 0), Vector3(18, 0.35, 14), FLOOR_MAT)
