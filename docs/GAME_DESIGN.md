@@ -151,3 +151,5 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Variation des silhouettes en ville : les passants utilisent désormais une tenue décontractée avec détails de poche et de couture, tandis que les membres du siège conservent une tenue professionnelle. Les détails communs du visage et des chaussures restent partagés.
 
 - Deuxième passe du mobilier urbain : passage piéton zébré, abribus vitré avec banc et panneau d'arrêt, corbeilles de rue et jardinières. Ces éléments enrichissent la lecture de l'avenue autour du siège ; ils restent des objets de décor sans système de transport public ni interaction dédiée.
+
+- Deuxième passe architecturale des immeubles : vitrines et portes de commerces au rez-de-chaussée, bandeaux d'enseignes, balcons vitrés sur certains bâtiments, unités extérieures de climatisation et grilles de ventilation. Ces éléments sont des détails de façade procéduraux ; les commerces ne sont pas encore accessibles et leurs enseignes ne correspondent pas à des boutiques simulées.
