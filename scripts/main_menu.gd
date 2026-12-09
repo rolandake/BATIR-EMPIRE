@@ -343,6 +343,14 @@ func _show_finances() -> void:
 	else:
 		for entry in loan_repayment_ledger:
 			_add_label(layout, "Jour " + str(entry.get("day", 0)) + " • " + _format_money(int(entry.get("amount", 0))), 12, TEXT_MUTED)
+	var has_active_project := false
+	for project in projects:
+		if int(project.get("phase", 0)) < PROJECT_PHASES.size():
+			has_active_project = true
+			break
+	if not has_active_project and _total_client_receivables() > 0:
+		_add_label(layout, "Des règlements clients restent attendus. Tu peux faire avancer le calendrier sans engager de nouveaux frais de chantier.", 12, TEXT_MUTED)
+		_add_button(layout, "AVANCER LE CALENDRIER DE 7 JOURS", _advance_calendar_week)
 	_add_label(layout, "TRÉSORERIE MULTI-CHANTIERS", 13, ACCENT)
 	_add_label(layout, "Charges d’exploitation estimées sur 4 semaines (salaires, loyers et carburant) : " + _format_money(four_week_burn), 14)
 	_add_label(layout, "Trésorerie après ces charges estimées : " + _format_money(cash_balance - four_week_burn), 16, Color("#79C99A") if cash_balance >= four_week_burn else Color("#FF9B83"))
@@ -357,6 +365,21 @@ func _show_finances() -> void:
 	_add_label(layout, "Indicateur prévisionnel simplifié : il compare la valeur contractuelle des marchés aux dépenses déjà engagées. Ce n’est pas un bénéfice comptable définitif ; les créances ne sont pas encore encaissées et les charges futures restent à payer.", 12, TEXT_MUTED)
 	_add_label(layout, "Les achats encore présents en stock sont comptés comme actifs, pas comme dépenses consommées.", 12, TEXT_MUTED)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _advance_calendar_week() -> void:
+	var has_active_project := false
+	for project in projects:
+		if int(project.get("phase", 0)) < PROJECT_PHASES.size():
+			has_active_project = true
+			break
+	if has_active_project:
+		_show_finances()
+		return
+	game_day += 7
+	_process_client_payments()
+	_save_game()
+	_show_finances()
+
 
 func _total_client_receivables() -> int:
 	var total := 0
