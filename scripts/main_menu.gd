@@ -227,7 +227,7 @@ func _show_dashboard() -> void:
 
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
 	_add_label(layout, "Structurer ton entreprise", 22)
-	_add_label(layout, "Tu as créé ton entreprise. La prochaine étape sera de constituer ton équipe, d'étudier un premier appel d'offres et de préparer une offre technique et financière.", 15, TEXT_MUTED)
+	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
 	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
