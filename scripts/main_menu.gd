@@ -328,7 +328,7 @@ func _show_office_3d() -> void:
 	overlay.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "Explore ton bureau et observe ton équipe."
+	hint.text = "Flèches : déplacement • INTERAGIR : travailler, discuter, réunion."
 	hint.position = Vector2(16, 46)
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color("#FFFFFF"))
