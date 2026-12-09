@@ -15,6 +15,17 @@ var starting_cash := 2500000
 var loan_amount := 0
 var debt := 0
 var hired_candidates: Array[String] = []
+var tender_history: Array = []
+var reputation := 50
+var selected_tender: Dictionary = {}
+var bid_discount_select: OptionButton
+
+const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
+const TENDERS := [
+	{"id": "school_renovation", "title": "Rénovation d'un groupe scolaire", "client": "Ministère de l'Éducation de Kandora", "budget": 18000000, "duration": "4 mois", "scope": "Réfection des salles de classe, sanitaires et peinture générale.", "requirements": "Conducteur de travaux ou chef d'équipe recommandé."},
+	{"id": "urban_road", "title": "Aménagement d'une voie urbaine", "client": "Mairie de Nombasa", "budget": 42000000, "duration": "7 mois", "scope": "Terrassements, assainissement et chaussée.", "requirements": "Compétences en travaux publics et suivi de chantier."},
+	{"id": "health_center", "title": "Construction d'un centre de santé", "client": "Agence publique de santé", "budget": 65000000, "duration": "10 mois", "scope": "Gros œuvre, second œuvre et aménagements extérieurs.", "requirements": "Équipe pluridisciplinaire et capacité de suivi technique."}
+]
 
 const CANDIDATES := [
 	{"id": "koffi", "name": "Yao Koffi", "role": "Conducteur de travaux", "skill": "Planification de chantier • 4 ans d’expérience", "salary": 280000},
@@ -210,12 +221,14 @@ func _show_dashboard() -> void:
 	_add_label(stats, "Masse salariale mensuelle : " + _format_money(_calculate_payroll()), 14)
 	_add_label(stats, "Effectif : " + str(hired_candidates.size()) + " salarié(s)", 14)
 	_add_label(stats, "Dette bancaire : " + _format_money(debt), 15)
+	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
 	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. La prochaine étape sera de constituer ton équipe, d'étudier un premier appel d'offres et de préparer une offre technique et financière.", 15, TEXT_MUTED)
 	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
+	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
 
@@ -300,6 +313,8 @@ func _save_game() -> void:
 	config.set_value("game", "loan_amount", loan_amount)
 	config.set_value("game", "debt", debt)
 	config.set_value("game", "hired_candidates", hired_candidates)
+	config.set_value("game", "tender_history", tender_history)
+	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "save_version", 1)
 	config.save(SAVE_PATH)
 
@@ -318,6 +333,8 @@ func _load_game() -> void:
 	hired_candidates.clear()
 	for candidate_id in config.get_value("game", "hired_candidates", []):
 		hired_candidates.append(str(candidate_id))
+	tender_history = config.get_value("game", "tender_history", [])
+	reputation = int(config.get_value("game", "reputation", 50))
 	_show_dashboard()
 
 func _save_and_confirm() -> void:
@@ -327,3 +344,118 @@ func _save_and_confirm() -> void:
 	dialog.dialog_text = "Ta progression est enregistrée sur cet appareil."
 	add_child(dialog)
 	dialog.popup_centered()
+
+
+func _show_tenders() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "MARCHÉS PUBLICS • KANDORA", 13, ACCENT)
+	_add_label(layout, "Les opportunités disponibles", 28)
+	_add_label(layout, "Étudie le besoin du client, prépare ton prix et soumets une offre. Le marché n'est jamais gagné d'avance.", 14, TEXT_MUTED)
+	_add_label(layout, "Réputation actuelle : " + str(reputation) + " / 100", 15, ACCENT)
+	for tender in TENDERS:
+		var card := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = PANEL
+		style.set_corner_radius_all(14)
+		style.content_margin_left = 16
+		style.content_margin_right = 16
+		style.content_margin_top = 14
+		style.content_margin_bottom = 14
+		card.add_theme_stylebox_override("panel", style)
+		layout.add_child(card)
+		var details := VBoxContainer.new()
+		details.add_theme_constant_override("separation", 7)
+		card.add_child(details)
+		_add_label(details, str(tender["title"]), 18)
+		_add_label(details, str(tender["client"]), 13, ACCENT)
+		_add_label(details, "Budget estimatif : " + _format_money(int(tender["budget"])) + " • Durée : " + str(tender["duration"]), 13)
+		var already_submitted := _has_tender_result(str(tender["id"]))
+		if already_submitted:
+			_add_label(details, "OFFRE DÉJÀ SOUMISE", 12, TEXT_MUTED)
+		else:
+			_add_button(details, "ÉTUDIER LE DOSSIER", Callable(self, "_open_tender").bind(tender))
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _has_tender_result(tender_id: String) -> bool:
+	for result in tender_history:
+		if str(result.get("id", "")) == tender_id:
+			return true
+	return false
+
+func _open_tender(tender: Dictionary) -> void:
+	selected_tender = tender
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "DOSSIER DE CONSULTATION", 13, ACCENT)
+	_add_label(layout, str(tender["title"]), 27)
+	_add_label(layout, "Maître d'ouvrage : " + str(tender["client"]), 14, TEXT_MUTED)
+	_add_label(layout, "Budget estimatif : " + _format_money(int(tender["budget"])), 18, ACCENT)
+	_add_label(layout, "Délai prévisionnel : " + str(tender["duration"]), 14)
+	_add_label(layout, "Travaux demandés", 17)
+	_add_label(layout, str(tender["scope"]), 14, TEXT_MUTED)
+	_add_label(layout, "Profil attendu", 17)
+	_add_label(layout, str(tender["requirements"]), 14, TEXT_MUTED)
+	_add_label(layout, "Préparation de ton offre financière", 17)
+	_add_label(layout, "Choisis ton positionnement par rapport au budget estimatif.", 13, TEXT_MUTED)
+	bid_discount_select = OptionButton.new()
+	for option in ["Prix agressif — 85 %", "Prix compétitif — 90 %", "Prix équilibré — 95 %", "Au budget — 100 %", "Prix élevé — 105 %"]:
+		bid_discount_select.add_item(option)
+	bid_discount_select.custom_minimum_size.y = 52
+	bid_discount_select.select(2)
+	layout.add_child(bid_discount_select)
+	var bid_amount := int(int(tender["budget"]) * float(BID_FACTORS[2]))
+	_add_label(layout, "Offre proposée : " + _format_money(bid_amount), 21, ACCENT)
+	_add_label(layout, "L'évaluation tient compte du prix et de la qualité technique de ton dossier. Un prix trop bas peut fragiliser la rentabilité du chantier.", 13, TEXT_MUTED)
+	_add_button(layout, "SOUMETTRE MON OFFRE", _submit_tender)
+	_add_button(layout, "RETOUR AUX OPPORTUNITÉS", _show_tenders, true)
+
+func _submit_tender() -> void:
+	if selected_tender.is_empty():
+		_show_tenders()
+		return
+	var tender_id := str(selected_tender["id"])
+	if _has_tender_result(tender_id):
+		_show_tenders()
+		return
+	var budget := int(selected_tender["budget"])
+	var factor := float(BID_FACTORS[bid_discount_select.selected])
+	var bid_amount := int(float(budget) * factor)
+	var technical_score := 60.0 + minf(float(hired_candidates.size()) * 8.0, 32.0)
+	var competitor_bid := float(budget) * randf_range(0.88, 1.03)
+	var competitor_technical := randf_range(68.0, 88.0)
+	var financial_score := clampf(100.0 - ((float(bid_amount) / float(budget)) - 0.75) * 200.0, 0.0, 100.0)
+	var competitor_financial := clampf(100.0 - ((competitor_bid / float(budget)) - 0.75) * 200.0, 0.0, 100.0)
+	var player_score := technical_score * 0.65 + financial_score * 0.35
+	var competitor_score := competitor_technical * 0.65 + competitor_financial * 0.35
+	var won := player_score >= competitor_score
+	if won:
+		reputation = mini(reputation + 5, 100)
+	var result := {
+		"id": tender_id,
+		"title": str(selected_tender["title"]),
+		"bid": bid_amount,
+		"player_score": snappedf(player_score, 0.1),
+		"competitor_score": snappedf(competitor_score, 0.1),
+		"won": won
+	}
+	tender_history.append(result)
+	_save_game()
+	_show_tender_result(result)
+
+func _show_tender_result(result: Dictionary) -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	var won := bool(result["won"])
+	_add_label(layout, "RÉSULTAT DE L'APPEL D'OFFRES", 13, ACCENT)
+	_add_label(layout, "MARCHÉ ATTRIBUÉ" if won else "MARCHÉ NON ATTRIBUÉ", 29, Color("#79C99A") if won else TEXT_MAIN)
+	_add_label(layout, str(result["title"]), 19)
+	_add_label(layout, "Ton offre : " + _format_money(int(result["bid"])), 16)
+	_add_label(layout, "Ton score : " + str(result["player_score"]) + " / 100", 16, ACCENT)
+	_add_label(layout, "Score du concurrent : " + str(result["competitor_score"]) + " / 100", 16)
+	if won:
+		_add_label(layout, "Félicitations. Le contrat entre dans ton portefeuille de projets. Le montant du marché n'est pas ajouté immédiatement à ta trésorerie : les paiements dépendront de l'exécution et des situations de travaux.", 14, TEXT_MUTED)
+	else:
+		_add_label(layout, "Tu n'as pas été retenu cette fois. Analyse ton prix, renforce tes compétences et retente ta chance sur un autre marché.", 14, TEXT_MUTED)
+	_add_button(layout, "VOIR LES AUTRES MARCHÉS", _show_tenders)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
