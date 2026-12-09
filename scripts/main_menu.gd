@@ -25,6 +25,7 @@ var hired_candidates: Array[String] = []
 var tender_history: Array = []
 var reputation := 50
 var game_day := 1
+var current_site_node: Node3D
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
 var bid_preview_label: Label
@@ -362,6 +363,8 @@ func _show_site_3d() -> void:
 	viewport_container.add_child(sub_viewport)
 	var site := Node3D.new()
 	site.set_script(preload("res://scripts/site_world.gd"))
+	site.decision_selected.connect(_apply_site_decision)
+	current_site_node = site
 	sub_viewport.add_child(site)
 
 	var overlay := Control.new()
@@ -398,6 +401,53 @@ func _show_site_3d() -> void:
 	_add_site_interact_button(overlay, site, hint)
 
 
+func _apply_site_decision(choice_id: String) -> void:
+	var project_index := -1
+	for i in range(projects.size()):
+		var project: Dictionary = projects[i]
+		if str(project.get("status", "")) == "En cours" and int(project.get("phase", 0)) < PROJECT_PHASES.size():
+			project_index = i
+			break
+	if project_index < 0:
+		current_site_node.call("set_decision_feedback", "Aucun marche actif associe a ce chantier. Decroche un marche pour appliquer cette decision.")
+		return
+	var project: Dictionary = projects[project_index]
+	match choice_id:
+		"reinforce_team":
+			var cost := 150000
+			if cash_balance < cost:
+				current_site_node.call("set_decision_feedback", "Tresorerie insuffisante : 150 k requis. Aucun changement enregistre.")
+				return
+			cash_balance -= cost
+			project["expenses"] = int(project.get("expenses", 0)) + cost
+			project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 7
+			var ledger: Array = project.get("operating_ledger", [])
+			ledger.append({"day": game_day, "payroll": cost, "equipment": 0, "fuel": 0, "total": cost, "event": "Renfort exceptionnel de l equipe"})
+			project["operating_ledger"] = ledger
+			reputation = mini(reputation + 1, 100)
+			projects[project_index] = project
+			_save_game()
+			current_site_node.call("set_decision_feedback", "Decision appliquee : 150 k debites, 7 points de progression ajoutes et renfort inscrit dans les charges.")
+		"order_cement":
+			var cost := 110000
+			if cash_balance < cost:
+				current_site_node.call("set_decision_feedback", "Tresorerie insuffisante : 110 k requis. Aucun changement enregistre.")
+				return
+			cash_balance -= cost
+			inventory["cement"] = int(inventory.get("cement", 0)) + 20
+			inventory_value["cement"] = int(inventory_value.get("cement", 0)) + cost
+			purchase_ledger.append({"day": game_day, "material": "Ciment", "quantity": 20, "unit": "sac", "unit_price": 5500, "total": cost, "supplier": "Kandora Materiaux", "event": "Commande urgente depuis le chantier"})
+			_save_game()
+			current_site_node.call("set_decision_feedback", "Commande enregistree : 110 k debites et 20 sacs ajoutes au stock. Livraison physique a organiser.")
+		"reorganize":
+			project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 3
+			project["schedule_adjustments"] = int(project.get("schedule_adjustments", 0)) + 1
+			projects[project_index] = project
+			_save_game()
+			current_site_node.call("set_decision_feedback", "Planning reorganise : 3 points de progression ajoutes sans cout supplementaire.")
+		_:
+			current_site_node.call("set_decision_feedback", "Decision inconnue. Aucune modification appliquee.")
+
 func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> void:
 	var dialogue_panel := PanelContainer.new()
 	dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -426,6 +476,9 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 	speech.add_theme_font_size_override("font_size", 16)
 	speech.add_theme_color_override("font_color", TEXT_MAIN)
 	dialogue_column.add_child(speech)
+	var choices_box := VBoxContainer.new()
+	choices_box.add_theme_constant_override("separation", 6)
+	dialogue_column.add_child(choices_box)
 	var next_button := Button.new()
 	next_button.text = "CONTINUER  ›"
 	next_button.custom_minimum_size = Vector2(0, 42)
@@ -457,6 +510,9 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 		if message == "__DIALOGUE_END__":
 			dialogue_panel.visible = false
 			dialogue_active = false
+			next_button.visible = true
+			for child in choices_box.get_children():
+				child.queue_free()
 			hint.text = "Tu peux reprendre tes déplacements."
 			return
 		if message.is_empty():
@@ -466,7 +522,25 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 		speech.text = message
 		speaker.text = str(site.get("dialogue_speaker")).to_upper()
 		next_button.text = "CONTINUER  ›"
-		hint.text = "Lis l'échange puis appuie sur CONTINUER."
+		for child in choices_box.get_children():
+			child.queue_free()
+		var options: Array = site.get("dialogue_choices")
+		for option in options:
+			var choice_button := Button.new()
+			choice_button.text = str(option.get("label", "Choisir"))
+			choice_button.custom_minimum_size = Vector2(0, 42)
+			choice_button.add_theme_font_size_override("font_size", 14)
+			choices_box.add_child(choice_button)
+			choice_button.pressed.connect(func():
+				var result := str(site.call("choose_dialogue_option", str(option.get("id", ""))))
+				speech.text = result
+				speaker.text = "DÉCISION DU DIRECTEUR"
+				for choice_child in choices_box.get_children():
+					choice_child.queue_free()
+				next_button.visible = true
+			)
+		next_button.visible = options.is_empty()
+		hint.text = "Choisis une décision ou lis la suite de l echange."
 	interact_button.pressed.connect(func():
 		if dialogue_active:
 			return
