@@ -60,6 +60,10 @@ func _process(delta: float) -> void:
 	var dir := (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
 	if dir.length() > 0.05:
 		player.position += dir * (10.0 if driving else 4.2) * delta
+		if driving and car != null:
+			for part in car.get_children():
+				if part is MeshInstance3D and part.name == "Roue":
+					part.rotation.x += delta * 13.0 * (1.0 if move_direction.y <= 0.0 else -1.0)
 		player.position.x = clampf(player.position.x, -36, 36)
 		player.position.z = clampf(player.position.z, -34, 34)
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(dir.x, dir.z), delta * 8)
@@ -112,6 +116,7 @@ func _build_city() -> void:
 	for x in [-0.92,0.92]:
 		for z in [-1.3,1.3]:
 			var wheel := MeshInstance3D.new()
+			wheel.name = "Roue"
 			var wm := CylinderMesh.new()
 			wm.top_radius = 0.34
 			wm.bottom_radius = 0.34
@@ -121,6 +126,14 @@ func _build_city() -> void:
 			wheel.position = Vector3(x,0.38,z)
 			wheel.material_override = _mat(Color("#24272A"))
 			car.add_child(wheel)
+	_box_child(car,"Pare-brise",Vector3(0,1.27,0.83),Vector3(1.48,0.68,0.06),Color("#83AAB8"))
+	_box_child(car,"Lunette arrière",Vector3(0,1.27,-1.12),Vector3(1.45,0.62,0.06),Color("#83AAB8"))
+	for x in [-0.72,0.72]:
+		_box_child(car,"Phare avant",Vector3(x,0.82,2.02),Vector3(0.38,0.2,0.08),Color("#F3E7B2"))
+		_box_child(car,"Feu arrière",Vector3(x,0.82,-2.02),Vector3(0.32,0.25,0.08),Color("#C84D42"))
+		_box_child(car,"Rétroviseur",Vector3(x*1.45,1.28,0.68),Vector3(0.22,0.16,0.32),Color("#343D44"))
+	_box_child(car,"Pare-chocs avant",Vector3(0,0.48,2.06),Vector3(1.7,0.18,0.16),Color("#9DA6A9"))
+	_box_child(car,"Pare-chocs arrière",Vector3(0,0.48,-2.06),Vector3(1.7,0.18,0.16),Color("#9DA6A9"))
 	for x in [-34,-20,-4,12,26,36]:
 		_tree(Vector3(x,0,-7.6))
 		_tree(Vector3(x,0,7.6))
@@ -237,6 +250,32 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	head.position.y = 1.72
 	head.material_override = _mat(skin)
 	actor.add_child(head)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.245
+	hair_mesh.height = 0.22
+	hair.mesh = hair_mesh
+	hair.scale = Vector3(1.0,0.62,1.0)
+	hair.position = Vector3(0,1.91,-0.025)
+	hair.material_override = _mat(Color("#292622"))
+	actor.add_child(hair)
+	for eye_x in [-0.085,0.085]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.026
+		eye_mesh.height = 0.045
+		eye.mesh = eye_mesh
+		eye.position = Vector3(float(eye_x),1.77,0.218)
+		eye.material_override = _mat(Color("#282522"))
+		actor.add_child(eye)
+	var nose := MeshInstance3D.new()
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.045
+	nose_mesh.height = 0.075
+	nose.mesh = nose_mesh
+	nose.position = Vector3(0,1.69,0.235)
+	nose.material_override = _mat(skin.darkened(0.08))
+	actor.add_child(nose)
 	for side in [-1, 1]:
 		var arm := MeshInstance3D.new()
 		arm.name = "ArmLeft" if side < 0 else "ArmRight"
