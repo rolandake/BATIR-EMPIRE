@@ -141,3 +141,9 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - La suite de production doit remplacer progressivement les personnages primitifs et les bâtiments répétitifs par des modèles 3D optimisés, textures PBR/normal maps, LOD, animations squelettiques, collisions, navigation et scènes urbaines explorable. Chaque palier doit être testé sur appareils Android modestes avant généralisation.
 
 - Première passe graphique du chantier : éclairage solaire plus chaud, ombres directionnelles, tonemapping filmique et bloom discret ; détails de dalle (joints et rives), contreventements d'échafaudage, bornes de sécurité, pare-brise, phares, pare-chocs et rétroviseurs du camion. Les personnages de chantier portent désormais un bord de casque, un gilet haute visibilité et une bande réfléchissante. Les géométries restent procédurales et simplifiées.
+
+
+## Détails supplémentaires des personnages du siège
+
+- Les personnages du siège reçoivent un second passage de finition sur les vêtements et le visage : cols de chemise, nœud de cravate, bouton de veste, bouche, favoris, plis de pantalon et semelles distinctes.
+- Cette amélioration enrichit les silhouettes procédurales sans prétendre remplacer des modèles humains réalistes. Les prochaines étapes restent l'intégration de modèles GLB optimisés, de matériaux PBR et d'animations squelettiques.
