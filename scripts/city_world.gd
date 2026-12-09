@@ -66,6 +66,7 @@ func _process(delta: float) -> void:
 		if driving and car != null:
 			car.position = player.position
 			car.rotation.y = player.rotation.y
+	_animate_actor(player, clock, dir.length() > 0.05 and not driving)
 	camera.global_position = camera.global_position.lerp(player.global_position + (Vector3(0, 8, 13) if driving else Vector3(0, 7, 10)), delta * 4)
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_update_nearby()
@@ -74,6 +75,7 @@ func _process(delta: float) -> void:
 		var points: Array = p["points"]
 		var target: Vector3 = points[int(p["target"])]
 		actor.position = actor.position.move_toward(target, delta * float(p["speed"]))
+		_animate_actor(actor, clock + float(p["target"]), actor.position.distance_to(target) >= 0.2)
 		if actor.position.distance_to(target) < 0.2:
 			p["target"] = (int(p["target"]) + 1) % points.size()
 		else:
@@ -175,7 +177,39 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	head.position.y = 1.72
 	head.material_override = _mat(skin)
 	actor.add_child(head)
+	for side in [-1, 1]:
+		var arm := MeshInstance3D.new()
+		arm.name = "ArmLeft" if side < 0 else "ArmRight"
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.105
+		arm_mesh.height = 0.72
+		arm.mesh = arm_mesh
+		arm.position = Vector3(float(side) * 0.39, 1.02, 0)
+		arm.rotation.z = deg_to_rad(float(side) * -9.0)
+		arm.material_override = _mat(skin)
+		actor.add_child(arm)
+		var leg := MeshInstance3D.new()
+		leg.name = "LegLeft" if side < 0 else "LegRight"
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.14
+		leg_mesh.height = 0.78
+		leg.mesh = leg_mesh
+		leg.position = Vector3(float(side) * 0.17, 0.38, 0)
+		leg.material_override = _mat(Color("#27313A"))
+		actor.add_child(leg)
 	return actor
+
+func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
+	var stride := sin(phase * 7.0) * (0.48 if moving else 0.035)
+	for side in [-1, 1]:
+		var sign := float(side)
+		var arm := actor.get_node_or_null("ArmLeft" if side < 0 else "ArmRight") as Node3D
+		var leg := actor.get_node_or_null("LegLeft" if side < 0 else "LegRight") as Node3D
+		if arm != null:
+			arm.rotation.x = stride * sign * -0.75
+		if leg != null:
+			leg.rotation.x = stride * sign
+	actor.position.y = absf(sin(phase * 14.0)) * (0.045 if moving else 0.008)
 
 func _tree(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,1,0),0.18,2,Color("#76543A"))
