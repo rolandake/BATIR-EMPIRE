@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 			player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), minf(delta * 10.0, 1.0))
 			walk_clock += delta * 9.0
 			_animate_person(player, walk_clock, 1.0)
-		else:
+		elif action_state != "working" and action_state != "meeting":
 			_animate_person(player, elapsed, 0.12)
 		_update_follow_camera(delta)
 		_update_interaction_hint()
@@ -58,7 +58,6 @@ func _process(delta: float) -> void:
 		var worker: Dictionary = staff[i]
 		var actor: Node3D = worker["actor"]
 		if meeting_active:
-			_animate_person(actor, elapsed * 2.0 + float(worker["offset"]), 0.1)
 			continue
 		if actor == engaged_worker:
 			var toward_player := player.global_position - actor.global_position
@@ -115,9 +114,9 @@ func _build_office() -> void:
 	_add_staff("Conducteur de travaux", Color("#D0A16D"), Color("#314E66"), Vector3(-2.5, 0, -1.0), [Vector3(-2.5, 0, -1.0), Vector3(-0.8, 0, 1.0), Vector3(0.8, 0, -1.0)], 0.8, 0.0)
 	_add_staff("Assistante", Color("#8D5E42"), Color("#7A4055"), Vector3(-5.0, 0, 3.0), [Vector3(-5.0, 0, 3.0), Vector3(-3.2, 0, 1.8), Vector3(-5.0, 0, 3.0)], 0.55, 2.0)
 	_add_staff("Ingénieure", Color("#A66F4D"), Color("#496B53"), Vector3(5.0, 0, -3.0), [Vector3(5.0, 0, -3.0), Vector3(5.5, 0, 0.0), Vector3(6.5, 0, -3.0)], 0.65, 4.0)
-	_add_interaction("Ordinateur de direction", Vector3(-4.6, 0, -0.45), "desk", Vector3(-4.6, 0, -0.95), PI)
-	_add_interaction("Poste de travail", Vector3(-0.8, 0, -0.45), "desk", Vector3(-0.8, 0, -0.95), PI)
-	_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "meeting", Vector3(5.2, 0, 2.75), PI)
+	_add_interaction("Ordinateur de direction", Vector3(-4.6, 0, -0.45), "desk", Vector3(-4.6, 0, -0.95), 0.0)
+	_add_interaction("Poste de travail", Vector3(-0.8, 0, -0.45), "desk", Vector3(-0.8, 0, -0.95), 0.0)
+	_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "meeting", Vector3(5.2, 0, 2.75), 0.0)
 	_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "board", Vector3(6.6, 0, -2.0), PI / 2.0)
 
 func _build_camera() -> void:
@@ -201,7 +200,7 @@ func _start_meeting() -> void:
 	meeting_active = true
 	engaged_worker = null
 	player.position = Vector3(5.2, 0, 2.75)
-	player.rotation.y = PI
+	player.rotation.y = 0.0
 	_apply_sitting_pose(player, true)
 	var seats := [Vector3(4.2, 0, 2.0), Vector3(6.2, 0, 2.0), Vector3(5.2, 0, 0.0)]
 	for i in range(staff.size()):
