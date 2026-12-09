@@ -18,6 +18,7 @@ var traffic_signal_groups: Array = []
 var tree_crowns: Array[MeshInstance3D] = []
 var city_clouds: Array[Node3D] = []
 var vehicle_headlights: Array[OmniLight3D] = []
+var traffic_vehicles: Array[Dictionary] = []
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -49,6 +50,7 @@ func _ready() -> void:
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_build_people()
 	_build_vehicle_lights()
+	_build_traffic()
 
 func set_personal_state(balance: int, owns_car: bool) -> void:
 	personal_cash = balance
@@ -100,6 +102,16 @@ func _process(delta: float) -> void:
 			cloud.position.x += delta * 0.42
 			if cloud.position.x > 48.0:
 				cloud.position.x = -48.0
+	for vehicle in traffic_vehicles:
+		var traffic_car: Node3D = vehicle["actor"]
+		traffic_car.position.x += float(vehicle["speed"]) * delta
+		if float(vehicle["speed"]) > 0.0 and traffic_car.position.x > 40.0:
+			traffic_car.position.x = -40.0
+		elif float(vehicle["speed"]) < 0.0 and traffic_car.position.x < -40.0:
+			traffic_car.position.x = 40.0
+		for part in traffic_car.get_children():
+			if part is MeshInstance3D and part.name == "TrafficWheel":
+				part.rotation.x += delta * float(vehicle["speed"]) * 1.6
 	for p in pedestrians:
 		var actor: Node3D = p["actor"]
 		var points: Array = p["points"]
@@ -461,6 +473,35 @@ func _streetlight(pos: Vector3) -> void:
 	glow.shadow_enabled = false
 	add_child(glow)
 	street_lamps.append(glow)
+
+func _build_traffic() -> void:
+	var configs := [
+		{"x":-28.0,"z":-2.2,"speed":4.0,"color":Color("#D6D9D7")},
+		{"x":4.0,"z":2.2,"speed":-3.2,"color":Color("#456A85")},
+		{"x":31.0,"z":-2.2,"speed":3.6,"color":Color("#B58A43")}
+	]
+	for config in configs:
+		var vehicle := Node3D.new()
+		vehicle.position = Vector3(float(config["x"]),0,float(config["z"]))
+		vehicle.rotation.y = PI/2.0 if float(config["speed"]) > 0.0 else -PI/2.0
+		add_child(vehicle)
+		_box_child(vehicle,"TrafficBody",Vector3(0,0.62,0),Vector3(1.8,0.58,3.5),config["color"])
+		_box_child(vehicle,"TrafficCabin",Vector3(0,1.12,-0.15),Vector3(1.48,0.62,1.75),Color("#6F929E"))
+		_box_child(vehicle,"TrafficWindshield",Vector3(0,1.12,0.78),Vector3(1.3,0.45,0.06),Color("#91B2BE"))
+		for wheel_x in [-0.94,0.94]:
+			for wheel_z in [-1.1,1.1]:
+				var wheel := MeshInstance3D.new()
+				wheel.name = "TrafficWheel"
+				var mesh := CylinderMesh.new()
+				mesh.top_radius = 0.28
+				mesh.bottom_radius = 0.28
+				mesh.height = 0.18
+				wheel.mesh = mesh
+				wheel.rotation_degrees.z = 90
+				wheel.position = Vector3(wheel_x,0.32,wheel_z)
+				wheel.material_override = _mat(Color("#25282A"))
+				vehicle.add_child(wheel)
+		traffic_vehicles.append({"actor":vehicle,"speed":float(config["speed"])})
 
 func _build_vehicle_lights() -> void:
 	if car == null: return
