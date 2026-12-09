@@ -148,10 +148,10 @@ func _build_city_exterior() -> void:
 	_add_box("City sidewalk", Vector3(-9.9, 0.02, -1.0), Vector3(1.0, 0.12, 34.0), Color("#AEB6BC"))
 	_add_box("Opposite sidewalk", Vector3(-16.5, 0.02, -1.0), Vector3(0.8, 0.12, 34.0), Color("#AEB6BC"))
 	var building_data := [
-		{"x": -20.0, "z": -9.0, "w": 5.0, "d": 8.0, "h": 13.0, "c": Color("#8999A7")},
-		{"x": -21.0, "z": 2.0, "w": 5.5, "d": 7.0, "h": 9.0, "c": Color("#C0C6C9")},
-		{"x": -27.0, "z": -5.0, "w": 6.0, "d": 9.0, "h": 18.0, "c": Color("#657989")},
-		{"x": -27.0, "z": 8.0, "w": 5.0, "d": 7.0, "h": 11.0, "c": Color("#B5AFA6")}
+		{"x": -20.0, "z": -9.0, "w": 5.0, "d": 8.0, "h": 13.0, "c": Color("#8999A7"), "district": "BUSINESS"},
+		{"x": -21.0, "z": 2.0, "w": 5.5, "d": 7.0, "h": 9.0, "c": Color("#C0C6C9"), "district": "RESIDENTIAL"},
+		{"x": -27.0, "z": -5.0, "w": 6.0, "d": 9.0, "h": 18.0, "c": Color("#657989"), "district": "BUSINESS"},
+		{"x": -27.0, "z": 8.0, "w": 5.0, "d": 7.0, "h": 11.0, "c": Color("#B5AFA6"), "district": "RESIDENTIAL"}
 	]
 	for index in range(building_data.size()):
 		var data: Dictionary = building_data[index]
@@ -173,6 +173,16 @@ func _build_city_exterior() -> void:
 			_add_box("Facade vertical fin", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.10, float(data["h"]) * 0.5, fin_z), Vector3(0.16, float(data["h"]), 0.12), Color("#394A58"))
 		_add_box("Roof mechanical room", Vector3(float(data["x"]), float(data["h"]) + 0.9, float(data["z"])), Vector3(float(data["w"]) * 0.38, 1.5, float(data["d"]) * 0.35), Color("#707C83"))
 		_add_box("Roof parapet", Vector3(float(data["x"]), float(data["h"]) + 0.18, float(data["z"]) + float(data["d"]) * 0.48), Vector3(float(data["w"]), 0.38, 0.12), Color("#303B46"))
+		# Distinct roof language separates office towers from residential blocks.
+		if str(data["district"]) == "RESIDENTIAL":
+			_add_box("Residential rooftop terrace", Vector3(float(data["x"]), float(data["h"]) + 0.34, float(data["z"])), Vector3(float(data["w"]) * 0.72, 0.10, float(data["d"]) * 0.62), Color("#B9B2A7"))
+			_add_box("Residential rooftop water tank", Vector3(float(data["x"]) - float(data["w"]) * 0.22, float(data["h"]) + 1.0, float(data["z"]) - float(data["d"]) * 0.18), Vector3(0.85, 1.25, 0.85), Color("#697D88"))
+			for solar_index in range(2):
+				var panel := _add_box("Residential solar panel", Vector3(float(data["x"]) + float(solar_index) * 0.9, float(data["h"]) + 0.48, float(data["z"]) + float(data["d"]) * 0.18), Vector3(0.72, 0.06, 1.0), Color("#263F55"))
+				panel.rotation.x = -0.16
+		else:
+			for hvac_index in range(3):
+				_add_box("Office rooftop HVAC unit", Vector3(float(data["x"]) - 1.0 + float(hvac_index) * 0.9, float(data["h"]) + 0.62, float(data["z"])), Vector3(0.62, 0.72, 0.72), Color("#AAB4BA"))
 		# Ground-floor retail frontage facing the avenue: glazing, doors and orange sign fascia.
 		var frontage_x := float(data["x"]) + float(data["w"]) * 0.5 + 0.16
 		for shop_index in range(2):
@@ -181,6 +191,17 @@ func _build_city_exterior() -> void:
 			_add_box("Retail entrance door", Vector3(frontage_x + 0.045, 0.95, shop_z - 0.52), Vector3(0.045, 1.45, 0.42), Color("#344B59"))
 			_add_box("Retail sign fascia", Vector3(frontage_x + 0.10, 2.05, shop_z), Vector3(0.12, 0.34, 1.68), Color("#E67E3C") if shop_index == 0 else Color("#344A5B"))
 			_add_box("Retail sign inset", Vector3(frontage_x + 0.17, 2.05, shop_z), Vector3(0.025, 0.12, 1.25), Color("#F4E8D7"))
+			var shop_label := Label3D.new()
+			shop_label.name = "Street retail sign lettering"
+			shop_label.text = "CAFÉ" if shop_index == 0 else "BOUTIQUE"
+			shop_label.font_size = 30
+			shop_label.pixel_size = 0.006
+			shop_label.modulate = Color("#FFF4E5")
+			shop_label.position = Vector3(frontage_x + 0.19, 2.05, shop_z)
+			shop_label.rotation.y = PI * 0.5
+			shop_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			shop_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			add_child(shop_label)
 		# Selected upper floors receive shallow balconies with visible railings.
 		if float(data["h"]) > 10.0:
 			for balcony_index in range(2):
