@@ -173,6 +173,28 @@ func _build_city_exterior() -> void:
 			_add_box("Facade vertical fin", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.10, float(data["h"]) * 0.5, fin_z), Vector3(0.16, float(data["h"]), 0.12), Color("#394A58"))
 		_add_box("Roof mechanical room", Vector3(float(data["x"]), float(data["h"]) + 0.9, float(data["z"])), Vector3(float(data["w"]) * 0.38, 1.5, float(data["d"]) * 0.35), Color("#707C83"))
 		_add_box("Roof parapet", Vector3(float(data["x"]), float(data["h"]) + 0.18, float(data["z"]) + float(data["d"]) * 0.48), Vector3(float(data["w"]), 0.38, 0.12), Color("#303B46"))
+		# Ground-floor retail frontage facing the avenue: glazing, doors and orange sign fascia.
+		var frontage_x := float(data["x"]) + float(data["w"]) * 0.5 + 0.16
+		for shop_index in range(2):
+			var shop_z := float(data["z"]) - float(data["d"]) * 0.25 + float(shop_index) * float(data["d"]) * 0.5
+			_add_box("Retail glass frontage", Vector3(frontage_x, 1.05, shop_z), Vector3(0.06, 1.65, 1.55), Color("#52798A"))
+			_add_box("Retail entrance door", Vector3(frontage_x + 0.045, 0.95, shop_z - 0.52), Vector3(0.045, 1.45, 0.42), Color("#344B59"))
+			_add_box("Retail sign fascia", Vector3(frontage_x + 0.10, 2.05, shop_z), Vector3(0.12, 0.34, 1.68), Color("#E67E3C") if shop_index == 0 else Color("#344A5B"))
+			_add_box("Retail sign inset", Vector3(frontage_x + 0.17, 2.05, shop_z), Vector3(0.025, 0.12, 1.25), Color("#F4E8D7"))
+		# Selected upper floors receive shallow balconies with visible railings.
+		if float(data["h"]) > 10.0:
+			for balcony_index in range(2):
+				var balcony_y := 4.1 + float(balcony_index) * 3.0
+				var balcony_z := float(data["z"]) + float(data["d"]) * 0.30
+				_add_box("Balcony slab", Vector3(frontage_x + 0.28, balcony_y, balcony_z), Vector3(0.72, 0.12, 1.45), Color("#9AA6AA"))
+				_add_box("Balcony glass railing", Vector3(frontage_x + 0.62, balcony_y + 0.48, balcony_z), Vector3(0.045, 0.85, 1.4), Color("#7899A6"))
+				for rail_post in [-0.66, 0.66]:
+					_add_box("Balcony railing post", Vector3(frontage_x + 0.62, balcony_y + 0.48, balcony_z + rail_post), Vector3(0.07, 0.9, 0.07), Color("#394A58"))
+		# Exterior split air-conditioning units and discreet service conduits.
+		for ac_index in range(2):
+			var ac_z := float(data["z"]) - float(data["d"]) * 0.32 + float(ac_index) * float(data["d"]) * 0.64
+			_add_box("Exterior AC condenser", Vector3(frontage_x + 0.18, 2.85, ac_z), Vector3(0.32, 0.42, 0.58), Color("#D5DADD"))
+			_add_box("AC grille", Vector3(frontage_x + 0.35, 2.85, ac_z), Vector3(0.025, 0.26, 0.38), Color("#667780"))
 	# Street furniture and planted trees along the avenue.
 	for lamp_index in range(4):
 		var z_pos := -13.0 + float(lamp_index) * 8.0
