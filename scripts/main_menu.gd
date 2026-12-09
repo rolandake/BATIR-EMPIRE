@@ -320,6 +320,8 @@ func _show_finances() -> void:
 	_add_label(layout, "Valeur du stock restant : " + _format_money(stock_value), 15)
 	_add_label(layout, "Créances clients en attente : " + _format_money(receivables), 15)
 	_add_label(layout, "Dont échues / en retard : " + _format_money(overdue_receivables), 14, Color("#FF9B83") if overdue_receivables > 0 else TEXT_MUTED)
+	_add_label(layout, "Dont retenues de garantie : " + _format_money(_total_pending_guarantees()), 14, TEXT_MUTED)
+	_add_label(layout, "Créances en litige : " + _format_money(_total_disputed_client_receivables()), 14, Color("#FF9B83") if _total_disputed_client_receivables() > 0 else TEXT_MUTED)
 	_add_label(layout, "Dette bancaire : " + _format_money(debt), 15)
 	_add_label(layout, "Position nette simplifiée (trésorerie + stock - dette) : " + _format_money(cash_balance + stock_value - debt), 14, TEXT_MUTED)
 	var four_week_burn := _estimate_four_week_operating_cost()
@@ -473,6 +475,24 @@ func _open_payment_dispute(project_index: int, payment_index: int) -> void:
 	_open_project(project_index)
 
 
+func _total_disputed_client_receivables() -> int:
+	var total := 0
+	for project in projects:
+		for payment in project.get("payment_ledger", []):
+			if str(payment.get("status", "")) == "disputed":
+				total += int(payment.get("amount", 0))
+	return total
+
+
+func _total_pending_guarantees() -> int:
+	var total := 0
+	for project in projects:
+		for payment in project.get("payment_ledger", []):
+			if bool(payment.get("is_guarantee", false)) and str(payment.get("status", "pending")) != "paid":
+				total += int(payment.get("amount", 0))
+	return total
+
+
 func _estimate_four_week_operating_cost() -> int:
 	var weekly_total := 0
 	for project in projects:
@@ -616,7 +636,7 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 5)
+	config.set_value("game", "save_version", 6)
 	config.save(SAVE_PATH)
 
 func _load_game() -> void:
@@ -975,6 +995,16 @@ func _open_project(project_index: int) -> void:
 					_add_button(layout, "RELANCER CE RÈGLEMENT", Callable(self, "_remind_client_payment").bind(project_index, int(project_payment_ledger.find(payment))), true)
 				if int(payment.get("reminders", 0)) >= 1 and str(payment.get("status", "")) != "disputed":
 					_add_button(layout, "OUVRIR UN LITIGE", Callable(self, "_open_payment_dispute").bind(project_index, int(project_payment_ledger.find(payment))), true)
+	var client_actions: Array = project.get("client_action_ledger", [])
+	if not client_actions.is_empty():
+		_add_label(layout, "SUIVI DES RELANCES ET LITIGES", 13, ACCENT)
+		for action in client_actions:
+			var action_line := "Jour " + str(action.get("day", 0)) + " • " + str(action.get("type", "Action"))
+			if int(action.get("amount", 0)) > 0:
+				action_line += " • Frais " + _format_money(int(action.get("amount", 0)))
+			if not str(action.get("payment", "")).is_empty():
+				action_line += " • " + str(action.get("payment", ""))
+			_add_label(layout, action_line, 12, TEXT_MUTED)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
 	var planned_days := int(project.get("planned_days", 120))
 	var elapsed_days := int(project.get("elapsed_days", 0))
