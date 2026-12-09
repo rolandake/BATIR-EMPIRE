@@ -383,7 +383,7 @@ func _process_client_payments() -> void:
 		var changed := false
 		for payment_index in range(ledger.size()):
 			var payment: Dictionary = ledger[payment_index]
-			if str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) <= game_day:
+			if str(payment.get("status", "pending")) != "paid" and int(payment.get("payment_day", payment.get("due_day", game_day + 1))) <= game_day:
 				var amount := int(payment.get("amount", 0))
 				payment["status"] = "paid"
 				payment["paid_day"] = game_day
@@ -890,7 +890,7 @@ func _open_project(project_index: int) -> void:
 	if not project_payment_ledger.is_empty():
 		_add_label(layout, "ÉCHÉANCIER DES RÈGLEMENTS", 13, ACCENT)
 		for payment in project_payment_ledger:
-			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("En retard" if int(payment.get("due_day", 0)) < game_day else "À recevoir au jour " + str(payment.get("due_day", 0)))
+			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("En retard" if int(payment.get("due_day", 0)) < game_day else "À recevoir au jour " + str(payment.get("payment_day", payment.get("due_day", 0))))
 			_add_label(layout, str(payment.get("label", "Situation")) + " • " + _format_money(int(payment.get("amount", 0))) + " • " + payment_status, 12, Color("#FF9B83") if payment_status == "En retard" else TEXT_MUTED)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
 	var planned_days := int(project.get("planned_days", 120))
@@ -1267,6 +1267,7 @@ func _advance_project(project_index: int) -> void:
 			"amount": payment,
 			"certified_day": game_day,
 			"due_day": game_day + 14,
+			"payment_day": game_day + 14 + randi_range(0, 14),
 			"paid_day": 0,
 			"status": "pending"
 		})
