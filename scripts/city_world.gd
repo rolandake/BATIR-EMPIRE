@@ -17,6 +17,7 @@ var street_lamps: Array[OmniLight3D] = []
 var traffic_signal_groups: Array = []
 var tree_crowns: Array[MeshInstance3D] = []
 var city_clouds: Array[Node3D] = []
+var vehicle_headlights: Array[OmniLight3D] = []
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -47,6 +48,7 @@ func _ready() -> void:
 	camera.global_position = player.global_position + Vector3(0, 7, 10)
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_build_people()
+	_build_vehicle_lights()
 
 func set_personal_state(balance: int, owns_car: bool) -> void:
 	personal_cash = balance
@@ -423,6 +425,9 @@ func _update_city_lighting() -> void:
 	for lamp in street_lamps:
 		if is_instance_valid(lamp):
 			lamp.light_energy = lerpf(0.82,0.025,daylight)
+	for headlight in vehicle_headlights:
+		if is_instance_valid(headlight):
+			headlight.light_energy = lerpf(1.8,0.0,daylight) if driving else 0.0
 	_update_traffic_signals()
 
 func _update_traffic_signals() -> void:
@@ -456,6 +461,19 @@ func _streetlight(pos: Vector3) -> void:
 	glow.shadow_enabled = false
 	add_child(glow)
 	street_lamps.append(glow)
+
+func _build_vehicle_lights() -> void:
+	if car == null: return
+	for x in [-0.68,0.68]:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(x,0.9,2.15)
+		lamp.light_color = Color("#FFE9B5")
+		lamp.light_energy = 0.0
+		lamp.omni_range = 13.0
+		lamp.omni_attenuation = 1.6
+		lamp.shadow_enabled = false
+		car.add_child(lamp)
+		vehicle_headlights.append(lamp)
 
 func _build_skyline() -> void:
 	# Silhouette de quartier en arrière-plan pour éviter une ville qui s'arrête brusquement.
