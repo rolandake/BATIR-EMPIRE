@@ -24,6 +24,12 @@ var bid_discount_select: OptionButton
 var bid_preview_label: Label
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
+const COST_SPLITS := [
+	{"name": "Matériaux", "share": 0.45},
+	{"name": "Main-d’œuvre", "share": 0.30},
+	{"name": "Matériel et engins", "share": 0.15},
+	{"name": "Transport et logistique", "share": 0.10}
+]
 const PROJECT_PHASES := [
 	{"name": "Installation et terrassements", "cost_rate": 0.12},
 	{"name": "Gros œuvre et structure", "cost_rate": 0.16},
@@ -309,7 +315,7 @@ func _format_money(value: int) -> String:
 	var suffix := ""
 	if absolute_value >= 1000000000.0:
 		amount /= 1000000000.0
-		suffix = " Md"
+		suffix = " mm"
 	elif absolute_value >= 1000000.0:
 		amount /= 1000000.0
 		suffix = " M"
@@ -506,6 +512,17 @@ func _update_bid_preview(index: int) -> void:
 	bid_preview_label.text = "Offre proposée : " + _format_money(bid_amount)
 
 
+func _calculate_phase_costs(total: int) -> Dictionary:
+	var result: Dictionary = {}
+	var allocated := 0
+	for index in range(COST_SPLITS.size()):
+		var split: Dictionary = COST_SPLITS[index]
+		var amount := total - allocated if index == COST_SPLITS.size() - 1 else int(round(float(total) * float(split["share"])))
+		result[str(split["name"])] = amount
+		allocated += amount
+	return result
+
+
 func _show_projects() -> void:
 	_clear_screen()
 	var layout := _make_layout()
@@ -555,13 +572,27 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, "Dépenses cumulées : " + _format_money(expenses), 14)
 	_add_label(layout, "Encaissements cumulés : " + _format_money(revenue_received), 14)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
+	_add_label(layout, "JOURNAL DES DÉPENSES", 13, ACCENT)
+	var expense_ledger: Array = project.get("expense_ledger", [])
+	if expense_ledger.is_empty():
+		_add_label(layout, "Aucune dépense enregistrée pour ce chantier.", 13, TEXT_MUTED)
+	else:
+		for entry in expense_ledger:
+			_add_label(layout, str(entry.get("phase_name", "Phase")) + " — total : " + _format_money(int(entry.get("total", 0))), 14)
+			var entry_items: Dictionary = entry.get("items", {})
+			for item_name in entry_items:
+				_add_label(layout, "  • " + str(item_name) + " : " + _format_money(int(entry_items[item_name])), 12, TEXT_MUTED)
 	if phase_index < PROJECT_PHASES.size():
 		var phase: Dictionary = PROJECT_PHASES[phase_index]
 		var phase_cost := int(float(contract_amount) * float(phase["cost_rate"]))
 		_add_label(layout, "PROCHAINE PHASE", 13, ACCENT)
 		_add_label(layout, str(phase["name"]), 20)
 		_add_label(layout, "Budget prévisionnel de la phase : " + _format_money(phase_cost), 15)
-		_add_label(layout, "La validation de la phase déclenche les dépenses de travaux puis une situation de travaux représentant 20 % du marché.", 13, TEXT_MUTED)
+		_add_label(layout, "DÉCOMPOSITION PRÉVISIONNELLE", 13, ACCENT)
+		var cost_items := _calculate_phase_costs(phase_cost)
+		for item_name in cost_items:
+			_add_label(layout, str(item_name) + " : " + _format_money(int(cost_items[item_name])), 14, TEXT_MUTED)
+		_add_label(layout, "La validation enregistre ces dépenses dans le journal du chantier et déclenche une situation de travaux de 20 % du marché.", 13, TEXT_MUTED)
 		_add_button(layout, "ENGAGER LA PHASE ET FAIRE AVANCER LE CHANTIER", Callable(self, "_advance_project").bind(project_index))
 	else:
 		_add_label(layout, "CHANTIER TERMINÉ • RÉCEPTION EFFECTUÉE", 17, Color("#79C99A"))
@@ -588,8 +619,16 @@ func _advance_project(project_index: int) -> void:
 		add_child(warning)
 		warning.popup_centered()
 		return
+	var cost_items := _calculate_phase_costs(phase_cost)
 	cash_balance -= phase_cost
 	project["expenses"] = int(project.get("expenses", 0)) + phase_cost
+	var expense_ledger: Array = project.get("expense_ledger", [])
+	expense_ledger.append({
+		"phase_name": str(phase["name"]),
+		"total": phase_cost,
+		"items": cost_items
+	})
+	project["expense_ledger"] = expense_ledger
 	project["phase"] = phase_index + 1
 	var payment := int(float(contract_amount) * 0.20)
 	if phase_index == PROJECT_PHASES.size() - 1:
