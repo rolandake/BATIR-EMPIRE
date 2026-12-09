@@ -1,6 +1,7 @@
 extends Node3D
 
 signal decision_selected(choice_id: String)
+signal delivery_visualized(cement_count: int)
 ## First playable construction-site slice for the Kandora career.
 
 const GOLD := Color("#F2A900")
@@ -29,6 +30,11 @@ var site_environment: Environment
 var masonry_bricks: Array[MeshInstance3D] = []
 var masonry_timer := 0.0
 var masonry_completed := 0
+var cement_stock_count := 0
+var delivery_sacks: Array[Dictionary] = []
+var delivery_active := false
+var delivery_elapsed := 0.0
+const DELIVERY_DURATION := 6.0
 const DAY_CYCLE_SECONDS := 240.0
 
 func _ready() -> void:
@@ -47,6 +53,8 @@ func _process(delta: float) -> void:
 		mixer_drum.rotation.z = sin(elapsed * 1.8) * 0.12
 	if crane_hook != null:
 		crane_hook.position.y = 4.2 + sin(elapsed * 0.65) * 0.28
+	if delivery_active:
+		_update_delivery(delta)
 	if player != null:
 		var direction := Vector3.ZERO
 		if action_state == "idle" and move_direction.length() > 0.05:
@@ -197,6 +205,7 @@ func _build_site() -> void:
 	_add_worker("Manœuvre", Color("#C18A63"), Color("#E7A52B"), Vector3(0.0, 0, 4.0), [Vector3(0.0, 0, 4.0), Vector3(2.0, 0, 6.0), Vector3(4.0, 0, 4.0)], 0.85, 3.2)
 	_add_worker("Conducteur d'engin", Color("#A56F50"), Color("#365B76"), Vector3(9.0, 0, 5.0), [Vector3(9.0, 0, 5.0), Vector3(11.0, 0, 4.0), Vector3(11.0, 0, 6.0)], 0.65, 4.5)
 	_build_work_activity()
+	_build_delivery_sacks()
 	_add_interaction("Chef de chantier", Vector3(1.0, 0, 3.0), "foreman")
 	_add_interaction("Stock de matériaux", Vector3(5.0, 0, 7.0), "materials")
 	_add_interaction("Tableau d'avancement", Vector3(10.8, 0, 7.0), "board")
@@ -236,6 +245,55 @@ func _build_work_activity() -> void:
 			sack.material_override = _material(Color("#D8D0B9"))
 			actor.add_child(sack)
 			worker["carried_sack"] = sack
+
+func set_inventory_snapshot(cement_count: int) -> void:
+	cement_stock_count = maxi(cement_count, 0)
+
+func _build_delivery_sacks() -> void:
+	# Ten visible sack meshes represent the stock being unloaded; each stands for two bags.
+	for i in range(10):
+		var sack := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.38, 0.25, 0.24)
+		sack.mesh = mesh
+		sack.material_override = _material(Color("#D8D0B9"))
+		var start := Vector3(-6.8 + float(i % 3) * 0.38, 2.25 + float(i / 3) * 0.27, 8.0)
+		var target := Vector3(4.25 + float(i % 3) * 0.43, 0.55 + float(i / 3) * 0.25, 7.0 + float(i % 2) * 0.3)
+		sack.position = start
+		sack.visible = false
+		add_child(sack)
+		delivery_sacks.append({"node": sack, "start": start, "target": target})
+
+func _start_delivery_unload() -> String:
+	if delivery_active:
+		return "Le déchargement est déjà en cours."
+	if cement_stock_count <= 0:
+		return "Aucun ciment disponible dans le stock comptable. Passe d'abord une commande."
+	delivery_active = true
+	delivery_elapsed = 0.0
+	for item in delivery_sacks:
+		var sack: MeshInstance3D = item["node"]
+		sack.position = item["start"]
+		sack.visible = false
+	return "Déchargement lancé : les sacs sont transférés du camion vers la zone de stockage. Suis la manutention."
+
+func _update_delivery(delta: float) -> void:
+	delivery_elapsed += delta
+	var progress := clampf(delivery_elapsed / DELIVERY_DURATION, 0.0, 1.0)
+	for i in range(delivery_sacks.size()):
+		var item: Dictionary = delivery_sacks[i]
+		var sack: MeshInstance3D = item["node"]
+		var item_start := float(i) / float(delivery_sacks.size())
+		var item_progress := clampf((progress - item_start * 0.45) / 0.55, 0.0, 1.0)
+		if item_progress > 0.0:
+			sack.visible = true
+			var start: Vector3 = item["start"]
+			var target: Vector3 = item["target"]
+			var arc := sin(item_progress * PI) * 0.9
+			sack.position = start.lerp(target, item_progress) + Vector3(0, arc, 0)
+	if progress >= 1.0:
+		delivery_active = false
+		delivery_visualized.emit(cement_stock_count)
 
 func _update_mason_worker(worker: Dictionary, delta: float) -> void:
 	var actor: Node3D = worker["actor"]
@@ -365,15 +423,19 @@ func interact() -> String:
 			dialogue_speaker = "Chauffeur-livreur"
 			action_state = "talking"
 			lines = [
-				"Bonjour. Le camion est arrivé à l'entrée du chantier.",
-				"Avant de décharger, merci de vérifier la commande, les quantités et l'état des matériaux.",
-				"Je n'ai pas encore enregistré cette livraison dans le stock : il s'agit d'un échange de démonstration."
+				"Bonjour. Le camion est positionné près de la zone de déchargement.",
+				"Le stock comptable indique " + str(cement_stock_count) + " sac(s) de ciment disponibles.",
+				"Vous pouvez lancer une manutention visuelle. Cette opération ne rajoute pas de stock : les quantités ont déjà été enregistrées lors de la commande."
 			]
 		_:
 			return "Aucune conversation disponible."
 	dialogue_lines = lines
 	dialogue_index = 0
 	dialogue_choices.clear()
+	if kind == "truck" and cement_stock_count > 0:
+		dialogue_choices = [
+			{"id": "unload_cement", "label": "Lancer le déchargement des sacs"},
+		]
 	if kind == "foreman":
 		dialogue_choices = [
 			{"id": "reinforce_team", "label": "Renforcer l equipe (150 k)"},
@@ -399,6 +461,12 @@ func get_available_choices() -> Array[Dictionary]:
 		return []
 	return dialogue_choices
 func choose_dialogue_option(choice_id: String) -> String:
+	if choice_id == "unload_cement":
+		var unload_result := _start_delivery_unload()
+		dialogue_choices.clear()
+		dialogue_lines = [unload_result]
+		dialogue_index = 0
+		return unload_result
 	var valid := false
 	for option in dialogue_choices:
 		if str(option.get("id", "")) == choice_id:
