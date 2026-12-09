@@ -39,6 +39,7 @@ var deferred_events: Array = []
 var active_story_event: Dictionary = {}
 var relationships: Dictionary = {"mentor": 0, "colleague": 0, "client": 0, "partner": 0, "family": 0}
 var relationship_notes: Dictionary = {}
+var city_social_contacts: Array[String] = []
 var personal_assets: Array = []
 var personal_asset_ledger: Array = []
 var personal_cash_balance := 0
@@ -539,6 +540,7 @@ func _show_city_3d() -> void:
 		if str(asset.get("id", "")) == "used_car":
 			owns_car = true
 	city.call("set_personal_state", personal_cash_balance, owns_car)
+	city.call("set_socialized_contacts", city_social_contacts)
 	city.connect("economy_action_requested", Callable(self, "_apply_city_purchase"))
 	city.connect("social_interaction_requested", Callable(self, "_apply_city_social"))
 	current_city_node = city
@@ -631,6 +633,9 @@ func _show_city_3d() -> void:
 
 
 func _apply_city_social(contact_name: String) -> void:
+	if city_social_contacts.has(contact_name):
+		return
+	city_social_contacts.append(contact_name)
 	relationships["colleague"] = clampi(int(relationships.get("colleague", 0)) + 1, -100, 100)
 	narrative_effects["network"] = int(narrative_effects.get("network", 0)) + 1
 	reputation = clampi(reputation + 1, 0, 100)
@@ -1690,7 +1695,8 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 10)
+	config.set_value("game", "save_version", 11)
+	config.set_value("game", "city_social_contacts", city_social_contacts)
 	config.set_value("game", "personal_assets", personal_assets)
 	config.set_value("game", "personal_asset_ledger", personal_asset_ledger)
 	config.set_value("game", "personal_cash_balance", personal_cash_balance)
@@ -1722,6 +1728,11 @@ func _load_game() -> void:
 	active_story_event = config.get_value("game", "active_story_event", {})
 	relationships = config.get_value("game", "relationships", {"mentor": 0, "colleague": 0, "client": 0, "partner": 0, "family": 0})
 	relationship_notes = config.get_value("game", "relationship_notes", {})
+	city_social_contacts.clear()
+	for saved_contact in config.get_value("game", "city_social_contacts", []):
+		var contact_name := str(saved_contact).strip_edges()
+		if not contact_name.is_empty() and not city_social_contacts.has(contact_name):
+			city_social_contacts.append(contact_name)
 	personal_assets = config.get_value("game", "personal_assets", [])
 	personal_asset_ledger = config.get_value("game", "personal_asset_ledger", [])
 	personal_cash_balance = int(config.get_value("game", "personal_cash_balance", 0))
