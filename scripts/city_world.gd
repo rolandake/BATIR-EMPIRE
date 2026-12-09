@@ -483,7 +483,7 @@ func _build_traffic() -> void:
 	for config in configs:
 		var vehicle := Node3D.new()
 		vehicle.position = Vector3(float(config["x"]),0,float(config["z"]))
-		vehicle.rotation.y = PI/2.0 if float(config["speed"]) > 0.0 else -PI/2.0
+		vehicle.rotation.y = -PI/2.0 if float(config["speed"]) > 0.0 else PI/2.0
 		add_child(vehicle)
 		_box_child(vehicle,"TrafficBody",Vector3(0,0.62,0),Vector3(1.8,0.58,3.5),config["color"])
 		_box_child(vehicle,"TrafficCabin",Vector3(0,1.12,-0.15),Vector3(1.48,0.62,1.75),Color("#6F929E"))
