@@ -368,7 +368,7 @@ func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -
 	style.set_corner_radius_all(12)
 	button.add_theme_stylebox_override("normal", style)
 	button.pressed.connect(func():
-		var message: String = office.interact()
+		var message: String = str(office.call("interact"))
 		hint.text = message
 	)
 	parent.add_child(button)
