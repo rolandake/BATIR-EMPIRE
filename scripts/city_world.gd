@@ -155,7 +155,13 @@ func _process(delta: float) -> void:
 		if float(p["pause"]) > 0.0:
 			p["pause"] = maxf(0.0, float(p["pause"]) - delta)
 			_animate_actor(actor, clock + float(p["target"]), false)
+			if bool(p.get("sitting", false)):
+				_set_npc_sitting_pose(actor, clock)
 			continue
+		if bool(p.get("sitting", false)):
+			p["sitting"] = false
+			var torso := actor.get_node_or_null("Corps") as Node3D
+			if torso != null: torso.rotation = Vector3.ZERO
 		var points: Array = p["points"]
 		var target: Vector3 = points[int(p["target"])]
 		actor.position = actor.position.move_toward(target, delta * float(p["speed"]))
@@ -163,7 +169,11 @@ func _process(delta: float) -> void:
 		_animate_actor(actor, clock + float(p["target"]), walking)
 		if not walking:
 			p["target"] = (int(p["target"]) + 1) % points.size()
-			p["pause"] = 0.45 + float((int(p["target"]) + int(p["speed"] * 100.0)) % 4) * 0.22
+			if bool(p.get("cafe_guest", false)) and int(p["target"]) == 0:
+				p["pause"] = 5.5
+				p["sitting"] = true
+			else:
+				p["pause"] = 0.45 + float((int(p["target"]) + int(p["speed"] * 100.0)) % 4) * 0.22
 		else:
 			var v := target - actor.position
 			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(v.x, v.z), delta * 5.0)
@@ -406,7 +416,7 @@ func _build_people() -> void:
 		var npc := _person("Client café %02d" % (i+1),skin_tones[(i+2)%skin_tones.size()],outfits[(i+3)%outfits.size()])
 		npc.position = route[0]
 		add_child(npc)
-		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.38+float(i)*0.12,"pause":1.1+float(i)*0.5})
+		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.38+float(i)*0.12,"pause":1.1+float(i)*0.5,"cafe_guest":true,"sitting":false})
 
 func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	var actor := Node3D.new()
@@ -540,6 +550,21 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 		leg.material_override = _mat(Color("#27313A"))
 		actor.add_child(leg)
 	return actor
+
+func _set_npc_sitting_pose(actor: Node3D, phase: float) -> void:
+	var torso := actor.get_node_or_null("Corps") as Node3D
+	if torso != null:
+		torso.rotation.x = -0.12
+	for side in [-1, 1]:
+		var sign := float(side)
+		var arm := actor.get_node_or_null("ArmLeft" if side < 0 else "ArmRight") as Node3D
+		var leg := actor.get_node_or_null("LegLeft" if side < 0 else "LegRight") as Node3D
+		if arm != null:
+			arm.rotation.x = -0.42 + sin(phase * 1.7 + sign) * 0.035
+			arm.rotation.z = sign * -0.10
+		if leg != null:
+			leg.rotation.x = -1.05
+	actor.position.y = 0.0
 
 func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
 	var stride := sin(phase * 7.0) * (0.48 if moving else 0.035)
