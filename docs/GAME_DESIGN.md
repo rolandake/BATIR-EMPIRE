@@ -85,3 +85,12 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Three staff characters continue following office routes when they are not engaged in a conversation or meeting. The overlay explains the mobile movement and interaction controls.
 - This remains a gameplay blockout using procedural characters and geometry. It does not yet include production-quality character assets, true skeletal animation, pathfinding, physical collision, voiced dialogue, meeting outcomes linked to company finances, or the construction-site environment. Those are planned follow-up systems.
 - Existing financial, recruitment, tender and project management systems remain accessible from the dashboard; this office slice currently provides spatial actions and role-play rather than changing company data.
+
+## 3D construction site — first explorable gameplay slice
+
+- The company dashboard opens a dedicated third-person 3D construction site alongside the existing office.
+- The procedural site contains a perimeter fence and gate, a partially built concrete frame, columns and beams, partial upper slab, scaffold, rebar, tower crane with a moving hook, site container, concrete mixer with a rotating drum, parked delivery truck and visible cement/sand/gravel storage.
+- Four site workers, including a foreman, move along simple work routes. The player is directly controllable with the same touch directional controls and follow-camera approach as the office.
+- Contextual interactions allow the player to speak with the foreman or workers and inspect the material storage, progress board, mixer and delivery truck.
+- The slice is a visual and spatial gameplay prototype. Inspection dialogue is currently informational; it does not yet change stock, project costs, delivery records or construction progress. The scene still uses procedural primitive meshes, simple patrol movement and no collision/navigation system.
+- Next steps: connect site actions to persistent project data, add physical collision and navigation, improve character/vehicle assets and animations, and profile performance on target Android devices.
