@@ -419,6 +419,60 @@ func _process_client_payments() -> void:
 			projects[project_index] = project
 
 
+func _remind_client_payment(project_index: int, payment_index: int) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		return
+	var project: Dictionary = projects[project_index]
+	var ledger: Array = project.get("payment_ledger", [])
+	if payment_index < 0 or payment_index >= ledger.size():
+		return
+	var payment: Dictionary = ledger[payment_index]
+	if str(payment.get("status", "pending")) == "paid" or str(payment.get("status", "")) == "disputed" or int(payment.get("reminders", 0)) >= 2:
+		_open_project(project_index)
+		return
+	var reminder_cost := 10000
+	if cash_balance < reminder_cost:
+		_show_validation_error("Trésorerie insuffisante pour engager les frais administratifs de relance (10 k).")
+		return
+	cash_balance -= reminder_cost
+	payment["reminders"] = int(payment.get("reminders", 0)) + 1
+	payment["payment_day"] = maxi(game_day + 2, int(payment.get("payment_day", game_day + 7)) - 5)
+	payment["last_reminder_day"] = game_day
+	ledger[payment_index] = payment
+	project["payment_ledger"] = ledger
+	var reminder_log: Array = project.get("client_action_ledger", [])
+	reminder_log.append({"day": game_day, "type": "Relance", "amount": reminder_cost, "payment": str(payment.get("label", "Situation"))})
+	project["client_action_ledger"] = reminder_log
+	project["expenses"] = int(project.get("expenses", 0)) + reminder_cost
+	projects[project_index] = project
+	_save_game()
+	_open_project(project_index)
+
+
+func _open_payment_dispute(project_index: int, payment_index: int) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		return
+	var project: Dictionary = projects[project_index]
+	var ledger: Array = project.get("payment_ledger", [])
+	if payment_index < 0 or payment_index >= ledger.size():
+		return
+	var payment: Dictionary = ledger[payment_index]
+	if str(payment.get("status", "pending")) == "paid" or int(payment.get("reminders", 0)) < 1 or bool(payment.get("is_guarantee", false)):
+		_open_project(project_index)
+		return
+	payment["status"] = "disputed"
+	payment["dispute_day"] = game_day
+	payment["payment_day"] = maxi(int(payment.get("payment_day", game_day)) + 14, game_day + 14)
+	ledger[payment_index] = payment
+	project["payment_ledger"] = ledger
+	var dispute_log: Array = project.get("client_action_ledger", [])
+	dispute_log.append({"day": game_day, "type": "Litige ouvert", "payment": str(payment.get("label", "Situation"))})
+	project["client_action_ledger"] = dispute_log
+	projects[project_index] = project
+	_save_game()
+	_open_project(project_index)
+
+
 func _estimate_four_week_operating_cost() -> int:
 	var weekly_total := 0
 	for project in projects:
@@ -914,7 +968,13 @@ func _open_project(project_index: int) -> void:
 		_add_label(layout, "ÉCHÉANCIER DES RÈGLEMENTS", 13, ACCENT)
 		for payment in project_payment_ledger:
 			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("En retard" if int(payment.get("due_day", 0)) < game_day else "À recevoir au jour " + str(payment.get("payment_day", payment.get("due_day", 0))))
-			_add_label(layout, str(payment.get("label", "Situation")) + " • " + _format_money(int(payment.get("amount", 0))) + " • " + payment_status, 12, Color("#FF9B83") if payment_status == "En retard" else TEXT_MUTED)
+			_add_label(layout, str(payment.get("label", "Situation")) + " • " + _format_money(int(payment.get("amount", 0))) + " • " + payment_status, 12, Color("#FF9B83") if payment_status == "En retard" or str(payment.get("status", "")) == "disputed" else TEXT_MUTED)
+			if str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) < game_day and not bool(payment.get("is_guarantee", false)):
+				_add_label(layout, "Relances : " + str(int(payment.get("reminders", 0))) + " • " + ("Litige ouvert" if str(payment.get("status", "")) == "disputed" else "Client en retard"), 12, Color("#FF9B83"))
+				if str(payment.get("status", "")) != "disputed" and int(payment.get("reminders", 0)) < 2:
+					_add_button(layout, "RELANCER CE RÈGLEMENT", Callable(self, "_remind_client_payment").bind(project_index, int(project_payment_ledger.find(payment))), true)
+				if int(payment.get("reminders", 0)) >= 1 and str(payment.get("status", "")) != "disputed":
+					_add_button(layout, "OUVRIR UN LITIGE", Callable(self, "_open_payment_dispute").bind(project_index, int(project_payment_ledger.find(payment))), true)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
 	var planned_days := int(project.get("planned_days", 120))
 	var elapsed_days := int(project.get("elapsed_days", 0))
@@ -1280,11 +1340,13 @@ func _advance_project(project_index: int) -> void:
 	project["phase"] = phase_index + 1
 	project["phase_work_progress"] = 0
 	var payment := int(float(contract_amount) * 0.20)
+	var guarantee := 0
 	if phase_index == PROJECT_PHASES.size() - 1:
-		# Le dernier règlement solde le contrat après l'avance et les situations précédentes.
-		payment = maxi(contract_amount - int(project.get("revenue_certified", 0)), 0)
+		# Une retenue de garantie de 5 % est libérée 30 jours après réception.
+		guarantee = int(round(float(contract_amount) * 0.05))
+		payment = maxi(contract_amount - int(project.get("revenue_certified", 0)) - guarantee, 0)
+	var payment_ledger: Array = project.get("payment_ledger", [])
 	if payment > 0:
-		var payment_ledger: Array = project.get("payment_ledger", [])
 		payment_ledger.append({
 			"label": "Situation " + str(phase_index + 1) + " — " + str(phase.get("name", "Travaux")),
 			"amount": payment,
@@ -1292,10 +1354,23 @@ func _advance_project(project_index: int) -> void:
 			"due_day": game_day + 14,
 			"payment_day": game_day + 14 + randi_range(0, 14),
 			"paid_day": 0,
+			"reminders": 0,
 			"status": "pending"
 		})
-		project["payment_ledger"] = payment_ledger
-		project["revenue_certified"] = int(project.get("revenue_certified", project.get("revenue_received", 0))) + payment
+	if guarantee > 0:
+		payment_ledger.append({
+			"label": "Retenue de garantie (5 %)",
+			"amount": guarantee,
+			"certified_day": game_day,
+			"due_day": game_day + 30,
+			"payment_day": game_day + 30,
+			"paid_day": 0,
+			"reminders": 0,
+			"is_guarantee": true,
+			"status": "pending"
+		})
+	project["payment_ledger"] = payment_ledger
+	project["revenue_certified"] = int(project.get("revenue_certified", project.get("revenue_received", 0))) + payment + guarantee
 	if int(project["phase"]) >= PROJECT_PHASES.size():
 		project["status"] = "Terminé et réceptionné"
 		reputation = mini(reputation + 8, 100)
