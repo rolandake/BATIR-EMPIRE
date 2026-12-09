@@ -9,6 +9,8 @@ var pedestrians: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
 var nearby := ""
 var nearby_npc_name := ""
+var conversation_npc_name := ""
+var conversation_timer := 0.0
 var socialized_npcs: Array[String] = []
 var city_seats: Array[Dictionary] = []
 var sitting := false
@@ -130,8 +132,19 @@ func _process(delta: float) -> void:
 		for part in traffic_car.get_children():
 			if part is MeshInstance3D and part.name == "TrafficWheel":
 				part.rotation.x += delta * float(vehicle["speed"]) * 1.6
+	conversation_timer = maxf(0.0, conversation_timer - delta)
 	for p in pedestrians:
 		var actor: Node3D = p["actor"]
+		if actor.name == conversation_npc_name and conversation_timer > 0.0:
+			p["pause"] = maxf(float(p["pause"]), delta * 1.5)
+			var toward_player := player.position - actor.position
+			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(toward_player.x, toward_player.z), delta * 7.0)
+			_animate_actor(actor, clock + float(p["target"]), false)
+			var greeting_arm := actor.get_node_or_null("ArmRight") as Node3D
+			if greeting_arm != null:
+				greeting_arm.rotation.x = -0.55 + sin(clock * 5.0) * 0.18
+				greeting_arm.rotation.z = -0.28
+			continue
 		if float(p["pause"]) > 0.0:
 			p["pause"] = maxf(0.0, float(p["pause"]) - delta)
 			_animate_actor(actor, clock + float(p["target"]), false)
@@ -808,8 +821,10 @@ func interact() -> String:
 			_set_sitting_pose()
 			return "Tu t'installes pour te reposer quelques instants. Tu peux profiter de la place et observer la vie du quartier. Appuie de nouveau sur INTERAGIR pour te relever."
 		"person":
+			conversation_npc_name = nearby_npc_name
+			conversation_timer = 3.2
 			if socialized_npcs.has(nearby_npc_name):
-				return nearby_npc_name + " — Vous vous saluez à nouveau. La conversation reprend naturellement, sans nouveau bonus automatique."
+				return nearby_npc_name + " — Vous vous saluez à nouveau. La personne s'arrête pour échanger quelques mots avec toi."
 			socialized_npcs.append(nearby_npc_name)
 			social_interaction_requested.emit(nearby_npc_name)
 			var conversation_types := [
