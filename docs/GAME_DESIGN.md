@@ -45,3 +45,11 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Repairs, preventive maintenance and delay penalties are included in project expenses.
 - The difference between awarded contract amounts and expenses already incurred is only a provisional indicator, not a finalized accounting profit. Future costs, unpaid receivables and cash collection timing still matter.
 - All prices, quantities, allowances, payment milestones and penalties remain fictional game-balance values, not real construction estimates or accounting advice.
+
+
+## Loan repayment and multi-site cash forecast (prototype)
+- A company with outstanding bank principal may make voluntary partial or full principal repayments from the finance screen.
+- Each repayment is checked against both available cash and remaining principal, immediately reduces cash and debt, and is recorded with the simulation day.
+- Repayment history and cumulative principal repaid are stored in local saves. Legacy saves infer the amount already repaid from initial principal minus remaining debt.
+- The four-week operating forecast aggregates weekly payroll, equipment rental and fuel across all active projects, then compares this estimate with current cash.
+- The forecast excludes materials, transport/logistics, repairs, penalties and unexpected events. The prototype loan has no interest or scheduled installment yet; this is an explicit simplification, not a bank product model.
