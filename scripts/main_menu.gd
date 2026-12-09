@@ -642,10 +642,8 @@ func _apply_city_purchase(action_id: String, amount: int) -> void:
 				personal_cash_balance += amount
 			else:
 				personal_assets.append({"id":"used_car","name":"Voiture d'occasion fiable","kind":"Véhicule","price":amount,"status":"Possédé","purchase_day":game_day})
-		elif action_id == "coffee":
-			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":"Café Kandora"})
 		if success:
-			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":"Voiture d'occasion" if action_id == "used_car" else "Café"})
+			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":"Voiture d'occasion" if action_id == "used_car" else "Café Kandora"})
 			_save_game()
 	if current_city_node != null:
 		current_city_node.call("confirm_purchase", action_id, success, personal_cash_balance)
