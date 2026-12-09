@@ -1,12 +1,15 @@
 extends Node3D
 
 signal economy_action_requested(action_id: String, amount: int)
+signal social_interaction_requested(contact_name: String)
 var player: Node3D
 var camera: Camera3D
 var car: Node3D
 var pedestrians: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
 var nearby := ""
+var nearby_npc_name := ""
+var socialized_npcs: Array[String] = []
 var driving := false
 var car_owned := false
 var personal_cash := 0
@@ -694,7 +697,19 @@ func _is_city_obstacle(point: Vector3, vehicle: bool) -> bool:
 
 func _update_nearby() -> void:
 	var p := player.position
-	if driving: nearby = "exit_car"
+	nearby_npc_name = ""
+	if driving:
+		nearby = "exit_car"
+		return
+	var closest_distance := 2.7
+	for pedestrian in pedestrians:
+		var actor: Node3D = pedestrian["actor"]
+		var distance := Vector2(p.x - actor.position.x, p.z - actor.position.z).length()
+		if distance < closest_distance:
+			closest_distance = distance
+			nearby_npc_name = actor.name
+	if not nearby_npc_name.is_empty():
+		nearby = "person"
 	elif Vector2(p.x+9,p.z+11).length()<7: nearby = "coffee"
 	elif Vector2(p.x-9,p.z-13).length()<7: nearby = "dealer"
 	elif car_owned and Vector2(p.x-14,p.z-9).length()<4: nearby = "enter_car"
@@ -703,6 +718,12 @@ func _update_nearby() -> void:
 
 func interact() -> String:
 	match nearby:
+		"person":
+			if socialized_npcs.has(nearby_npc_name):
+				return nearby_npc_name + " — Vous vous saluez à nouveau. La conversation reprend naturellement, sans nouveau bonus automatique."
+			socialized_npcs.append(nearby_npc_name)
+			social_interaction_requested.emit(nearby_npc_name)
+			return nearby_npc_name + " — Vous échangez quelques mots dans le quartier. Cette nouvelle rencontre enrichit ton réseau professionnel."
 		"coffee":
 			economy_action_requested.emit("coffee",1500)
 			return "CAFÉ KANDORA — Commande d'un café : 1,5 k. Tu peux faire une pause et rencontrer les habitués."
