@@ -74,6 +74,7 @@ var specialty_select: OptionButton
 var loan_select: OptionButton
 
 func _ready() -> void:
+	randomize()
 	_show_main_menu()
 
 func _clear_screen() -> void:
@@ -339,7 +340,10 @@ func _calculate_productivity_bonus(project: Dictionary) -> int:
 				else:
 					bonus += 1
 	var assigned_equipment: Array = project.get("assigned_equipment", [])
+	var broken_equipment: Array = project.get("broken_equipment", [])
 	for equipment_id in assigned_equipment:
+		if broken_equipment.has(equipment_id):
+			continue
 		for equipment in EQUIPMENT:
 			if str(equipment["id"]) == str(equipment_id):
 				bonus += int(equipment["productivity"])
@@ -529,6 +533,7 @@ func _submit_tender() -> void:
 			"penalties_paid": 0,
 			"assigned_staff": [],
 			"assigned_equipment": [],
+			"broken_equipment": [],
 			"phase_work_progress": 0,
 			"operating_ledger": []
 		})
@@ -730,10 +735,16 @@ func _open_project(project_index: int) -> void:
 			_add_button(layout, "AFFECTER : " + str(candidate["name"]), Callable(self, "_assign_staff").bind(project_index, staff_id), true)
 	_add_label(layout, "ENGINS ET MATÉRIEL", 13, ACCENT)
 	var assigned_equipment: Array = project.get("assigned_equipment", [])
+	var broken_equipment: Array = project.get("broken_equipment", [])
 	for equipment_id in assigned_equipment:
 		for equipment in EQUIPMENT:
 			if str(equipment["id"]) == str(equipment_id):
-				_add_label(layout, str(equipment["name"]) + " • " + _format_money(int(equipment["weekly_cost"])) + " / semaine", 13)
+				if broken_equipment.has(equipment_id):
+					var repair_cost := int(round(float(equipment["weekly_cost"]) * 1.5))
+					_add_label(layout, str(equipment["name"]) + " • EN PANNE • réparation " + _format_money(repair_cost), 13, Color("#FF9B83"))
+					_add_button(layout, "RÉPARER : " + str(equipment["name"]), Callable(self, "_repair_equipment").bind(project_index, str(equipment_id)), true)
+				else:
+					_add_label(layout, str(equipment["name"]) + " • Opérationnel • " + _format_money(int(equipment["weekly_cost"])) + " / semaine", 13)
 	for equipment in EQUIPMENT:
 		var equipment_id := str(equipment["id"])
 		var used_elsewhere := false
@@ -846,6 +857,7 @@ func _advance_project_days(project_index: int) -> void:
 		for equipment in EQUIPMENT:
 			if str(equipment["id"]) == str(equipment_id):
 				weekly_equipment += int(equipment["weekly_cost"])
+	var broken_equipment: Array = project.get("broken_equipment", [])
 	var weekly_operating_cost := weekly_payroll + weekly_equipment
 	if cash_balance < weekly_operating_cost:
 		var operating_warning := AcceptDialog.new()
@@ -861,8 +873,20 @@ func _advance_project_days(project_index: int) -> void:
 	project["operating_ledger"] = operating_ledger
 	game_day += 7
 	project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 7
+	var new_breakdowns: Array[String] = []
+	for equipment_id in assigned_equipment:
+		if broken_equipment.has(equipment_id):
+			continue
+		if randi_range(1, 100) <= 6:
+			broken_equipment.append(equipment_id)
+			for equipment in EQUIPMENT:
+				if str(equipment["id"]) == str(equipment_id):
+					new_breakdowns.append(str(equipment["name"]))
+	project["broken_equipment"] = broken_equipment
 	var productivity_bonus := _calculate_productivity_bonus(project)
 	project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 7 + productivity_bonus
+	if not new_breakdowns.is_empty():
+		operating_ledger.append({"day": game_day, "payroll": 0, "equipment": 0, "total": 0, "event": "Panne : " + ", ".join(new_breakdowns)})
 	var delay_days := maxi(int(project["elapsed_days"]) - int(project.get("planned_days", 120)), 0)
 	var penalty_days := int(project.get("penalty_paid_days", 0))
 	var new_penalty_weeks := int(delay_days / 7) - int(penalty_days / 7)
@@ -880,6 +904,39 @@ func _advance_project_days(project_index: int) -> void:
 	_save_game()
 	_open_project(project_index)
 
+
+func _repair_equipment(project_index: int, equipment_id: String) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		return
+	var project: Dictionary = projects[project_index]
+	var broken: Array = project.get("broken_equipment", [])
+	if not broken.has(equipment_id):
+		_open_project(project_index)
+		return
+	var repair_cost := 0
+	var equipment_name := equipment_id
+	for equipment in EQUIPMENT:
+		if str(equipment["id"]) == equipment_id:
+			repair_cost = int(round(float(equipment["weekly_cost"]) * 1.5))
+			equipment_name = str(equipment["name"])
+			break
+	if cash_balance < repair_cost:
+		var warning := AcceptDialog.new()
+		warning.title = "Trésorerie insuffisante"
+		warning.dialog_text = "Il manque " + _format_money(repair_cost - cash_balance) + " pour réparer " + equipment_name + "."
+		add_child(warning)
+		warning.popup_centered()
+		return
+	cash_balance -= repair_cost
+	project["expenses"] = int(project.get("expenses", 0)) + repair_cost
+	broken.erase(equipment_id)
+	project["broken_equipment"] = broken
+	var ledger: Array = project.get("operating_ledger", [])
+	ledger.append({"day": game_day, "payroll": 0, "equipment": repair_cost, "total": repair_cost, "event": "Réparation : " + equipment_name})
+	project["operating_ledger"] = ledger
+	projects[project_index] = project
+	_save_game()
+	_open_project(project_index)
 
 func _advance_project(project_index: int) -> void:
 	if project_index < 0 or project_index >= projects.size():
