@@ -15,6 +15,9 @@
 - Chaque phase débite les dépenses simulées de la trésorerie, augmente les dépenses cumulées et déclenche un encaissement de situation de travaux ; le solde du marché est encaissé à la réception.
 - Le budget de chaque phase est ventilé en matériaux (45 %), main-d’œuvre (30 %), matériel/engins (15 %) et transport/logistique (10 %). La ventilation est indicative et le dernier poste absorbe les éventuels écarts d’arrondi.
 - Un journal des dépenses conserve, pour chaque phase validée, le montant total et le détail par poste ; il est sauvegardé avec le chantier et consultable dans sa fiche.
+- Un espace Fournisseurs & Stock propose sept matériaux avec fournisseurs fictifs, unités et prix indicatifs ; l’achat débite la trésorerie et augmente le stock.
+- L’historique des achats est sauvegardé et consultable ; chaque phase affiche les quantités de matériaux requises et disponibles.
+- Le lancement d’une phase est bloqué si le stock requis est insuffisant ; les quantités consommées sont déduites du stock. Les achats de matériaux débitent la trésorerie au moment de l’approvisionnement, tandis que les coûts hors matériaux sont débités au lancement de la phase.
 - Le tableau de bord affiche désormais la trésorerie réelle après dépenses et encaissements ; les chantiers et leurs flux sont sauvegardés.
 - Reprise de partie avec restauration du profil, de l'équipe et de l'historique des offres.
 
@@ -28,7 +31,7 @@
 - Les CV et appels d'offres sont des données fixes de prototype.
 - Le score technique dépend pour l'instant de l'effectif recruté ; les compétences détaillées, le matériel, les références et la capacité financière seront intégrés dans l'évaluation avancée.
 - Les coûts de chantier et paiements sont encore des ratios simplifiés du montant du contrat ; ils ne constituent pas un DQE détaillé ni un échéancier contractuel réel.
-- La ventilation des dépenses reste un modèle forfaitaire : elle ne repose pas encore sur des quantités, prix unitaires, stocks ni commandes fournisseurs réels.
+- Les fournisseurs, prix et quantités de matériaux sont fictifs et indicatifs. Les besoins sont des hypothèses fixes par phase, non calculées à partir d’un DQE ou d’un métré réel. Les prix d’achat réels peuvent différer de la ventilation comptable forfaitaire.
 - Les effectifs affectés, délais calendaires, retards et pénalités ne sont pas encore simulés.
 - Les événements de concurrence sont simulés ; il ne s'agit pas de véritables marchés ni de données économiques réelles.
 
