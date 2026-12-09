@@ -88,32 +88,37 @@ func _make_layout() -> VBoxContainer:
 	var background := ColorRect.new()
 	background.color = BG
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(scroll)
 
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 38)
-	margin.add_theme_constant_override("margin_bottom", 38)
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 28)
 	scroll.add_child(margin)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 16)
+	layout.add_theme_constant_override("separation", 14)
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_child(layout)
 	return layout
 
-func _add_label(parent: VBoxContainer, value: String, size: int = 16, color: Color = TEXT_MAIN) -> Label:
+func _add_label(parent: VBoxContainer, value: String, size: int = 18, color: Color = TEXT_MAIN) -> Label:
 	var label := Label.new()
 	label.text = value
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", maxi(size, 14))
 	label.add_theme_color_override("font_color", color)
 	parent.add_child(label)
 	return label
@@ -121,8 +126,10 @@ func _add_label(parent: VBoxContainer, value: String, size: int = 16, color: Col
 func _add_button(parent: VBoxContainer, value: String, callback: Callable, secondary: bool = false) -> Button:
 	var button := Button.new()
 	button.text = value
-	button.custom_minimum_size = Vector2(0, 56)
-	button.add_theme_font_size_override("font_size", 16)
+	button.custom_minimum_size = Vector2(0, 64)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_constant_override("h_separation", 10)
 	button.add_theme_color_override("font_color", TEXT_MAIN if secondary else BG)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = PANEL if secondary else ACCENT
@@ -136,7 +143,7 @@ func _add_button(parent: VBoxContainer, value: String, callback: Callable, secon
 	return button
 
 func _add_field_label(parent: VBoxContainer, value: String) -> void:
-	_add_label(parent, value, 13, TEXT_MUTED)
+	_add_label(parent, value, 15, TEXT_MUTED)
 
 func _show_main_menu() -> void:
 	_clear_screen()
