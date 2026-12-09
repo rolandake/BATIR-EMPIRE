@@ -591,7 +591,7 @@ func _add_hq_navigation(parent: Control) -> void:
 		{"label": "CHANTIERS", "action": _show_projects},
 		{"label": "STOCK", "action": _show_suppliers},
 		{"label": "FINANCES", "action": _show_finances},
-		{"label": "SYNTHÈSE", "action": _show_company_dashboard},
+		{"label": "SAUVEGARDER", "action": _save_and_confirm},
 	]
 	for entry in entries:
 		var button := Button.new()
@@ -610,7 +610,8 @@ func _add_hq_navigation(parent: Control) -> void:
 		var hover := normal.duplicate()
 		hover.bg_color = Color("#343D49")
 		button.add_theme_stylebox_override("hover", hover)
-		button.pressed.connect(entry["action"])
+		var action: Callable = entry["action"]
+		button.pressed.connect(action)
 		nav.add_child(button)
 
 
