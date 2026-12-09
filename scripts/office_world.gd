@@ -30,6 +30,9 @@ var personal_property_root: Node3D
 var property_inside := false
 var personal_car_door: Node3D
 var personal_car_door_open := false
+var personal_car: Node3D
+var personal_car_wheels: Array[Node3D] = []
+var driving_speed := 0.0
 
 func _ready() -> void:
 	_build_environment()
@@ -54,14 +57,26 @@ func _process(delta: float) -> void:
 	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
 	if player != null:
 		var direction := Vector3.ZERO
-		if action_state == "idle" and move_direction.length() > 0.05:
+		if action_state == "driving" and personal_car != null:
+			var throttle := -move_direction.y
+			var steering := move_direction.x
+			driving_speed = move_toward(driving_speed, throttle * 7.0, delta * 5.0)
+			personal_car.rotation.y -= steering * delta * clampf(absf(driving_speed) / 7.0, 0.15, 1.0) * 1.35
+			var car_forward := -personal_car.global_transform.basis.z
+			personal_car.position += car_forward * driving_speed * delta
+			personal_car.position.x = clampf(personal_car.position.x, 7.5, 22.0)
+			personal_car.position.z = clampf(personal_car.position.z, -5.0, 13.0)
+			player.position = personal_car.position + Vector3(0, 0.1, 0)
+			for wheel in personal_car_wheels:
+				wheel.rotate_x(driving_speed * delta / 0.36)
+		elif action_state == "idle" and move_direction.length() > 0.05:
 			var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
 			var forward := -camera_basis.z
 			var right := camera_basis.x
 			forward.y = 0.0
 			right.y = 0.0
 			direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
-		if direction.length() > 0.05:
+		if action_state != "driving" and direction.length() > 0.05:
 			player.position += direction * 3.5 * delta
 			player.position.x = clampf(player.position.x, -7.2, 22.0)
 			player.position.z = clampf(player.position.z, -5.7, 14.0)
@@ -439,11 +454,17 @@ func _create_personal_car(position: Vector3, paint: Color) -> void:
 			wheel.mesh = mesh
 			wheel.position = Vector3(side * 0.96, 0.36, axle)
 			wheel.rotation.z = PI * 0.5
+			wheel.name = "Wheel " + str(side) + " " + str(axle)
 			wheel.material_override = _material(Color("#202328"))
 			car.add_child(wheel)
 	for side in [-1.0, 1.0]:
 		_add_box_to(car, "Headlamp", Vector3(side * 0.62, 0.58, -1.92), Vector3(0.38, 0.18, 0.06), Color("#F4E9C8"))
 		_add_box_to(car, "Rear lamp", Vector3(side * 0.62, 0.58, 1.92), Vector3(0.34, 0.18, 0.06), Color("#B84E43"))
+	personal_car = car
+	personal_car_wheels.clear()
+	for wheel_node in car.get_children():
+		if wheel_node is MeshInstance3D and str(wheel_node.name).begins_with("Wheel"):
+			personal_car_wheels.append(wheel_node)
 	personal_car_door = Node3D.new()
 	personal_car_door.name = "Driver door hinge"
 	personal_car_door.position = Vector3(-0.92, 0.88, -0.35)
@@ -625,10 +646,26 @@ func interact() -> String:
 		_exit_personal_house()
 		return "Tu sors de ta maison et retournes dans la cour."
 	if kind == "personal_car":
-		personal_car_door_open = not personal_car_door_open
+		if action_state == "driving":
+			action_state = "idle"
+			player.visible = true
+			player.position = personal_car.position + Vector3(-1.8, 0, 0)
+			personal_car_door_open = true
+			if personal_car_door != null:
+				personal_car_door.rotation.y = -0.95
+			driving_speed = 0.0
+			return "Tu descends du véhicule."
+		if personal_car_door_open:
+			action_state = "driving"
+			player.visible = false
+			player.position = personal_car.position + Vector3(0, 0.1, 0)
+			personal_car_door.rotation.y = 0.0
+			personal_car_door_open = false
+			return "Tu prends le volant. Utilise le joystick pour accélérer, reculer et tourner."
+		personal_car_door_open = true
 		if personal_car_door != null:
-			personal_car_door.rotation.y = -0.95 if personal_car_door_open else 0.0
-		return "Tu ouvres la portière conducteur." if personal_car_door_open else "Tu refermes la portière. Véhicule verrouillé."
+			personal_car_door.rotation.y = -0.95
+		return "Portière ouverte. Appuie encore sur INTERAGIR pour prendre le volant."
 	if kind == "property_land":
 		return "Tu visites ta parcelle. La construction de ta maison sera possible dès que tu auras financé le projet."
 	return "Action effectuée."
