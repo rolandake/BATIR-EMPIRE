@@ -19,6 +19,7 @@ var tender_history: Array = []
 var reputation := 50
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
+var bid_preview_label: Label
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
 const TENDERS := [
@@ -405,7 +406,8 @@ func _open_tender(tender: Dictionary) -> void:
 	bid_discount_select.select(2)
 	layout.add_child(bid_discount_select)
 	var bid_amount := int(int(tender["budget"]) * float(BID_FACTORS[2]))
-	_add_label(layout, "Offre proposée : " + _format_money(bid_amount), 21, ACCENT)
+	bid_preview_label = _add_label(layout, "Offre proposée : " + _format_money(bid_amount), 21, ACCENT)
+	bid_discount_select.item_selected.connect(_update_bid_preview)
 	_add_label(layout, "L'évaluation tient compte du prix et de la qualité technique de ton dossier. Un prix trop bas peut fragiliser la rentabilité du chantier.", 13, TEXT_MUTED)
 	_add_button(layout, "SOUMETTRE MON OFFRE", _submit_tender)
 	_add_button(layout, "RETOUR AUX OPPORTUNITÉS", _show_tenders, true)
@@ -459,3 +461,10 @@ func _show_tender_result(result: Dictionary) -> void:
 		_add_label(layout, "Tu n'as pas été retenu cette fois. Analyse ton prix, renforce tes compétences et retente ta chance sur un autre marché.", 14, TEXT_MUTED)
 	_add_button(layout, "VOIR LES AUTRES MARCHÉS", _show_tenders)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _update_bid_preview(index: int) -> void:
+	if selected_tender.is_empty() or bid_preview_label == null:
+		return
+	var budget := int(selected_tender["budget"])
+	var bid_amount := int(float(budget) * float(BID_FACTORS[index]))
+	bid_preview_label.text = "Offre proposée : " + _format_money(bid_amount)
