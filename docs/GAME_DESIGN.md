@@ -129,3 +129,13 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Un premier décor urbain moderne de Kandora est généré autour du siège et visible depuis la grande baie vitrée : avenue, chaussées et marquage, trottoirs, immeubles contemporains de plusieurs hauteurs, vitrages répétitifs, lampadaires et arbres d'alignement. Deux véhicules circulent en boucle sur l'avenue et deux passants suivent des trajectoires piétonnes visibles depuis le siège.
 - Les personnages du siège reçoivent des détails visuels supplémentaires (cou, oreilles, sourcils, chemise, cravate et revers de veste) pour donner une silhouette professionnelle contemporaine.
 - Limite actuelle : la ville reste un décor de fond non explorable : les véhicules et passants sont des boucles visuelles simples, sans circulation intelligente, évitement ni interactions. Les personnages restent des modèles procéduraux à base de primitives, sans visages haute fidélité, vêtements simulés, capture de mouvement ni animation squelettique. Les collisions et déplacements libres entre les bâtiments restent à développer. Un test visuel sur téléphone Android est encore nécessaire pour juger le rendu et les performances.
+
+
+## Direction artistique 2027 — objectif de production
+
+- Cible visuelle : simulation urbaine moderne avec identité africaine contemporaine, architecture crédible, matériaux PBR, lumière cohérente, personnages détaillés et animations naturelles.
+- Le premier passage graphique du siège ajoute un ciel procédural, une lumière solaire plus cinématographique avec ombres découpées, une correction colorimétrique filmique et un léger bloom.
+- Les façades urbaines reçoivent désormais un rythme architectural plus riche : socles, bandes de planchers, vitrages semi-transparents, montants, ailettes verticales, locaux techniques et acrotères.
+- La chaussée gagne des marquages discontinus et des lignes de rive. Les véhicules reçoivent vitrages, pare-chocs, calandre, phares, feux arrière et rétroviseurs.
+- Ces améliorations restent construites avec des maillages procéduraux légers pour préserver la compatibilité Android. Elles constituent une montée en qualité du prototype, pas encore un rendu AAA ni des assets humains photoréalistes.
+- La suite de production doit remplacer progressivement les personnages primitifs et les bâtiments répétitifs par des modèles 3D optimisés, textures PBR/normal maps, LOD, animations squelettiques, collisions, navigation et scènes urbaines explorable. Chaque palier doit être testé sur appareils Android modestes avant généralisation.
