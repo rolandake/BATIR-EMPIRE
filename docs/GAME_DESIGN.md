@@ -62,3 +62,4 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Project dashboards show the advance, certified amount, cash collected, outstanding receivables and payment schedule. Company finances aggregate outstanding and overdue client receivables.
 - Local save format is version 5. Older projects receive safe default payment fields when loaded; their already recorded cash receipts are preserved.
 - These percentages and delays are fictional game-balance rules, not real contract terms or payment guarantees.
+- When all projects are completed but client receivables remain, the finance screen allows the calendar to advance in seven-day steps without creating new site operating costs, so delayed receipts can still be collected.
