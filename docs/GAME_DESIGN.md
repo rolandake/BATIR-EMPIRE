@@ -149,3 +149,5 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Cette amélioration enrichit les silhouettes procédurales sans prétendre remplacer des modèles humains réalistes. Les prochaines étapes restent l'intégration de modèles GLB optimisés, de matériaux PBR et d'animations squelettiques.
 
 - Variation des silhouettes en ville : les passants utilisent désormais une tenue décontractée avec détails de poche et de couture, tandis que les membres du siège conservent une tenue professionnelle. Les détails communs du visage et des chaussures restent partagés.
+
+- Deuxième passe du mobilier urbain : passage piéton zébré, abribus vitré avec banc et panneau d'arrêt, corbeilles de rue et jardinières. Ces éléments enrichissent la lecture de l'avenue autour du siège ; ils restent des objets de décor sans système de transport public ni interaction dédiée.
