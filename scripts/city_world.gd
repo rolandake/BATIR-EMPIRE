@@ -203,9 +203,32 @@ func _shop(label: String, pos: Vector3, tint: Color, cafe: bool) -> void:
 	_box_child(shop,"Porte",Vector3(3.9,1.1,2.68),Vector3(1,2.2,0.12),Color("#394C57"))
 	if cafe:
 		_box_child(shop,"Comptoir",Vector3(0,0.8,-1.3),Vector3(5,1.3,0.7),Color("#704A36"))
+		_box_child(shop,"Plan de travail",Vector3(0,1.48,-1.3),Vector3(5.15,0.12,0.82),Color("#D0B99A"))
 		_box_child(shop,"Machine café",Vector3(-1.5,1.8,-1.5),Vector3(1,0.9,0.8),Color("#333A40"))
+		_box_child(shop,"Menu mural",Vector3(0.6,2.35,-2.54),Vector3(2.5,0.9,0.08),Color("#263A36"))
 		for x in [-2.5,2.3]:
 			_box_child(shop,"Table",Vector3(x,0.65,0),Vector3(1.3,0.12,1.3),Color("#79563E"))
+			for leg_x in [-0.48,0.48]:
+				for leg_z in [-0.48,0.48]:
+					_box_child(shop,"Pied table",Vector3(x+leg_x,0.32,leg_z),Vector3(0.09,0.62,0.09),Color("#42413B"))
+			for chair_x in [-0.72,0.72]:
+				_box_child(shop,"Chaise assise",Vector3(x+chair_x,0.42,0),Vector3(0.55,0.12,0.55),Color("#A8794E"))
+				_box_child(shop,"Chaise dossier",Vector3(x+chair_x,0.78,-0.22),Vector3(0.55,0.68,0.1),Color("#A8794E"))
+	elif label == "ÉPICERIE DU CENTRE":
+		for shelf_z in [-1.9,-0.6,0.7]:
+			_box_child(shop,"Rayonnage épicerie",Vector3(-2.2,1.25,shelf_z),Vector3(0.35,2.2,0.75),Color("#8C765D"))
+			for level in range(3):
+				_box_child(shop,"Étagère produits",Vector3(-1.95,0.65+float(level)*0.62,shelf_z),Vector3(0.65,0.08,0.82),Color("#C9B99D"))
+				for item in range(3):
+					var product_color := [Color("#D7A64A"),Color("#779A75"),Color("#B76C57")][(level+item)%3]
+					_box_child(shop,"Produit en rayon",Vector3(-1.9+float(item)*0.18,0.83+float(level)*0.62,shelf_z+0.12),Vector3(0.13,0.32,0.24),product_color)
+		_box_child(shop,"Comptoir caisse",Vector3(2.1,0.65,-1.45),Vector3(2.0,1.2,0.8),Color("#6B5544"))
+		_box_child(shop,"Écran caisse",Vector3(2.1,1.38,-1.45),Vector3(0.55,0.42,0.1),Color("#293D48"))
+	else:
+		for rack_z in [-1.5,0.1,1.5]:
+			_box_child(shop,"Présentoir boutique",Vector3(-2.2,1.35,rack_z),Vector3(0.28,2.35,0.65),Color("#80634E"))
+			for shelf in range(3):
+				_box_child(shop,"Tablette présentoir",Vector3(-1.95,0.62+float(shelf)*0.68,rack_z),Vector3(0.62,0.08,0.72),Color("#D0C2AA"))
 
 func _bus_stop(pos: Vector3) -> void:
 	# Abribus vitré avec banc et panneau d'information.
@@ -407,16 +430,18 @@ func _build_clouds() -> void:
 		city_clouds.append(cloud)
 
 func _tree(pos: Vector3) -> void:
-	_cylinder(pos+Vector3(0,1,0),0.18,2,Color("#76543A"))
-	var crown := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 1.05
-	mesh.height = 2
-	crown.mesh = mesh
-	crown.position = pos+Vector3(0,2.5,0)
-	crown.material_override = _mat(Color("#52785A"))
-	add_child(crown)
-	tree_crowns.append(crown)
+	_box("Bac arbre",pos+Vector3(0,0.18,0),Vector3(1.8,0.36,1.8),Color("#9B9B8C"))
+	_cylinder(pos+Vector3(0,1.15,0),0.18,2.0,Color("#76543A"))
+	for offset in [Vector3(0,2.65,0),Vector3(-0.55,2.35,0.18),Vector3(0.52,2.38,-0.12)]:
+		var crown := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.92 if offset.x == 0 else 0.72
+		mesh.height = mesh.radius * 1.9
+		crown.mesh = mesh
+		crown.position = pos+offset
+		crown.material_override = _mat(Color("#52785A") if offset.x == 0 else Color("#638663"))
+		add_child(crown)
+		tree_crowns.append(crown)
 
 func _update_nearby() -> void:
 	var p := player.position
