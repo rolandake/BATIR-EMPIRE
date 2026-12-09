@@ -19,6 +19,9 @@ var follow_camera: Camera3D
 var interaction_points: Array[Dictionary] = []
 var nearby_interaction: Dictionary = {}
 var interaction_cooldown := 0.0
+var action_state := "idle"
+var engaged_worker: Node3D
+var meeting_active := false
 
 func _ready() -> void:
 	_build_environment()
@@ -54,6 +57,16 @@ func _process(delta: float) -> void:
 	for i in range(staff.size()):
 		var worker: Dictionary = staff[i]
 		var actor: Node3D = worker["actor"]
+		if meeting_active:
+			_animate_person(actor, elapsed * 2.0 + float(worker["offset"]), 0.1)
+			continue
+		if actor == engaged_worker:
+			var toward_player := player.global_position - actor.global_position
+			toward_player.y = 0.0
+			if toward_player.length() > 0.1:
+				actor.rotation.y = lerp_angle(actor.rotation.y, atan2(toward_player.x, toward_player.z), minf(delta * 4.0, 1.0))
+			_animate_person(actor, elapsed * 4.0, 0.25)
+			continue
 		var phase := elapsed * float(worker["speed"]) + float(worker["offset"])
 		var target: Vector3 = worker["points"][int(phase / 5.0) % worker["points"].size()]
 		var next_position := actor.position.move_toward(target, delta * 1.0)
@@ -102,10 +115,10 @@ func _build_office() -> void:
 	_add_staff("Conducteur de travaux", Color("#D0A16D"), Color("#314E66"), Vector3(-2.5, 0, -1.0), [Vector3(-2.5, 0, -1.0), Vector3(-0.8, 0, 1.0), Vector3(0.8, 0, -1.0)], 0.8, 0.0)
 	_add_staff("Assistante", Color("#8D5E42"), Color("#7A4055"), Vector3(-5.0, 0, 3.0), [Vector3(-5.0, 0, 3.0), Vector3(-3.2, 0, 1.8), Vector3(-5.0, 0, 3.0)], 0.55, 2.0)
 	_add_staff("Ingénieure", Color("#A66F4D"), Color("#496B53"), Vector3(5.0, 0, -3.0), [Vector3(5.0, 0, -3.0), Vector3(5.5, 0, 0.0), Vector3(6.5, 0, -3.0)], 0.65, 4.0)
-	_add_interaction("Ordinateur de direction", Vector3(-4.6, 0, -0.45), "Tu consultes les comptes, les appels d’offres et les décisions de l’entreprise.")
-	_add_interaction("Poste de travail", Vector3(-0.8, 0, -0.45), "Tu prends connaissance des rapports techniques et des dossiers en cours.")
-	_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "Réunion d’équipe : les priorités et les retards sont passés en revue.")
-	_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "Planning : tu vérifies les échéances et l’avancement des chantiers.")
+	_add_interaction("Ordinateur de direction", Vector3(-4.6, 0, -0.45), "desk", Vector3(-4.6, 0, -0.95), PI)
+	_add_interaction("Poste de travail", Vector3(-0.8, 0, -0.45), "desk", Vector3(-0.8, 0, -0.95), PI)
+	_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "meeting", Vector3(5.2, 0, 2.75), PI)
+	_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "board", Vector3(6.6, 0, -2.0), PI / 2.0)
 
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
@@ -130,8 +143,8 @@ func _update_follow_camera(delta: float) -> void:
 	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
 	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
 
-func _add_interaction(label: String, position: Vector3, description: String) -> void:
-	interaction_points.append({"label": label, "position": position, "description": description})
+func _add_interaction(label: String, position: Vector3, kind: String, action_position: Vector3, facing: float) -> void:
+	interaction_points.append({"label": label, "position": position, "kind": kind, "action_position": action_position, "facing": facing})
 
 func _update_interaction_hint() -> void:
 	var nearest: Dictionary = {}
@@ -146,19 +159,93 @@ func _update_interaction_hint() -> void:
 		var distance := Vector2(player.position.x, player.position.z).distance_to(Vector2(actor.position.x, actor.position.z))
 		if distance < nearest_distance:
 			nearest_distance = distance
-			nearest = {"label": actor.name, "description": "Tu échanges avec " + actor.name + " sur les priorités de l’entreprise."}
+			nearest = {"label": actor.name, "kind": "staff", "actor": actor}
 	nearby_interaction = nearest
 	if status_label != null:
-		status_label.text = "INTERAGIR : " + str(nearest.get("label", "")) if not nearest.is_empty() else "Approche d’un poste pour interagir"
+		status_label.text = "INTERAGIR : " + str(nearest.get("label", "")) if not nearest.is_empty() else "Approche d’un poste ou d’un collègue"
 
 func interact() -> String:
-	if nearby_interaction.is_empty() or interaction_cooldown > 0.0:
-		return "Aucune interaction à portée. Approche-toi d’un bureau ou du tableau."
-	interaction_cooldown = 1.0
-	var message := str(nearby_interaction.get("description", "Interaction effectuée."))
-	if status_label != null:
-		status_label.text = message
-	return message
+	if interaction_cooldown > 0.0:
+		return "Patiente un instant avant une autre action."
+	interaction_cooldown = 0.65
+	if action_state != "idle":
+		_stand_up()
+		return "Tu te relèves et reprends tes déplacements."
+	if nearby_interaction.is_empty():
+		return "Aucune interaction à portée. Approche-toi d’un poste ou d’un collègue."
+	var kind := str(nearby_interaction.get("kind", ""))
+	if kind == "staff":
+		engaged_worker = nearby_interaction.get("actor") as Node3D
+		if engaged_worker != null:
+			var direction := engaged_worker.global_position - player.global_position
+			player.rotation.y = atan2(direction.x, direction.z)
+			action_state = "talking"
+			return "Tu échanges avec " + engaged_worker.name + ". Appuie de nouveau sur INTERAGIR pour terminer la discussion."
+	if kind == "meeting":
+		_start_meeting()
+		return "Réunion en cours : l’équipe rejoint la table. Appuie sur INTERAGIR pour clôturer la réunion."
+	var action_position: Vector3 = nearby_interaction.get("action_position", player.position)
+	player.position = action_position
+	player.rotation.y = float(nearby_interaction.get("facing", 0.0))
+	if kind == "desk":
+		action_state = "working"
+		_apply_sitting_pose(player, true)
+		return "Tu t’installes au bureau et travailles sur l’ordinateur. Appuie sur INTERAGIR pour te lever."
+	if kind == "board":
+		action_state = "reviewing"
+		return "Tu consultes le planning et les échéances de l’entreprise. Appuie sur INTERAGIR pour repartir."
+	return "Action effectuée."
+
+func _start_meeting() -> void:
+	action_state = "meeting"
+	meeting_active = true
+	engaged_worker = null
+	player.position = Vector3(5.2, 0, 2.75)
+	player.rotation.y = PI
+	_apply_sitting_pose(player, true)
+	var seats := [Vector3(4.2, 0, 2.0), Vector3(6.2, 0, 2.0), Vector3(5.2, 0, 0.0)]
+	for i in range(staff.size()):
+		var actor: Node3D = staff[i]["actor"]
+		actor.position = seats[i % seats.size()]
+		actor.rotation.y = 0.0
+		_apply_sitting_pose(actor, true)
+
+func _stand_up() -> void:
+	if action_state == "meeting":
+		meeting_active = false
+		for worker in staff:
+			var actor: Node3D = worker["actor"]
+			_apply_sitting_pose(actor, false)
+			actor.position = worker["points"][0]
+	elif action_state == "talking":
+		engaged_worker = null
+	if action_state == "working" or action_state == "meeting":
+		_apply_sitting_pose(player, false)
+	action_state = "idle"
+
+func _apply_sitting_pose(actor: Node3D, sitting: bool) -> void:
+	var body := actor.get_node_or_null("Body") as MeshInstance3D
+	var head := actor.get_node_or_null("Head") as MeshInstance3D
+	if sitting:
+		if body != null:
+			body.position.y = 0.94
+		if head != null:
+			head.position.y = 1.62
+		var limbs: Array = actor.get_meta("limbs", [])
+		if limbs.size() == 4:
+			limbs[0].rotation.x = 0.85
+			limbs[1].rotation.x = 0.85
+			limbs[2].rotation.x = 1.25
+			limbs[3].rotation.x = 1.25
+	else:
+		if body != null:
+			body.position.y = 1.15
+		if head != null:
+			head.position.y = 1.95
+		var limbs: Array = actor.get_meta("limbs", [])
+		if limbs.size() == 4:
+			for limb in limbs:
+				limb.rotation = Vector3.ZERO
 
 func _add_box(label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
