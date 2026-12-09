@@ -404,44 +404,44 @@ func _show_site_3d() -> void:
 func _apply_site_decision(choice_id: String) -> void:
 	var project_index := -1
 	for i in range(projects.size()):
-		var project: Dictionary = projects[i]
-		if str(project.get("status", "")) == "En cours" and int(project.get("phase", 0)) < PROJECT_PHASES.size():
+		var candidate_project: Dictionary = projects[i]
+		if str(candidate_project.get("status", "")) == "En cours" and int(candidate_project.get("phase", 0)) < PROJECT_PHASES.size():
 			project_index = i
 			break
 	if project_index < 0:
 		current_site_node.call("set_decision_feedback", "Aucun marche actif associe a ce chantier. Decroche un marche pour appliquer cette decision.")
 		return
-	var project: Dictionary = projects[project_index]
+	var active_project: Dictionary = projects[project_index]
 	match choice_id:
 		"reinforce_team":
-			var cost := 150000
-			if cash_balance < cost:
+			var reinforcement_cost := 150000
+			if cash_balance < reinforcement_cost:
 				current_site_node.call("set_decision_feedback", "Tresorerie insuffisante : 150 k requis. Aucun changement enregistre.")
 				return
-			cash_balance -= cost
-			project["expenses"] = int(project.get("expenses", 0)) + cost
-			project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 7
-			var ledger: Array = project.get("operating_ledger", [])
+			cash_balance -= reinforcement_cost
+			active_project["expenses"] = int(active_project.get("expenses", 0)) + reinforcement_cost
+			active_project["phase_work_progress"] = int(active_project.get("phase_work_progress", 0)) + 7
+			var ledger: Array = active_project.get("operating_ledger", [])
 			ledger.append({"day": game_day, "payroll": cost, "equipment": 0, "fuel": 0, "total": cost, "event": "Renfort exceptionnel de l equipe"})
-			project["operating_ledger"] = ledger
+			active_project["operating_ledger"] = ledger
 			reputation = mini(reputation + 1, 100)
 			projects[project_index] = project
 			_save_game()
 			current_site_node.call("set_decision_feedback", "Decision appliquee : 150 k debites, 7 points de progression ajoutes et renfort inscrit dans les charges.")
 		"order_cement":
-			var cost := 110000
-			if cash_balance < cost:
+			var cement_order_cost := 110000
+			if cash_balance < cement_order_cost:
 				current_site_node.call("set_decision_feedback", "Tresorerie insuffisante : 110 k requis. Aucun changement enregistre.")
 				return
-			cash_balance -= cost
+			cash_balance -= cement_order_cost
 			inventory["cement"] = int(inventory.get("cement", 0)) + 20
-			inventory_value["cement"] = int(inventory_value.get("cement", 0)) + cost
+			inventory_value["cement"] = int(inventory_value.get("cement", 0)) + cement_order_cost
 			purchase_ledger.append({"day": game_day, "material": "Ciment", "quantity": 20, "unit": "sac", "unit_price": 5500, "total": cost, "supplier": "Kandora Materiaux", "event": "Commande urgente depuis le chantier"})
 			_save_game()
 			current_site_node.call("set_decision_feedback", "Commande enregistree : 110 k debites et 20 sacs ajoutes au stock. Livraison physique a organiser.")
 		"reorganize":
-			project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 3
-			project["schedule_adjustments"] = int(project.get("schedule_adjustments", 0)) + 1
+			active_project["phase_work_progress"] = int(active_project.get("phase_work_progress", 0)) + 3
+			active_project["schedule_adjustments"] = int(active_project.get("schedule_adjustments", 0)) + 1
 			projects[project_index] = project
 			_save_game()
 			current_site_node.call("set_decision_feedback", "Planning reorganise : 3 points de progression ajoutes sans cout supplementaire.")
@@ -524,7 +524,7 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 		next_button.text = "CONTINUER  ›"
 		for child in choices_box.get_children():
 			child.queue_free()
-		var options: Array = site.get("dialogue_choices")
+		var options: Array = site.call("get_available_choices")
 		for option in options:
 			var choice_button := Button.new()
 			choice_button.text = str(option.get("label", "Choisir"))
