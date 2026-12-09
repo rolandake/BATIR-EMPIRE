@@ -364,7 +364,9 @@ func _show_site_3d() -> void:
 	var site := Node3D.new()
 	site.set_script(preload("res://scripts/site_world.gd"))
 	site.connect("decision_selected", Callable(self, "_apply_site_decision"))
+	site.connect("delivery_visualized", Callable(self, "_on_site_delivery_visualized"))
 	current_site_node = site
+	site.call("set_inventory_snapshot", int(inventory.get("cement", 0)))
 	sub_viewport.add_child(site)
 
 	var overlay := Control.new()
@@ -436,6 +438,7 @@ func _apply_site_decision(choice_id: String) -> void:
 			cash_balance -= cement_order_cost
 			inventory["cement"] = int(inventory.get("cement", 0)) + 20
 			inventory_value["cement"] = int(inventory_value.get("cement", 0)) + cement_order_cost
+			current_site_node.call("set_inventory_snapshot", int(inventory.get("cement", 0)))
 			purchase_ledger.append({"day": game_day, "material": "Ciment", "quantity": 20, "unit": "sac", "unit_price": 5500, "total": cement_order_cost, "supplier": "Kandora Materiaux", "event": "Commande urgente depuis le chantier"})
 			_save_game()
 			current_site_node.call("set_decision_feedback", "Commande enregistree : 110 k debites et 20 sacs ajoutes au stock. Livraison physique a organiser.")
@@ -448,6 +451,10 @@ func _apply_site_decision(choice_id: String) -> void:
 		_:
 			current_site_node.call("set_decision_feedback", "Decision inconnue. Aucune modification appliquee.")
 
+func _on_site_delivery_visualized(cement_count: int) -> void:
+	if current_site_node != null and is_instance_valid(current_site_node):
+		current_site_node.call("set_decision_feedback", "Déchargement terminé : " + str(cement_count) + " sacs représentés dans la zone de stockage. Le stock comptable reste inchangé.")
+	
 func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> void:
 	var dialogue_panel := PanelContainer.new()
 	dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
