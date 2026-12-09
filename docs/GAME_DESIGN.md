@@ -102,3 +102,13 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - Le joueur peut lire à son rythme ; les déplacements ne sont pas requis pendant la lecture et le panneau reste affiché jusqu'à la fin de l'échange.
 - Les dialogues de livraison, de stock et de suivi précisent explicitement quand une action n'est pas encore reliée aux données comptables.
 - Les choix ramifiés, les conséquences économiques et les doublages restent à développer.
+
+
+## Choix de dialogue et conséquences (prototype)
+- Le dialogue du chef de chantier se déroule d'abord intégralement, réplique par réplique ; les choix ne s'affichent qu'après la dernière réplique.
+- Trois décisions sont proposées : renfort exceptionnel de l'équipe, commande de 20 sacs de ciment, ou réorganisation du planning.
+- Les décisions s'appliquent au premier projet actif. Sans projet actif, le jeu explique qu'aucune donnée n'a été modifiée.
+- Le renfort vérifie la trésorerie, débite 150 000 FCFA, ajoute 7 points à la progression de la phase, inscrit une charge d'exploitation et augmente légèrement la réputation.
+- La commande vérifie la trésorerie, débite 110 000 FCFA, ajoute 20 sacs au stock et à sa valeur comptable, et inscrit l'achat dans le journal. La livraison physique reste à organiser.
+- La réorganisation ajoute 3 points à la progression de phase et incrémente le compteur d'ajustements, sans coût financier.
+- Les changements passent par la sauvegarde locale existante. Valeurs fictives de prototype.
