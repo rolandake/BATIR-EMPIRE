@@ -125,15 +125,36 @@ func _build_city() -> void:
 		_tree(Vector3(x,0,-7.6))
 		_tree(Vector3(x,0,7.6))
 	_box("Place piétonne",Vector3(0,0.12,19),Vector3(12,0.2,8),Color("#B9B7A8"))
+	_bus_stop(Vector3(15,0,7.4))
+	_bench(Vector3(-4,0.28,18),0.0)
+	_bench(Vector3(4,0.28,18),PI)
+	_traffic_signal(Vector3(6,0,-12.5))
+	_traffic_signal(Vector3(-6,0,-25.5))
 
 func _build_block(label: String, pos: Vector3, size: Vector3, tint: Color) -> void:
 	_box(label,pos+Vector3(0,size.y*0.55,0),Vector3(size.x,size.y,size.z),tint)
+	# Façade structurée : trames, baies vitrées, encadrements et balcons.
 	for floor in range(1,int(size.y/2.5)):
 		var y := float(floor)*2.5
-		_box("Bande étage",pos+Vector3(0,y,size.z*0.51),Vector3(size.x*0.96,0.12,0.1),Color("#E6E5DE"))
+		_box("Bandeau architectural",pos+Vector3(0,y,size.z*0.51),Vector3(size.x*0.99,0.13,0.12),tint.lightened(0.18))
 		for k in range(3):
-			_box("Vitrage",pos+Vector3(-size.x*0.3+float(k)*size.x*0.3,y+0.9,size.z*0.515),Vector3(size.x*0.2,1.5,0.06),Color("#6E9BAA"))
+			var wx := -size.x*0.3+float(k)*size.x*0.3
+			_box("Encadrement baie",pos+Vector3(wx,y+0.92,size.z*0.516),Vector3(size.x*0.215,1.62,0.10),Color("#E7E8E3"))
+			_box("Vitrage réfléchissant",pos+Vector3(wx,y+0.94,size.z*0.526),Vector3(size.x*0.18,1.42,0.045),Color("#527F91"))
+			_box("Montant fenêtre",pos+Vector3(wx,y+0.94,size.z*0.553),Vector3(0.055,1.4,0.035),Color("#D6E0E2"))
+			if floor > 1 and k != 1:
+				_box("Dalle balcon",pos+Vector3(wx,y+0.05,size.z*0.59),Vector3(size.x*0.24,0.12,0.85),Color("#B8C1C2"))
+				_box("Garde-corps balcon",pos+Vector3(wx,y+0.62,size.z*0.66),Vector3(size.x*0.24,0.08,0.07),Color("#DDE3E2"))
+				for rail in range(4):
+					_box("Barreau balcon",pos+Vector3(wx-size.x*0.1+float(rail)*size.x*0.067,y+0.35,size.z*0.66),Vector3(0.035,0.55,0.045),Color("#DDE3E2"))
+	# Pilastres verticaux pour donner une lecture plus réaliste des volumes.
+	for side in [-1,1]:
+		_box("Pilastre façade",pos+Vector3(float(side)*size.x*0.48,size.y*0.53,size.z*0.515),Vector3(0.18,size.y*0.94,0.14),tint.lightened(0.12))
 	_box("Acrotère",pos+Vector3(0,size.y+0.12,0),Vector3(size.x+0.3,0.22,size.z+0.3),tint.lightened(0.1))
+	if size.y >= 12:
+		_cylinder(pos+Vector3(size.x*0.28,size.y+0.85,-size.z*0.18),0.72,1.35,Color("#AAB7B8"))
+		_cylinder(pos+Vector3(-size.x*0.28,size.y+0.55,-size.z*0.18),0.48,0.8,Color("#89999D"))
+		_box("Local technique toiture",pos+Vector3(0,size.y+0.7,0),Vector3(2.4,1.2,2.2),tint.darkened(0.12))
 
 func _shop(label: String, pos: Vector3, tint: Color, cafe: bool) -> void:
 	var shop := Node3D.new()
@@ -155,6 +176,39 @@ func _shop(label: String, pos: Vector3, tint: Color, cafe: bool) -> void:
 		_box_child(shop,"Machine café",Vector3(-1.5,1.8,-1.5),Vector3(1,0.9,0.8),Color("#333A40"))
 		for x in [-2.5,2.3]:
 			_box_child(shop,"Table",Vector3(x,0.65,0),Vector3(1.3,0.12,1.3),Color("#79563E"))
+
+func _bus_stop(pos: Vector3) -> void:
+	# Abribus vitré avec banc et panneau d'information.
+	_box("Socle abribus",pos+Vector3(0,0.12,0),Vector3(4.8,0.24,1.8),Color("#B9BFC0"))
+	for x in [-2.2,2.2]:
+		_box("Poteau abribus",pos+Vector3(x,1.45,0),Vector3(0.09,2.9,0.09),Color("#46545D"))
+	_box("Toit abribus",pos+Vector3(0,2.95,0),Vector3(5.0,0.16,2.0),Color("#394B57"))
+	_box("Paroi vitrée abribus",pos+Vector3(0,1.45,-0.82),Vector3(4.3,2.65,0.055),Color("#7898A1"))
+	_box("Banc abribus",pos+Vector3(0,0.62,0.42),Vector3(2.5,0.12,0.48),Color("#795C45"))
+	_box("Panneau horaires",pos+Vector3(1.55,1.75,0.9),Vector3(0.58,1.25,0.1),Color("#E5E7E2"))
+
+func _bench(pos: Vector3, angle: float) -> void:
+	var bench := Node3D.new()
+	bench.position = pos
+	bench.rotation.y = angle
+	add_child(bench)
+	_box_child(bench,"Assise banc",Vector3(0,0.42,0),Vector3(2.1,0.12,0.55),Color("#805B40"))
+	_box_child(bench,"Dossier banc",Vector3(0,0.85,-0.22),Vector3(2.1,0.72,0.12),Color("#805B40"))
+	for x in [-0.78,0.78]:
+		_box_child(bench,"Pied banc",Vector3(x,0.2,0),Vector3(0.12,0.42,0.48),Color("#48535A"))
+
+func _traffic_signal(pos: Vector3) -> void:
+	_cylinder(pos+Vector3(0,1.8,0),0.07,3.6,Color("#424A50"))
+	_box("Boîtier feu tricolore",pos+Vector3(0,3.25,0.12),Vector3(0.42,1.05,0.32),Color("#242B31"))
+	for i in range(3):
+		var lamp := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.115
+		sphere.height = 0.23
+		lamp.mesh = sphere
+		lamp.position = pos+Vector3(0,3.58-float(i)*0.32,0.31)
+		lamp.material_override = _mat([Color("#D84A43"),Color("#E4B84F"),Color("#65A879")][i])
+		add_child(lamp)
 
 func _build_people() -> void:
 	for i in range(6):
