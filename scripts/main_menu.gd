@@ -759,7 +759,10 @@ func _open_project(project_index: int) -> void:
 		_add_label(layout, "Aucun coût hebdomadaire enregistré.", 13, TEXT_MUTED)
 	else:
 		for operation in operating_ledger:
-			_add_label(layout, "Jour " + str(operation.get("day", 0)) + " • Salaires " + _format_money(int(operation.get("payroll", 0))) + " • Engins " + _format_money(int(operation.get("equipment", 0))), 12, TEXT_MUTED)
+			var operation_text := "Jour " + str(operation.get("day", 0)) + " • Salaires " + _format_money(int(operation.get("payroll", 0))) + " • Engins " + _format_money(int(operation.get("equipment", 0)))
+			if not str(operation.get("event", "")).is_empty():
+				operation_text += " • " + str(operation["event"])
+			_add_label(layout, operation_text, 12, Color("#FF9B83") if not str(operation.get("event", "")).is_empty() else TEXT_MUTED)
 	_add_label(layout, "JOURNAL DES DÉPENSES", 13, ACCENT)
 	var expense_ledger: Array = project.get("expense_ledger", [])
 	if expense_ledger.is_empty():
