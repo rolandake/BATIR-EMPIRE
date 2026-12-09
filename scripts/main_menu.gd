@@ -1813,6 +1813,9 @@ func _advance_project_days(project_index: int) -> void:
 		project["penalty_paid_days"] = int(delay_days / 7) * 7
 	projects[project_index] = project
 	_process_client_payments()
+	if _process_deferred_story_events():
+		_save_game()
+		return
 	_save_game()
 	_open_project(project_index)
 
