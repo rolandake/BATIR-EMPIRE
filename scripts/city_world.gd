@@ -114,15 +114,21 @@ func _process(delta: float) -> void:
 				part.rotation.x += delta * float(vehicle["speed"]) * 1.6
 	for p in pedestrians:
 		var actor: Node3D = p["actor"]
+		if float(p["pause"]) > 0.0:
+			p["pause"] = maxf(0.0, float(p["pause"]) - delta)
+			_animate_actor(actor, clock + float(p["target"]), false)
+			continue
 		var points: Array = p["points"]
 		var target: Vector3 = points[int(p["target"])]
 		actor.position = actor.position.move_toward(target, delta * float(p["speed"]))
-		_animate_actor(actor, clock + float(p["target"]), actor.position.distance_to(target) >= 0.2)
-		if actor.position.distance_to(target) < 0.2:
+		var walking := actor.position.distance_to(target) >= 0.2
+		_animate_actor(actor, clock + float(p["target"]), walking)
+		if not walking:
 			p["target"] = (int(p["target"]) + 1) % points.size()
+			p["pause"] = 0.45 + float((int(p["target"]) + int(p["speed"] * 100.0)) % 4) * 0.22
 		else:
 			var v := target - actor.position
-			actor.rotation.y = atan2(v.x, v.z)
+			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(v.x, v.z), delta * 5.0)
 
 func _build_city() -> void:
 	_box("Sol urbain", Vector3(0,-0.4,0), Vector3(80,0.8,80), Color("#9A9B83"))
@@ -321,7 +327,7 @@ func _build_people() -> void:
 		add_child(npc)
 		var side_offset := 1.0 if i%2==0 else -1.0
 		var route := [start,start+Vector3(3.5,0,side_offset),start+Vector3(7.0,0,0),start+Vector3(3.5,0,-side_offset)]
-		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.72+float(i%4)*0.12})
+		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.72+float(i%4)*0.12,"pause":float(i%3)*0.18})
 
 func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	var actor := Node3D.new()
@@ -360,6 +366,7 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	var hm := SphereMesh.new()
 	hm.radius = 0.24
 	hm.height = 0.48
+	head.name = "Tete"
 	head.mesh = hm
 	head.position.y = 1.72
 	head.material_override = _mat(skin)
@@ -414,12 +421,21 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 
 func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
 	var stride := sin(phase * 7.0) * (0.48 if moving else 0.035)
+	var head := actor.get_node_or_null("Tete") as Node3D
+	if head != null:
+		# Petits regards latéraux pour casser l'effet de mannequins figés.
+		head.rotation.y = sin(phase * 1.35) * (0.12 if moving else 0.22)
+		head.rotation.x = sin(phase * 0.8) * 0.035
+	var torso := actor.get_node_or_null("Corps") as Node3D
+	if torso != null:
+		torso.rotation.z = sin(phase * 7.0) * (0.025 if moving else 0.008)
 	for side in [-1, 1]:
 		var sign := float(side)
 		var arm := actor.get_node_or_null("ArmLeft" if side < 0 else "ArmRight") as Node3D
 		var leg := actor.get_node_or_null("LegLeft" if side < 0 else "LegRight") as Node3D
 		if arm != null:
 			arm.rotation.x = stride * sign * -0.75
+			arm.rotation.z = sign * deg_to_rad(-9.0) + sin(phase * 3.5 + sign) * (0.035 if moving else 0.012)
 		if leg != null:
 			leg.rotation.x = stride * sign
 	actor.position.y = absf(sin(phase * 14.0)) * (0.045 if moving else 0.008)
