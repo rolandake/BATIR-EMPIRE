@@ -204,8 +204,8 @@ func _build_city_exterior() -> void:
 	# Slow background traffic and pedestrians make the street feel inhabited.
 	_create_city_car(Vector3(-13.2, 0.18, -12.0), Color("#B9C4CC"), 2.4)
 	_create_city_car(Vector3(-13.2, 0.18, 4.0), Color("#8B4E3F"), 1.8)
-	var pedestrian_a := _create_person("Passant", Color("#8B5E43"), Color("#E7E8E6"), Vector3(-10.0, 0, -10.0), 0.78)
-	var pedestrian_b := _create_person("Passante", Color("#A56F50"), Color("#4B596C"), Vector3(-10.0, 0, 3.0), 0.78)
+	var pedestrian_a := _create_person("Passant", Color("#8B5E43"), Color("#E7E8E6"), Vector3(-10.0, 0, -10.0), 0.78, false)
+	var pedestrian_b := _create_person("Passante", Color("#A56F50"), Color("#4B596C"), Vector3(-10.0, 0, 3.0), 0.78, false)
 	city_pedestrians.append({"actor": pedestrian_a, "speed": 0.65, "offset": 0.0})
 	city_pedestrians.append({"actor": pedestrian_b, "speed": -0.48, "offset": 2.0})
 	# The company name is physically displayed on a sign fixed to the HQ facade.
@@ -499,7 +499,7 @@ func _add_plant(position: Vector3) -> void:
 	foliage.material_override = _material(Color("#527B55"))
 	add_child(foliage)
 
-func _create_person(person_name: String, skin: Color, clothing: Color, position: Vector3, scale_factor: float) -> Node3D:
+func _create_person(person_name: String, skin: Color, clothing: Color, position: Vector3, scale_factor: float, formal: bool = true) -> Node3D:
 	var root := Node3D.new()
 	root.name = person_name
 	root.position = position
@@ -509,21 +509,26 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Neck", CapsuleMesh.new(), Vector3(0, 1.68, 0), Vector3(0.13, 0.28, 0.13), skin)
 	_add_person_mesh(root, "Head", SphereMesh.new(), Vector3(0, 1.95, 0), Vector3(0.27, 0.31, 0.27), skin)
 	_add_person_mesh(root, "Hair", SphereMesh.new(), Vector3(0, 2.12, -0.035), Vector3(0.28, 0.16, 0.28), Color("#29221E"))
-	_add_person_mesh(root, "Shirt front", BoxMesh.new(), Vector3(0, 1.43, 0.158), Vector3(0.19, 0.46, 0.035), Color("#E6E8E9"))
-	_add_person_mesh(root, "Tie", BoxMesh.new(), Vector3(0, 1.38, 0.185), Vector3(0.075, 0.34, 0.035), Color("#B58A35"))
-	_add_person_mesh(root, "Left shirt collar", BoxMesh.new(), Vector3(-0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
-	_add_person_mesh(root, "Right shirt collar", BoxMesh.new(), Vector3(0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
-	_add_person_mesh(root, "Tie knot", BoxMesh.new(), Vector3(0, 1.59, 0.205), Vector3(0.09, 0.09, 0.045), Color("#B58A35"))
-	_add_person_mesh(root, "Jacket waist button", SphereMesh.new(), Vector3(0.0, 1.18, 0.165), Vector3(0.035, 0.035, 0.025), Color("#D6B56D"))
-	_add_person_mesh(root, "Mouth", BoxMesh.new(), Vector3(0, 1.865, 0.258), Vector3(0.085, 0.018, 0.018), Color("#75483D"))
-	_add_person_mesh(root, "Left sideburn", BoxMesh.new(), Vector3(-0.245, 2.02, 0.02), Vector3(0.055, 0.20, 0.12), Color("#29221E"))
-	_add_person_mesh(root, "Right sideburn", BoxMesh.new(), Vector3(0.245, 2.02, 0.02), Vector3(0.055, 0.20, 0.12), Color("#29221E"))
-	_add_person_mesh(root, "Left trouser crease", BoxMesh.new(), Vector3(-0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
-	_add_person_mesh(root, "Right trouser crease", BoxMesh.new(), Vector3(0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
-	_add_person_mesh(root, "Left shoe sole", BoxMesh.new(), Vector3(-0.15, 0.045, 0.09), Vector3(0.23, 0.045, 0.39), Color("#111418"))
-	_add_person_mesh(root, "Right shoe sole", BoxMesh.new(), Vector3(0.15, 0.045, 0.09), Vector3(0.23, 0.045, 0.39), Color("#111418"))
-	_add_person_mesh(root, "Left lapel", BoxMesh.new(), Vector3(-0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
-	_add_person_mesh(root, "Right lapel", BoxMesh.new(), Vector3(0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
+	if formal:
+		_add_person_mesh(root, "Shirt front", BoxMesh.new(), Vector3(0, 1.43, 0.158), Vector3(0.19, 0.46, 0.035), Color("#E6E8E9"))
+		_add_person_mesh(root, "Tie", BoxMesh.new(), Vector3(0, 1.38, 0.185), Vector3(0.075, 0.34, 0.035), Color("#B58A35"))
+		_add_person_mesh(root, "Left shirt collar", BoxMesh.new(), Vector3(-0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
+		_add_person_mesh(root, "Right shirt collar", BoxMesh.new(), Vector3(0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
+		_add_person_mesh(root, "Tie knot", BoxMesh.new(), Vector3(0, 1.59, 0.205), Vector3(0.09, 0.09, 0.045), Color("#B58A35"))
+		_add_person_mesh(root, "Jacket waist button", SphereMesh.new(), Vector3(0.0, 1.18, 0.165), Vector3(0.035, 0.035, 0.025), Color("#D6B56D"))
+		_add_person_mesh(root, "Mouth", BoxMesh.new(), Vector3(0, 1.865, 0.258), Vector3(0.085, 0.018, 0.018), Color("#75483D"))
+		_add_person_mesh(root, "Left sideburn", BoxMesh.new(), Vector3(-0.245, 2.02, 0.02), Vector3(0.055, 0.20, 0.12), Color("#29221E"))
+		_add_person_mesh(root, "Right sideburn", BoxMesh.new(), Vector3(0.245, 2.02, 0.02), Vector3(0.055, 0.20, 0.12), Color("#29221E"))
+		_add_person_mesh(root, "Left trouser crease", BoxMesh.new(), Vector3(-0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
+		_add_person_mesh(root, "Right trouser crease", BoxMesh.new(), Vector3(0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
+		_add_person_mesh(root, "Left shoe sole", BoxMesh.new(), Vector3(-0.15, 0.045, 0.09), Vector3(0.23, 0.045, 0.39), Color("#111418"))
+		_add_person_mesh(root, "Right shoe sole", BoxMesh.new(), Vector3(0.15, 0.045, 0.09), Vector3(0.23, 0.045, 0.39), Color("#111418"))
+		_add_person_mesh(root, "Left lapel", BoxMesh.new(), Vector3(-0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
+		_add_person_mesh(root, "Right lapel", BoxMesh.new(), Vector3(0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
+
+	else:
+		_add_person_mesh(root, "Casual shirt pocket", BoxMesh.new(), Vector3(0.13, 1.40, 0.16), Vector3(0.12, 0.16, 0.025), clothing.lightened(0.12))
+		_add_person_mesh(root, "Casual shirt seam", BoxMesh.new(), Vector3(0, 1.16, 0.16), Vector3(0.015, 0.32, 0.02), clothing.darkened(0.10))
 	_add_person_mesh(root, "Left ear", SphereMesh.new(), Vector3(-0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
 	_add_person_mesh(root, "Right ear", SphereMesh.new(), Vector3(0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
 	_add_person_mesh(root, "Left eye", SphereMesh.new(), Vector3(-0.085, 1.98, 0.235), Vector3(0.035, 0.04, 0.025), Color("#25211F"))
