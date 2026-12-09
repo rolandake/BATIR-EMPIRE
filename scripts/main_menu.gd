@@ -12,6 +12,8 @@ var player_name := ""
 var specialty := "Génie civil"
 var company_name := ""
 var starting_cash := 2500000
+var cash_balance := 2500000
+var projects: Array = []
 var loan_amount := 0
 var debt := 0
 var hired_candidates: Array[String] = []
@@ -22,6 +24,12 @@ var bid_discount_select: OptionButton
 var bid_preview_label: Label
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
+const PROJECT_PHASES := [
+	{"name": "Installation et terrassements", "cost_rate": 0.12},
+	{"name": "Gros œuvre et structure", "cost_rate": 0.16},
+	{"name": "Second œuvre et réseaux", "cost_rate": 0.14},
+	{"name": "Finitions et réception", "cost_rate": 0.12}
+]
 const TENDERS := [
 	{"id": "school_renovation", "title": "Rénovation d'un groupe scolaire", "client": "Ministère de l'Éducation de Kandora", "budget": 18000000, "duration": "4 mois", "scope": "Réfection des salles de classe, sanitaires et peinture générale.", "requirements": "Conducteur de travaux ou chef d'équipe recommandé."},
 	{"id": "urban_road", "title": "Aménagement d'une voie urbaine", "client": "Mairie de Nombasa", "budget": 42000000, "duration": "7 mois", "scope": "Terrassements, assainissement et chaussée.", "requirements": "Compétences en travaux publics et suivi de chantier."},
@@ -122,14 +130,27 @@ func _show_main_menu() -> void:
 func _start_career() -> void:
 	game_mode = "career"
 	starting_cash = 2500000
+	_reset_new_game()
 	loan_amount = 0
 	_show_creation_form()
 
 func _start_free() -> void:
 	game_mode = "free"
 	starting_cash = 25000000
+	_reset_new_game()
 	loan_amount = 0
 	_show_creation_form()
+
+func _reset_new_game() -> void:
+	player_name = ""
+	company_name = ""
+	specialty = "Génie civil"
+	debt = 0
+	cash_balance = starting_cash
+	hired_candidates.clear()
+	tender_history.clear()
+	projects.clear()
+	reputation = 50
 
 func _show_creation_form() -> void:
 	_clear_screen()
@@ -187,6 +208,7 @@ func _create_company() -> void:
 	else:
 		loan_amount = 0
 	debt = loan_amount
+	cash_balance = starting_cash + loan_amount
 	_save_game()
 	_show_dashboard()
 
@@ -218,7 +240,7 @@ func _show_dashboard() -> void:
 	stats.add_theme_constant_override("separation", 10)
 	panel.add_child(stats)
 	_add_label(stats, "TRÉSORERIE", 12, TEXT_MUTED)
-	_add_label(stats, _format_money(starting_cash + loan_amount), 28, ACCENT)
+	_add_label(stats, _format_money(cash_balance), 28, ACCENT)
 	_add_label(stats, "Masse salariale mensuelle : " + _format_money(_calculate_payroll()), 14)
 	_add_label(stats, "Effectif : " + str(hired_candidates.size()) + " salarié(s)", 14)
 	_add_label(stats, "Dette bancaire : " + _format_money(debt), 15)
@@ -230,6 +252,7 @@ func _show_dashboard() -> void:
 	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
 	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
+	_add_button(layout, "GÉRER MES CHANTIERS (" + str(projects.size()) + ")", _show_projects)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
 
@@ -311,6 +334,8 @@ func _save_game() -> void:
 	config.set_value("game", "specialty", specialty)
 	config.set_value("game", "company_name", company_name)
 	config.set_value("game", "starting_cash", starting_cash)
+	config.set_value("game", "cash_balance", cash_balance)
+	config.set_value("game", "projects", projects)
 	config.set_value("game", "loan_amount", loan_amount)
 	config.set_value("game", "debt", debt)
 	config.set_value("game", "hired_candidates", hired_candidates)
@@ -329,6 +354,8 @@ func _load_game() -> void:
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
 	company_name = str(config.get_value("game", "company_name", ""))
 	starting_cash = int(config.get_value("game", "starting_cash", 2500000))
+	cash_balance = int(config.get_value("game", "cash_balance", starting_cash + int(config.get_value("game", "loan_amount", 0))))
+	projects = config.get_value("game", "projects", [])
 	loan_amount = int(config.get_value("game", "loan_amount", 0))
 	debt = int(config.get_value("game", "debt", loan_amount))
 	hired_candidates.clear()
@@ -433,6 +460,15 @@ func _submit_tender() -> void:
 	var won := player_score >= competitor_score
 	if won:
 		reputation = mini(reputation + 5, 100)
+		projects.append({
+			"id": tender_id,
+			"title": str(selected_tender["title"]),
+			"contract_amount": bid_amount,
+			"phase": 0,
+			"expenses": 0,
+			"revenue_received": 0,
+			"status": "En préparation"
+		})
 	var result := {
 		"id": tender_id,
 		"title": str(selected_tender["title"]),
@@ -468,3 +504,105 @@ func _update_bid_preview(index: int) -> void:
 	var budget := int(selected_tender["budget"])
 	var bid_amount := int(float(budget) * float(BID_FACTORS[index]))
 	bid_preview_label.text = "Offre proposée : " + _format_money(bid_amount)
+
+
+func _show_projects() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "EXPLOITATION • SUIVI DES TRAVAUX", 13, ACCENT)
+	_add_label(layout, "Mon portefeuille de chantiers", 28)
+	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 17, ACCENT)
+	if projects.is_empty():
+		_add_label(layout, "Aucun chantier attribué pour le moment. Remporte un appel d'offres pour lancer ton premier projet.", 15, TEXT_MUTED)
+	else:
+		for i in range(projects.size()):
+			var project: Dictionary = projects[i]
+			var card := PanelContainer.new()
+			var style := StyleBoxFlat.new()
+			style.bg_color = PANEL
+			style.set_corner_radius_all(14)
+			style.content_margin_left = 16
+			style.content_margin_right = 16
+			style.content_margin_top = 14
+			style.content_margin_bottom = 14
+			card.add_theme_stylebox_override("panel", style)
+			layout.add_child(card)
+			var details := VBoxContainer.new()
+			details.add_theme_constant_override("separation", 7)
+			card.add_child(details)
+			var progress := int(project.get("phase", 0)) * 25
+			_add_label(details, str(project.get("title", "Chantier")), 18)
+			_add_label(details, str(project.get("status", "En préparation")) + " • " + str(progress) + " %", 14, ACCENT)
+			_add_label(details, "Marché : " + _format_money(int(project.get("contract_amount", 0))), 13)
+			_add_button(details, "OUVRIR LE CHANTIER", Callable(self, "_open_project").bind(i))
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _open_project(project_index: int) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		_show_projects()
+		return
+	var project: Dictionary = projects[project_index]
+	var phase_index := int(project.get("phase", 0))
+	var contract_amount := int(project.get("contract_amount", 0))
+	var expenses := int(project.get("expenses", 0))
+	var revenue_received := int(project.get("revenue_received", 0))
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "CHANTIER • TABLEAU DE BORD", 13, ACCENT)
+	_add_label(layout, str(project.get("title", "Chantier")), 27)
+	_add_label(layout, "Montant du marché : " + _format_money(contract_amount), 16, ACCENT)
+	_add_label(layout, "Avancement physique : " + str(phase_index * 25) + " %", 18)
+	_add_label(layout, "Dépenses cumulées : " + _format_money(expenses), 14)
+	_add_label(layout, "Encaissements cumulés : " + _format_money(revenue_received), 14)
+	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
+	if phase_index < PROJECT_PHASES.size():
+		var phase: Dictionary = PROJECT_PHASES[phase_index]
+		var phase_cost := int(float(contract_amount) * float(phase["cost_rate"]))
+		_add_label(layout, "PROCHAINE PHASE", 13, ACCENT)
+		_add_label(layout, str(phase["name"]), 20)
+		_add_label(layout, "Budget prévisionnel de la phase : " + _format_money(phase_cost), 15)
+		_add_label(layout, "La validation de la phase déclenche les dépenses de travaux puis une situation de travaux représentant 20 % du marché.", 13, TEXT_MUTED)
+		_add_button(layout, "ENGAGER LA PHASE ET FAIRE AVANCER LE CHANTIER", Callable(self, "_advance_project").bind(project_index))
+	else:
+		_add_label(layout, "CHANTIER TERMINÉ • RÉCEPTION EFFECTUÉE", 17, Color("#79C99A"))
+		_add_label(layout, "Résultat brut simulé : " + _format_money(revenue_received - expenses), 16, ACCENT)
+	_add_button(layout, "RETOUR AUX CHANTIERS", _show_projects, true)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _advance_project(project_index: int) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		_show_projects()
+		return
+	var project: Dictionary = projects[project_index]
+	var phase_index := int(project.get("phase", 0))
+	if phase_index >= PROJECT_PHASES.size():
+		_open_project(project_index)
+		return
+	var contract_amount := int(project.get("contract_amount", 0))
+	var phase: Dictionary = PROJECT_PHASES[phase_index]
+	var phase_cost := int(float(contract_amount) * float(phase["cost_rate"]))
+	if cash_balance < phase_cost:
+		var warning := AcceptDialog.new()
+		warning.title = "Trésorerie insuffisante"
+		warning.dialog_text = "Il te manque " + _format_money(phase_cost - cash_balance) + " pour engager cette phase. Réduis tes charges ou sécurise un financement avant de poursuivre."
+		add_child(warning)
+		warning.popup_centered()
+		return
+	cash_balance -= phase_cost
+	project["expenses"] = int(project.get("expenses", 0)) + phase_cost
+	project["phase"] = phase_index + 1
+	var payment := int(float(contract_amount) * 0.20)
+	if phase_index == PROJECT_PHASES.size() - 1:
+		payment = contract_amount - int(project.get("revenue_received", 0)) - int(float(contract_amount) * 0.20)
+		payment = maxi(payment, 0)
+	project["revenue_received"] = int(project.get("revenue_received", 0)) + payment
+	cash_balance += payment
+	if int(project["phase"]) >= PROJECT_PHASES.size():
+		project["status"] = "Terminé et réceptionné"
+		reputation = mini(reputation + 8, 100)
+	else:
+		project["status"] = "En cours"
+	projects[project_index] = project
+	_save_game()
+	_open_project(project_index)
+
