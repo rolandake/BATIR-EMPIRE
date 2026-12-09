@@ -26,6 +26,7 @@ var tender_history: Array = []
 var reputation := 50
 var game_day := 1
 var current_site_node: Node3D
+var current_city_node: Node3D
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
 var bid_preview_label: Label
@@ -511,6 +512,155 @@ func _show_office_3d() -> void:
 	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-8, -94, 56, -30))
 	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector4(56, -94, 120, -30))
 	_add_office_interact_button(overlay, office, hint)
+	var city_button := Button.new()
+	city_button.text = "SORTIR EN VILLE"
+	city_button.position = Vector2(24, 340)
+	city_button.custom_minimum_size = Vector2(190, 52)
+	city_button.add_theme_font_size_override("font_size", 17)
+	city_button.pressed.connect(_show_city_3d)
+	overlay.add_child(city_button)
+
+
+
+func _show_city_3d() -> void:
+	_clear_screen()
+	var viewport_container := SubViewportContainer.new()
+	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport_container.stretch = true
+	add_child(viewport_container)
+	var sub_viewport := SubViewport.new()
+	sub_viewport.size = Vector2i(1280, 720)
+	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_container.add_child(sub_viewport)
+	var city := Node3D.new()
+	city.set_script(preload("res://scripts/city_world.gd"))
+	var owns_car := false
+	for asset in personal_assets:
+		if str(asset.get("id", "")) == "used_car":
+			owns_car = true
+	city.call("set_personal_state", personal_cash_balance, owns_car)
+	city.connect("economy_action_requested", Callable(self, "_apply_city_purchase"))
+	current_city_node = city
+	sub_viewport.add_child(city)
+
+	var overlay := Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(overlay)
+	var hud := Panel.new()
+	hud.position = Vector2(14, 14)
+	hud.size = Vector2(540, 92)
+	var hud_style := StyleBoxFlat.new()
+	hud_style.bg_color = Color("#111820")
+	hud_style.bg_color.a = 0.93
+	hud_style.border_color = Color("#F2A900")
+	hud_style.set_border_width_all(2)
+	hud_style.set_corner_radius_all(14)
+	hud.add_theme_stylebox_override("panel", hud_style)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(hud)
+	var title := Label.new()
+	title.text = "KANDORA • VIE URBAINE"
+	title.position = Vector2(30, 23)
+	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_color_override("font_color", Color("#FFC247"))
+	overlay.add_child(title)
+	var balance_label := Label.new()
+	balance_label.name = "CityBalance"
+	balance_label.text = "Compte personnel : " + _format_money(personal_cash_balance) + "  •  Déplacements libres"
+	balance_label.position = Vector2(30, 56)
+	balance_label.add_theme_font_size_override("font_size", 16)
+	balance_label.add_theme_color_override("font_color", Color.WHITE)
+	overlay.add_child(balance_label)
+
+	var back := Button.new()
+	back.text = "← RETOUR AU SIÈGE"
+	back.position = Vector2(24, 122)
+	back.custom_minimum_size = Vector2(210, 50)
+	back.add_theme_font_size_override("font_size", 16)
+	back.pressed.connect(_show_dashboard)
+	overlay.add_child(back)
+	_add_office_direction_button(overlay, "◀", city, Vector2(-1, 0), Vector4(-72, -94, -8, -30))
+	_add_office_direction_button(overlay, "▲", city, Vector2(0, -1), Vector4(-8, -158, 56, -94))
+	_add_office_direction_button(overlay, "▼", city, Vector2(0, 1), Vector4(-8, -94, 56, -30))
+	_add_office_direction_button(overlay, "▶", city, Vector2(1, 0), Vector4(56, -94, 120, -30))
+
+	var dialogue := PanelContainer.new()
+	dialogue.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	dialogue.anchor_left = 0.30
+	dialogue.anchor_right = 0.98
+	dialogue.anchor_top = 1.0
+	dialogue.anchor_bottom = 1.0
+	dialogue.offset_top = -180
+	dialogue.offset_bottom = -104
+	dialogue.add_theme_stylebox_override("panel", _dialogue_panel_style())
+	dialogue.visible = false
+	overlay.add_child(dialogue)
+	var dialogue_col := VBoxContainer.new()
+	dialogue.add_child(dialogue_col)
+	var speech := Label.new()
+	speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	speech.add_theme_font_size_override("font_size", 16)
+	speech.add_theme_color_override("font_color", TEXT_MAIN)
+	dialogue_col.add_child(speech)
+	var close := Button.new()
+	close.text = "FERMER"
+	close.custom_minimum_size = Vector2(0, 36)
+	close.pressed.connect(func(): dialogue.visible = false)
+	dialogue_col.add_child(close)
+
+	var interact := Button.new()
+	interact.text = "INTERAGIR"
+	interact.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	interact.anchor_left = 1.0
+	interact.anchor_right = 1.0
+	interact.anchor_top = 1.0
+	interact.anchor_bottom = 1.0
+	interact.offset_left = -220
+	interact.offset_top = -92
+	interact.offset_right = -24
+	interact.offset_bottom = -24
+	interact.add_theme_font_size_override("font_size", 18)
+	interact.pressed.connect(func():
+		speech.text = str(city.call("interact"))
+		dialogue.visible = true
+	)
+	overlay.add_child(interact)
+
+
+func _apply_city_purchase(action_id: String, amount: int) -> void:
+	var success := personal_cash_balance >= amount
+	if success:
+		personal_cash_balance -= amount
+		if action_id == "used_car":
+			var already_owned := false
+			for asset in personal_assets:
+				if str(asset.get("id", "")) == "used_car":
+					already_owned = true
+			if already_owned:
+				success = false
+				personal_cash_balance += amount
+			else:
+				personal_assets.append({"id":"used_car","name":"Voiture d'occasion fiable","kind":"Véhicule","price":amount,"status":"Possédé","purchase_day":game_day})
+		elif action_id == "coffee":
+			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":"Café Kandora"})
+		if success:
+			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":"Voiture d'occasion" if action_id == "used_car" else "Café"})
+			_save_game()
+	if current_city_node != null:
+		current_city_node.call("confirm_purchase", action_id, success, personal_cash_balance)
+	if not success:
+		var dialog := AcceptDialog.new()
+		dialog.title = "Compte personnel insuffisant"
+		dialog.dialog_text = "Il te faut " + _format_money(amount) + " sur ton compte personnel. La trésorerie de l'entreprise n'est pas utilisée."
+		add_child(dialog)
+		dialog.popup_centered()
+	else:
+		for child in get_children():
+			if child is Control:
+				var balance := child.find_child("CityBalance", true, false)
+				if balance is Label:
+					balance.text = "Compte personnel : " + _format_money(personal_cash_balance) + "  •  Achat confirmé"
 
 
 func _show_site_3d() -> void:
