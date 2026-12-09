@@ -115,3 +115,10 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - La commande vérifie la trésorerie, débite 110 000 FCFA, ajoute 20 sacs au stock et à sa valeur comptable, et inscrit l'achat dans le journal. La livraison physique reste à organiser.
 - La réorganisation ajoute 3 points à la progression de phase et incrémente le compteur d'ajustements, sans coût financier.
 - Les changements passent par la sauvegarde locale existante. Valeurs fictives de prototype.
+
+
+### Siège social comme écran principal de jeu
+- Après la création de l'entreprise, le joueur arrive directement dans le siège social 3D ; la reprise d'une sauvegarde ouvre également le siège, sans passer par un écran intermédiaire de tableau de bord.
+- Le siège est l'espace central de pilotage. Un HUD compact affiche l'entreprise, la trésorerie, le jour et la réputation, avec des accès directs à l'équipe/recrutement, aux marchés, aux chantiers, au stock, aux finances et à la sauvegarde.
+- La synthèse de gestion reste accessible comme écran secondaire. Le siège 3D n'est plus présenté comme une destination à ouvrir via un bouton « visiter le siège ».
+- Les pages de gestion reviennent au siège via leur navigation de retour existante. Le chantier 3D reste un espace de travail distinct accessible depuis la gestion des chantiers.
