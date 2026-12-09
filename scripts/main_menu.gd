@@ -392,11 +392,15 @@ func _total_client_receivables() -> int:
 	return total
 
 
+func _is_client_payment_overdue(payment: Dictionary) -> bool:
+	return str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) < game_day
+
+
 func _total_overdue_client_receivables() -> int:
 	var total := 0
 	for project in projects:
 		for payment in project.get("payment_ledger", []):
-			if str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) < game_day:
+			if _is_client_payment_overdue(payment):
 				total += int(payment.get("amount", 0))
 	return total
 
@@ -987,7 +991,7 @@ func _open_project(project_index: int) -> void:
 	if not project_payment_ledger.is_empty():
 		_add_label(layout, "ÉCHÉANCIER DES RÈGLEMENTS", 13, ACCENT)
 		for payment in project_payment_ledger:
-			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("En retard" if int(payment.get("due_day", 0)) < game_day else "À recevoir au jour " + str(payment.get("payment_day", payment.get("due_day", 0))))
+			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("Litige en cours" if str(payment.get("status", "")) == "disputed" else ("En retard" if _is_client_payment_overdue(payment) else "À recevoir au jour " + str(payment.get("payment_day", payment.get("due_day", 0)))))
 			_add_label(layout, str(payment.get("label", "Situation")) + " • " + _format_money(int(payment.get("amount", 0))) + " • " + payment_status, 12, Color("#FF9B83") if payment_status == "En retard" or str(payment.get("status", "")) == "disputed" else TEXT_MUTED)
 			if str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) < game_day and not bool(payment.get("is_guarantee", false)):
 				_add_label(layout, "Relances : " + str(int(payment.get("reminders", 0))) + " • " + ("Litige ouvert" if str(payment.get("status", "")) == "disputed" else "Client en retard"), 12, Color("#FF9B83"))
