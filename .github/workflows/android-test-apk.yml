@@ -28,6 +28,8 @@ jobs:
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/godot-templates/templates.tpz
           unzip -q /tmp/godot-templates/templates.tpz -d /tmp/godot-templates/unpacked
           cp -R /tmp/godot-templates/unpacked/templates/. "$TEMPLATE_DIR/"
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          test -s "$TEMPLATE_DIR/android_release.apk"
           yes | sdkmanager --sdk_root=/usr/lib/android-sdk --licenses
           sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           JAVA_BIN="$(command -v javac)"
@@ -44,14 +46,18 @@ jobs:
           test -x "$JAVA_HOME/bin/java"
           test -f /usr/lib/android-sdk/platforms/android-35/android.jar
           test -f /usr/lib/android-sdk/build-tools/35.0.0/package.xml
-          test -x /usr/lib/android-sdk/build-tools/33.0.2/aapt
-          test -x /usr/lib/android-sdk/build-tools/33.0.2/zipalign
-          test -x /usr/lib/android-sdk/build-tools/33.0.2/apksigner
+          test -x /usr/lib/android-sdk/build-tools/35.0.0/aapt
+          test -x /usr/lib/android-sdk/build-tools/35.0.0/zipalign
+          test -x /usr/lib/android-sdk/build-tools/35.0.0/apksigner
+          grep -q 'gradle_build/min_sdk="24"' export_presets.cfg
+          grep -q 'gradle_build/target_sdk="35"' export_presets.cfg
 
       - name: Prepare Android debug signing key
         run: |
+          set -eux
           mkdir -p /tmp/android
           keytool -genkeypair -v -keystore /tmp/android/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          keytool -list -keystore /tmp/android/debug.keystore -storepass android -alias androiddebugkey
 
       - name: Configure temporary debug keystore
         run: |
@@ -89,9 +95,14 @@ jobs:
           set -eux
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/BATIR-EMPIRE-test.apk --verbose
+          test -s build/BATIR-EMPIRE-test.apk
 
-      - name: Verify APK
-        run: test -s build/BATIR-EMPIRE-test.apk
+      - name: Verify APK package and signature
+        run: |
+          set -eux
+          /usr/lib/android-sdk/build-tools/35.0.0/aapt dump badging build/BATIR-EMPIRE-test.apk
+          /usr/lib/android-sdk/build-tools/35.0.0/apksigner verify --verbose --print-certs build/BATIR-EMPIRE-test.apk
+          /usr/lib/android-sdk/build-tools/35.0.0/zipalign -c -v 4 build/BATIR-EMPIRE-test.apk
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
