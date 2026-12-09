@@ -61,6 +61,13 @@ const CANDIDATES := [
 	{"id": "fatou", "name": "Fatou Diallo", "role": "Assistante administrative", "skill": "Dossiers d’appels d’offres • 2 ans", "salary": 160000}
 ]
 
+const EQUIPMENT := [
+	{"id": "excavator", "name": "Pelle hydraulique", "weekly_cost": 180000, "productivity": 3},
+	{"id": "truck", "name": "Camion benne", "weekly_cost": 95000, "productivity": 2},
+	{"id": "mixer", "name": "Bétonnière", "weekly_cost": 45000, "productivity": 1},
+	{"id": "generator", "name": "Groupe électrogène", "weekly_cost": 35000, "productivity": 1}
+]
+
 var name_input: LineEdit
 var company_input: LineEdit
 var specialty_select: OptionButton
@@ -500,7 +507,9 @@ func _submit_tender() -> void:
 			"elapsed_days": 0,
 			"penalty_paid_days": 0,
 			"penalties_paid": 0,
-			"assigned_staff": []
+			"assigned_staff": [],
+			"assigned_equipment": [],
+			"operating_ledger": []
 		})
 	var result := {
 		"id": tender_id,
@@ -693,6 +702,27 @@ func _open_project(project_index: int) -> void:
 		var staff_id := str(candidate["id"])
 		if hired_candidates.has(staff_id) and not assigned_staff.has(staff_id):
 			_add_button(layout, "AFFECTER : " + str(candidate["name"]), Callable(self, "_assign_staff").bind(project_index, staff_id), true)
+	_add_label(layout, "ENGINS ET MATÉRIEL", 13, ACCENT)
+	var assigned_equipment: Array = project.get("assigned_equipment", [])
+	for equipment_id in assigned_equipment:
+		for equipment in EQUIPMENT:
+			if str(equipment["id"]) == str(equipment_id):
+				_add_label(layout, str(equipment["name"]) + " • " + _format_money(int(equipment["weekly_cost"])) + " / semaine", 13)
+	for equipment in EQUIPMENT:
+		var equipment_id := str(equipment["id"])
+		var used_elsewhere := false
+		for other_index in range(projects.size()):
+			if other_index != project_index and (projects[other_index].get("assigned_equipment", []) as Array).has(equipment_id) and int(projects[other_index].get("phase", 0)) < PROJECT_PHASES.size():
+				used_elsewhere = true
+		if not assigned_equipment.has(equipment_id) and not used_elsewhere:
+			_add_button(layout, "LOUER : " + str(equipment["name"]) + " • " + _format_money(int(equipment["weekly_cost"])) + " / sem.", Callable(self, "_assign_equipment").bind(project_index, equipment_id), true)
+	_add_label(layout, "COÛTS D’EXPLOITATION", 13, ACCENT)
+	var operating_ledger: Array = project.get("operating_ledger", [])
+	if operating_ledger.is_empty():
+		_add_label(layout, "Aucun coût hebdomadaire enregistré.", 13, TEXT_MUTED)
+	else:
+		for operation in operating_ledger:
+			_add_label(layout, "Jour " + str(operation.get("day", 0)) + " • Salaires " + _format_money(int(operation.get("payroll", 0))) + " • Engins " + _format_money(int(operation.get("equipment", 0))), 12, TEXT_MUTED)
 	_add_label(layout, "JOURNAL DES DÉPENSES", 13, ACCENT)
 	var expense_ledger: Array = project.get("expense_ledger", [])
 	if expense_ledger.is_empty():
@@ -746,6 +776,22 @@ func _assign_staff(project_index: int, staff_id: String) -> void:
 	_open_project(project_index)
 
 
+func _assign_equipment(project_index: int, equipment_id: String) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		return
+	var project: Dictionary = projects[project_index]
+	var assigned: Array = project.get("assigned_equipment", [])
+	for other_index in range(projects.size()):
+		if other_index != project_index and (projects[other_index].get("assigned_equipment", []) as Array).has(equipment_id) and int(projects[other_index].get("phase", 0)) < PROJECT_PHASES.size():
+			return
+	if not assigned.has(equipment_id):
+		assigned.append(equipment_id)
+	project["assigned_equipment"] = assigned
+	projects[project_index] = project
+	_save_game()
+	_open_project(project_index)
+
+
 func _advance_project_days(project_index: int) -> void:
 	if project_index < 0 or project_index >= projects.size():
 		_show_projects()
@@ -754,6 +800,31 @@ func _advance_project_days(project_index: int) -> void:
 	if int(project.get("phase", 0)) >= PROJECT_PHASES.size():
 		_open_project(project_index)
 		return
+	var weekly_payroll := 0
+	var assigned_staff: Array = project.get("assigned_staff", [])
+	for staff_id in assigned_staff:
+		for candidate in CANDIDATES:
+			if str(candidate["id"]) == str(staff_id):
+				weekly_payroll += int(round(float(candidate["salary"]) * 7.0 / 30.0))
+	var weekly_equipment := 0
+	var assigned_equipment: Array = project.get("assigned_equipment", [])
+	for equipment_id in assigned_equipment:
+		for equipment in EQUIPMENT:
+			if str(equipment["id"]) == str(equipment_id):
+				weekly_equipment += int(equipment["weekly_cost"])
+	var weekly_operating_cost := weekly_payroll + weekly_equipment
+	if cash_balance < weekly_operating_cost:
+		var operating_warning := AcceptDialog.new()
+		operating_warning.title = "Fonds insuffisants"
+		operating_warning.dialog_text = "Il manque " + _format_money(weekly_operating_cost - cash_balance) + " pour couvrir les salaires et la location des engins de cette semaine."
+		add_child(operating_warning)
+		operating_warning.popup_centered()
+		return
+	cash_balance -= weekly_operating_cost
+	project["expenses"] = int(project.get("expenses", 0)) + weekly_operating_cost
+	var operating_ledger: Array = project.get("operating_ledger", [])
+	operating_ledger.append({"day": game_day + 7, "payroll": weekly_payroll, "equipment": weekly_equipment, "total": weekly_operating_cost})
+	project["operating_ledger"] = operating_ledger
 	game_day += 7
 	project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 7
 	var delay_days := maxi(int(project["elapsed_days"]) - int(project.get("planned_days", 120)), 0)
