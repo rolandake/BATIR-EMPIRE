@@ -90,6 +90,12 @@ func _build_city() -> void:
 		_box("Marquage", Vector3(float(x),0.08,0), Vector3(2,0.025,0.12), Color("#E8E2C9"))
 	for z in [-6.3,6.3]:
 		_box("Trottoir", Vector3(0,0.16,z), Vector3(80,0.28,1.3), Color("#C4C5BF"))
+	# Passage piéton sécurisé à l'intersection de l'avenue et de la rue transversale.
+	for x in range(-5,6):
+		_box("Passage piéton", Vector3(float(x),0.09,-19), Vector3(0.62,0.035,3.2), Color("#F0EEE5"))
+	for x in [-32,-16,0,16,32]:
+		_streetlight(Vector3(float(x),0, -7.1))
+		_streetlight(Vector3(float(x),0, 7.1))
 	_build_block("TOUR KANDORA", Vector3(-25,0,-16), Vector3(12,18,13), Color("#C5D0D5"))
 	_build_block("CENTRE FINANCIER", Vector3(22,0,-16), Vector3(13,14,13), Color("#AABBC3"))
 	_build_block("RÉSIDENCE DES JARDINS", Vector3(-25,0,18), Vector3(13,10,13), Color("#D4C9B7"))
@@ -210,6 +216,18 @@ func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
 		if leg != null:
 			leg.rotation.x = stride * sign
 	actor.position.y = absf(sin(phase * 14.0)) * (0.045 if moving else 0.008)
+
+func _streetlight(pos: Vector3) -> void:
+	_cylinder(pos+Vector3(0,2.2,0),0.075,4.4,Color("#424A50"))
+	_box("Bras lampadaire",pos+Vector3(0.42,4.25,0),Vector3(0.9,0.09,0.12),Color("#424A50"))
+	_box("Luminaire",pos+Vector3(0.82,4.18,0),Vector3(0.42,0.16,0.34),Color("#E9DDAF"))
+	var glow := OmniLight3D.new()
+	glow.position = pos+Vector3(0.82,4.0,0)
+	glow.light_color = Color("#FFE4A8")
+	glow.light_energy = 0.35
+	glow.omni_range = 9.0
+	glow.shadow_enabled = false
+	add_child(glow)
 
 func _tree(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,1,0),0.18,2,Color("#76543A"))
