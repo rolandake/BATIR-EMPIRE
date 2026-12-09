@@ -28,6 +28,8 @@ jobs:
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/godot-templates/templates.tpz
           unzip -q /tmp/godot-templates/templates.tpz -d /tmp/godot-templates/unpacked
           cp -R /tmp/godot-templates/unpacked/templates/. "$TEMPLATE_DIR/"
+          sdkmanager --sdk_root=/usr/lib/android-sdk --licenses </dev/null || true
+          sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           JAVA_BIN="$(command -v javac)"
           JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
           mkdir -p "$HOME/.config/godot"
@@ -39,7 +41,8 @@ jobs:
           export/android/android_sdk_path = "/usr/lib/android-sdk"
           EOF
           test -x "$JAVA_HOME/bin/java"
-          test -d /usr/lib/android-sdk
+          test -d /usr/lib/android-sdk/platforms/android-35
+          test -d /usr/lib/android-sdk/build-tools/35.0.0
 
       - name: Prepare Android debug signing key
         run: |
