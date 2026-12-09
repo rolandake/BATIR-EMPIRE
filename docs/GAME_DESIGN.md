@@ -73,11 +73,15 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - The save format is version 6. New payment fields are optional with safe defaults so existing payment histories remain readable.
 - These mechanisms are fictional game rules. They do not represent actual legal remedies, contract clauses, guarantee periods or accounting treatment.
 
-## 3D living office — first playable slice
+## 3D living office — interactive gameplay slice
 
-- The company hub now includes a dedicated explorable 3D office scene rather than relying only on management text screens.
-- The first scene is assembled from procedural 3D meshes: floor and walls, glass partition, reception desk, workstations, monitors, keyboards, chairs, filing cabinets, planning board and plants.
-- The player is represented by a visible third-person character with a simple articulated body. Four on-screen directional controls move the character around the office on Android.
-- Three visible staff characters animate continuously and follow office routes, giving the headquarters a sense of activity even before the full simulation systems are connected.
-- The camera uses a fixed elevated perspective for a readable mobile view. This is a first art-and-gameplay blockout: dedicated character models, richer materials, facial animation, sound, walk cycles, collisions, interactive furniture and the construction-site environment are planned as subsequent iterations.
-- The 3D office is entered from the company dashboard; the existing financial, recruitment, tender and project management systems remain available from the dashboard.
+- The company hub contains a dedicated explorable 3D office scene, entered from the company dashboard.
+- The office is assembled from procedural 3D meshes: reception, workstations and monitors, keyboards, chairs, filing cabinets, meeting table, planning board, glass partition and plants.
+- The player is a visible articulated third-person character. Four touch controls move the character; the follow camera tracks the player and movement is relative to the camera.
+- Contextual interaction zones are available at the director's computer, a second workstation, the meeting table and the planning board. A nearby employee can also be approached for a conversation.
+- At either workstation, the player moves to the chair, sits, faces the monitor and performs a subtle typing animation. A second interaction ends the action and returns the player to free movement.
+- At the meeting table, the player and the three staff members take seats. Staff remain seated with subtle listening/gesture animation until the meeting is ended.
+- At the planning board, the player moves into position to review the schedule. Conversations temporarily engage the nearby employee and stop their patrol until the player ends the exchange.
+- Three staff characters continue following office routes when they are not engaged in a conversation or meeting. The overlay explains the mobile movement and interaction controls.
+- This remains a gameplay blockout using procedural characters and geometry. It does not yet include production-quality character assets, true skeletal animation, pathfinding, physical collision, voiced dialogue, meeting outcomes linked to company finances, or the construction-site environment. Those are planned follow-up systems.
+- Existing financial, recruitment, tender and project management systems remain accessible from the dashboard; this office slice currently provides spatial actions and role-play rather than changing company data.
