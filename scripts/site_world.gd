@@ -1,0 +1,349 @@
+extends Node3D
+## First playable construction-site slice for the Kandora career.
+
+const GOLD := Color("#F2A900")
+const SOIL := Color("#8A7357")
+const CONCRETE := Color("#AEB6BC")
+const STEEL := Color("#586675")
+const SAFETY := Color("#E58B24")
+const SKIN := Color("#C98E62")
+
+var player: Node3D
+var workers: Array[Dictionary] = []
+var move_direction := Vector2.ZERO
+var elapsed := 0.0
+var walk_clock := 0.0
+var follow_camera: Camera3D
+var status_label: Label3D
+var interaction_points: Array[Dictionary] = []
+var nearby_interaction: Dictionary = {}
+var action_state := "idle"
+var interaction_cooldown := 0.0
+var engaged_worker: Node3D
+var mixer_drum: Node3D
+var crane_hook: Node3D
+
+func _ready() -> void:
+	_build_environment()
+	_build_site()
+	_build_camera()
+
+func set_move_direction(direction: Vector2) -> void:
+	move_direction = direction.normalized()
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
+	if mixer_drum != null:
+		mixer_drum.rotation.z = sin(elapsed * 1.8) * 0.12
+	if crane_hook != null:
+		crane_hook.position.y = 4.2 + sin(elapsed * 0.65) * 0.28
+	if player != null:
+		var direction := Vector3.ZERO
+		if action_state == "idle" and move_direction.length() > 0.05:
+			var basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
+			var forward := -basis.z
+			var right := basis.x
+			forward.y = 0.0
+			right.y = 0.0
+			direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
+		if direction.length() > 0.05:
+			player.position += direction * 4.0 * delta
+			player.position.x = clampf(player.position.x, -13.0, 13.0)
+			player.position.z = clampf(player.position.z, -10.0, 10.0)
+			player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), minf(delta * 9.0, 1.0))
+			walk_clock += delta * 9.0
+			_animate_person(player, walk_clock, 0.9)
+		else:
+			_animate_person(player, elapsed * 2.0, 0.1)
+		_update_camera(delta)
+		_update_interaction_hint()
+	for worker in workers:
+		var actor: Node3D = worker["actor"]
+		if actor == engaged_worker:
+			var toward := player.global_position - actor.global_position
+			toward.y = 0.0
+			if toward.length() > 0.1:
+				actor.rotation.y = lerp_angle(actor.rotation.y, atan2(toward.x, toward.z), minf(delta * 4.0, 1.0))
+			_animate_person(actor, elapsed * 3.0, 0.18)
+			continue
+		var points: Array = worker["points"]
+		var index := int(worker["target"])
+		var target: Vector3 = points[index]
+		actor.position = actor.position.move_toward(target, delta * float(worker["speed"]))
+		var flat := target - actor.position
+		if flat.length() < 0.12:
+			worker["target"] = (index + 1) % points.size()
+		elif flat.length() > 0.08:
+			actor.rotation.y = atan2(flat.x, flat.z)
+		_animate_person(actor, elapsed * 4.0 + float(worker["offset"]), 0.5 if flat.length() > 0.12 else 0.08)
+
+func _build_environment() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#91A7B4")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#E4E9E7")
+	env.ambient_light_energy = 0.85
+	world_env.environment = env
+	add_child(world_env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -28, 0)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _build_site() -> void:
+	_add_box("Chantier - sol", Vector3(0, -0.25, 0), Vector3(30, 0.5, 24), SOIL)
+	_add_box("Dalle principale", Vector3(3.0, 0.0, -2.0), Vector3(13, 0.28, 9), Color("#B9B7AE"))
+	# Perimeter fence and gate
+	for x in [-14.5, 14.5]:
+		_add_box("Clôture latérale", Vector3(x, 1.25, 0), Vector3(0.16, 2.5, 23), SAFETY.darkened(0.2))
+	for z in [-11.5, 11.5]:
+		_add_box("Clôture périphérique", Vector3(0, 1.25, z), Vector3(29, 2.5, 0.16), SAFETY.darkened(0.2))
+	_add_box("Portail chantier gauche", Vector3(-2.0, 1.2, 11.35), Vector3(4.0, 2.2, 0.14), STEEL)
+	_add_box("Portail chantier droite", Vector3(3.0, 1.2, 11.35), Vector3(4.0, 2.2, 0.14), STEEL)
+	# Building under construction: columns, beams and a partial upper slab
+	for x in [-2.0, 3.0, 8.0]:
+		for z in [-5.0, 0.0]:
+			_add_box("Poteau béton armé", Vector3(x, 2.1, z), Vector3(0.42, 4.2, 0.42), CONCRETE)
+	for z in [-5.0, 0.0]:
+		_add_box("Poutre béton", Vector3(3.0, 4.1, z), Vector3(10.4, 0.38, 0.42), CONCRETE)
+	for x in [-2.0, 3.0, 8.0]:
+		_add_box("Poutre béton", Vector3(x, 4.1, -2.5), Vector3(0.42, 0.38, 5.4), CONCRETE)
+	_add_box("Plancher étage partiel", Vector3(5.5, 4.35, -2.5), Vector3(5.0, 0.25, 5.0), Color("#929CA4"))
+	# Rebar cage and scaffold
+	for i in range(8):
+		_add_cylinder("Ferraillage vertical", Vector3(-1.4 + float(i) * 0.16, 2.0, 2.0), 0.035, 4.0, Color("#65717A"))
+	for level in range(3):
+		var y := 0.8 + float(level) * 1.25
+		_add_box("Échafaudage horizontal", Vector3(9.2, y, -2.0), Vector3(0.12, 0.12, 7.0), SAFETY)
+		_add_box("Échafaudage plateforme", Vector3(9.2, y + 0.08, -2.0), Vector3(1.0, 0.1, 7.0), STEEL)
+	for z in [-5.0, 1.0]:
+		_add_box("Échafaudage montant", Vector3(8.7, 2.3, z), Vector3(0.12, 4.8, 0.12), SAFETY)
+		_add_box("Échafaudage montant", Vector3(9.7, 2.3, z), Vector3(0.12, 4.8, 0.12), SAFETY)
+	# Tower crane, mast, jib and animated hook
+	_add_box("Grue - mât", Vector3(-10.5, 5.0, -4.0), Vector3(0.5, 10.0, 0.5), GOLD)
+	_add_box("Grue - flèche", Vector3(-6.5, 10.0, -4.0), Vector3(8.5, 0.35, 0.35), GOLD)
+	_add_box("Grue - contreflèche", Vector3(-12.2, 10.0, -4.0), Vector3(3.2, 0.3, 0.3), STEEL)
+	crane_hook = Node3D.new()
+	crane_hook.position = Vector3(-3.0, 4.2, -4.0)
+	add_child(crane_hook)
+	_add_box_at(crane_hook, "Câble de grue", Vector3.ZERO, Vector3(0.045, 5.3, 0.045), STEEL)
+	_add_box_at(crane_hook, "Crochet", Vector3(0, -2.7, 0), Vector3(0.35, 0.16, 0.16), GOLD)
+	# Site container and work equipment
+	_add_box("Base vie - conteneur", Vector3(-10.0, 1.2, 6.5), Vector3(5.0, 2.4, 3.0), Color("#D8DDE0"))
+	_add_box("Porte conteneur", Vector3(-7.45, 1.0, 6.5), Vector3(0.06, 1.8, 0.85), STEEL)
+	_add_box("Bétonnière - châssis", Vector3(10.5, 0.55, 6.5), Vector3(2.3, 0.35, 1.2), STEEL)
+	mixer_drum = Node3D.new()
+	mixer_drum.position = Vector3(10.5, 1.25, 6.5)
+	add_child(mixer_drum)
+	var drum := MeshInstance3D.new()
+	var drum_mesh := CylinderMesh.new()
+	drum_mesh.top_radius = 0.68
+	drum_mesh.bottom_radius = 0.5
+	drum_mesh.height = 1.2
+	drum.mesh = drum_mesh
+	drum.rotation_degrees.z = 65
+	drum.material_override = _material(Color("#D86C35"))
+	mixer_drum.add_child(drum)
+	_add_box("Camion benne - cabine", Vector3(-5.0, 1.0, 8.0), Vector3(1.7, 1.8, 1.8), Color("#D6A52E"))
+	_add_box("Camion benne - benne", Vector3(-7.0, 1.45, 8.0), Vector3(2.5, 1.4, 1.8), STEEL)
+	for x in [-7.6, -4.5]:
+		for z in [7.25, 8.75]:
+			_add_cylinder("Roue camion", Vector3(x, 0.55, z), 0.48, 0.25, Color("#25282D"))
+	# Materials storage zones
+	_add_box("Palette de ciment", Vector3(5.0, 0.35, 7.0), Vector3(2.2, 0.25, 1.5), Color("#8D6245"))
+	for i in range(3):
+		_add_box("Pile de sacs ciment", Vector3(4.4 + float(i) * 0.58, 0.65, 7.0), Vector3(0.52, 0.48, 1.15), Color("#C9C4B7"))
+	_add_box("Tas de sable", Vector3(0.0, 0.35, 7.0), Vector3(2.8, 0.7, 2.0), Color("#C4A36B"))
+	_add_box("Tas de gravier", Vector3(2.5, 0.3, 9.2), Vector3(2.1, 0.6, 1.4), Color("#777A78"))
+	# Site sign and project board
+	_add_box("Panneau chantier", Vector3(-12.0, 1.8, -8.0), Vector3(0.18, 3.6, 2.8), STEEL)
+	_add_box("Panneau signalétique", Vector3(-11.85, 2.45, -8.0), Vector3(0.08, 1.4, 2.3), GOLD)
+	_add_box("Tableau de suivi", Vector3(12.0, 1.6, 7.0), Vector3(0.16, 2.8, 2.5), Color("#E8E9E3"))
+	# People at work
+	player = _create_person("Dirigeant", SKIN, Color("#263746"), Vector3(-1.0, 0, 9.2), 1.0)
+	_add_worker("Chef de chantier", Color("#B77B54"), Color("#F0A323"), Vector3(1.0, 0, 3.0), [Vector3(1.0, 0, 3.0), Vector3(5.0, 0, 3.0), Vector3(5.0, 0, 5.0), Vector3(1.0, 0, 3.0)], 1.0, 0.0)
+	_add_worker("Maçon", Color("#8D5E42"), Color("#D7D9D7"), Vector3(5.0, 0, -1.0), [Vector3(5.0, 0, -1.0), Vector3(6.0, 0, 1.0), Vector3(3.0, 0, 1.0)], 0.75, 1.7)
+	_add_worker("Manœuvre", Color("#C18A63"), Color("#E7A52B"), Vector3(0.0, 0, 4.0), [Vector3(0.0, 0, 4.0), Vector3(2.0, 0, 6.0), Vector3(4.0, 0, 4.0)], 0.85, 3.2)
+	_add_worker("Conducteur d'engin", Color("#A56F50"), Color("#365B76"), Vector3(9.0, 0, 5.0), [Vector3(9.0, 0, 5.0), Vector3(11.0, 0, 4.0), Vector3(11.0, 0, 6.0)], 0.65, 4.5)
+	_add_interaction("Chef de chantier", Vector3(1.0, 0, 3.0), "foreman")
+	_add_interaction("Stock de matériaux", Vector3(5.0, 0, 7.0), "materials")
+	_add_interaction("Tableau d'avancement", Vector3(10.8, 0, 7.0), "board")
+	_add_interaction("Bétonnière", Vector3(10.5, 0, 6.5), "machine")
+	_add_interaction("Camion de livraison", Vector3(-5.0, 0, 8.0), "truck")
+
+func _build_camera() -> void:
+	follow_camera = Camera3D.new()
+	follow_camera.position = Vector3(0, 6.0, 8.0)
+	follow_camera.fov = 65.0
+	follow_camera.current = true
+	add_child(follow_camera)
+	follow_camera.global_position = player.global_position + Vector3(0, 6.0, 8.0)
+	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	status_label = Label3D.new()
+	status_label.text = "Approche-toi du chef de chantier ou d'un équipement."
+	status_label.font_size = 30
+	status_label.pixel_size = 0.006
+	status_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	status_label.position = Vector3(0, 3.0, 0)
+	player.add_child(status_label)
+
+func _update_camera(delta: float) -> void:
+	var desired := player.global_position + Vector3(0, 6.0, 8.0)
+	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
+	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+
+func _add_interaction(label: String, position: Vector3, kind: String) -> void:
+	interaction_points.append({"label": label, "position": position, "kind": kind})
+
+func _update_interaction_hint() -> void:
+	var nearest: Dictionary = {}
+	var nearest_distance := 2.4
+	for point in interaction_points:
+		var distance := Vector2(player.position.x, player.position.z).distance_to(Vector2(point["position"].x, point["position"].z))
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = point
+	for worker in workers:
+		var actor: Node3D = worker["actor"]
+		var distance := Vector2(player.position.x, player.position.z).distance_to(Vector2(actor.position.x, actor.position.z))
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = {"label": actor.name, "kind": "worker", "actor": actor}
+	nearby_interaction = nearest
+	if status_label != null:
+		status_label.text = "INTERAGIR : " + str(nearest.get("label", "")) if not nearest.is_empty() else "Explore le chantier"
+
+func interact() -> String:
+	if interaction_cooldown > 0.0:
+		return "Patiente un instant avant une autre action."
+	interaction_cooldown = 0.6
+	if action_state != "idle":
+		if action_state == "talking":
+			engaged_worker = null
+		action_state = "idle"
+		return "Inspection terminée. Tu reprends tes déplacements."
+	if nearby_interaction.is_empty():
+		return "Aucune interaction à portée. Approche-toi d'un point d'inspection."
+	var kind := str(nearby_interaction.get("kind", ""))
+	if kind == "worker":
+		engaged_worker = nearby_interaction.get("actor") as Node3D
+		action_state = "talking"
+		return "Tu échanges avec " + engaged_worker.name + ". Appuie de nouveau sur INTERAGIR pour terminer."
+	match kind:
+		"foreman":
+			action_state = "inspecting"
+			return "Rapport du chef de chantier : gros œuvre en cours, contrôle des équipes et approvisionnement à suivre. Appuie de nouveau pour repartir."
+		"materials":
+			action_state = "inspecting"
+			return "Inspection du stock : sacs de ciment, sable et gravier sont entreposés sur les zones prévues. Vérifie les quantités avec le magasinier."
+		"board":
+			action_state = "inspecting"
+			return "Tableau de suivi : installation du chantier et structure en cours. Les prochaines étapes dépendront de la validation technique."
+		"machine":
+			action_state = "inspecting"
+			return "Inspection de la bétonnière : équipement présent sur site. Une vérification avant utilisation est recommandée."
+		"truck":
+			action_state = "inspecting"
+			return "Camion de livraison stationné à l'entrée. Tu peux contrôler le chargement avant déchargement."
+	return "Inspection effectuée."
+
+func _add_worker(label: String, skin: Color, clothing: Color, position: Vector3, points: Array[Vector3], speed: float, offset: float) -> void:
+	var actor := _create_person(label, skin, clothing, position, 0.88)
+	workers.append({"actor": actor, "points": points, "target": 1, "speed": speed, "offset": offset})
+
+func _create_person(label: String, skin: Color, clothing: Color, position: Vector3, scale_factor: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = label
+	root.position = position
+	root.scale = Vector3.ONE * scale_factor
+	add_child(root)
+	_add_person_part(root, "Body", CapsuleMesh.new(), Vector3(0, 1.12, 0), Vector3(0.48, 0.9, 0.3), clothing)
+	_add_person_part(root, "Head", SphereMesh.new(), Vector3(0, 1.92, 0), Vector3(0.27, 0.3, 0.27), skin)
+	_add_person_part(root, "Helmet", SphereMesh.new(), Vector3(0, 2.12, 0), Vector3(0.34, 0.14, 0.34), GOLD)
+	var left_arm := _make_limb(root, "Bras gauche", Vector3(-0.34, 1.45, 0), skin, 0.12, 0.62)
+	var right_arm := _make_limb(root, "Bras droit", Vector3(0.34, 1.45, 0), skin, 0.12, 0.62)
+	var left_leg := _make_limb(root, "Jambe gauche", Vector3(-0.15, 0.62, 0), STEEL, 0.14, 0.72)
+	var right_leg := _make_limb(root, "Jambe droite", Vector3(0.15, 0.62, 0), STEEL, 0.14, 0.72)
+	root.set_meta("limbs", [left_arm, right_arm, left_leg, right_leg])
+	return root
+
+func _animate_person(actor: Node3D, time_value: float, amount: float) -> void:
+	var limbs: Array = actor.get_meta("limbs", [])
+	if limbs.size() != 4:
+		return
+	var swing := sin(time_value) * amount * 0.55
+	limbs[0].rotation.x = swing
+	limbs[1].rotation.x = -swing
+	limbs[2].rotation.x = -swing
+	limbs[3].rotation.x = swing
+	actor.position.y = absf(sin(time_value * 2.0)) * amount * 0.025
+
+func _make_limb(parent: Node3D, label: String, pivot_position: Vector3, color: Color, radius: float, length: float) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = label
+	pivot.position = pivot_position
+	parent.add_child(pivot)
+	var limb := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = length
+	limb.mesh = mesh
+	limb.position = Vector3(0, -length * 0.42, 0)
+	limb.material_override = _material(color)
+	pivot.add_child(limb)
+	return pivot
+
+func _add_person_part(parent: Node3D, label: String, mesh: PrimitiveMesh, position: Vector3, dimensions: Vector3, color: Color) -> void:
+	var part := MeshInstance3D.new()
+	part.name = label
+	if mesh is CapsuleMesh:
+		mesh.radius = dimensions.x * 0.5
+		mesh.height = dimensions.y
+	part.mesh = mesh
+	part.position = position
+	part.scale = Vector3.ONE if mesh is CapsuleMesh else dimensions
+	part.material_override = _material(color)
+	parent.add_child(part)
+
+func _add_box(label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = _material(color)
+	add_child(instance)
+	return instance
+
+func _add_box_at(parent: Node3D, label: String, position: Vector3, dimensions: Vector3, color: Color) -> void:
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = _material(color)
+	parent.add_child(instance)
+
+func _add_cylinder(label: String, position: Vector3, radius: float, height: float, color: Color) -> void:
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = _material(color)
+	add_child(instance)
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.86
+	return material
