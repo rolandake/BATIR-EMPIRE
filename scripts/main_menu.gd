@@ -593,8 +593,8 @@ func _advance_project(project_index: int) -> void:
 	project["phase"] = phase_index + 1
 	var payment := int(float(contract_amount) * 0.20)
 	if phase_index == PROJECT_PHASES.size() - 1:
-		payment = contract_amount - int(project.get("revenue_received", 0)) - int(float(contract_amount) * 0.20)
-		payment = maxi(payment, 0)
+		# Le dernier règlement inclut le solde et la retenue de garantie.
+		payment = maxi(contract_amount - int(project.get("revenue_received", 0)), 0)
 	project["revenue_received"] = int(project.get("revenue_received", 0)) + payment
 	cash_balance += payment
 	if int(project["phase"]) >= PROJECT_PHASES.size():
