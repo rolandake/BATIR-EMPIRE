@@ -11,6 +11,8 @@ var nearby := ""
 var nearby_npc_name := ""
 var conversation_npc_name := ""
 var conversation_timer := 0.0
+var conversation_bubble: Node3D
+var conversation_bubble_timer := 0.0
 var socialized_npcs: Array[String] = []
 var city_seats: Array[Dictionary] = []
 var sitting := false
@@ -133,6 +135,11 @@ func _process(delta: float) -> void:
 			if part is MeshInstance3D and part.name == "TrafficWheel":
 				part.rotation.x += delta * float(vehicle["speed"]) * 1.6
 	conversation_timer = maxf(0.0, conversation_timer - delta)
+	if conversation_bubble_timer > 0.0:
+		conversation_bubble_timer = maxf(0.0, conversation_bubble_timer - delta)
+		if conversation_bubble_timer <= 0.0 and is_instance_valid(conversation_bubble):
+			conversation_bubble.queue_free()
+			conversation_bubble = null
 	for p in pedestrians:
 		var actor: Node3D = p["actor"]
 		if actor.name == conversation_npc_name and conversation_timer > 0.0:
@@ -806,6 +813,41 @@ func _set_sitting_pose() -> void:
 		if leg != null:
 			leg.rotation.x = -1.15
 
+func _show_conversation_bubble(actor: Node3D, message: String) -> void:
+	if is_instance_valid(conversation_bubble):
+		conversation_bubble.queue_free()
+	conversation_bubble = Node3D.new()
+	conversation_bubble.name = "BulleConversation"
+	conversation_bubble.position = Vector3(0,2.75,0)
+	actor.add_child(conversation_bubble)
+	var panel := MeshInstance3D.new()
+	var panel_mesh := PlaneMesh.new()
+	panel_mesh.size = Vector2(3.5,0.92)
+	panel.mesh = panel_mesh
+	panel.position = Vector3(0,0,0.02)
+	var panel_material := StandardMaterial3D.new()
+	panel_material.albedo_color = Color("#202832")
+	panel_material.roughness = 0.9
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	panel.material_override = panel_material
+	conversation_bubble.add_child(panel)
+	var caption := Label3D.new()
+	caption.name = "TexteConversation"
+	caption.text = message
+	caption.font_size = 36
+	caption.pixel_size = 0.0052
+	caption.width = 3.15
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.modulate = Color("#FFFFFF")
+	caption.outline_size = 9
+	caption.outline_modulate = Color("#111820")
+	caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	caption.position = Vector3(0,0.02,0.04)
+	conversation_bubble.add_child(caption)
+	conversation_bubble_timer = 5.2
+
 func interact() -> String:
 	match nearby:
 		"seat":
@@ -823,18 +865,30 @@ func interact() -> String:
 		"person":
 			conversation_npc_name = nearby_npc_name
 			conversation_timer = 3.2
+			var npc: Node3D = null
+			for pedestrian in pedestrians:
+				var candidate: Node3D = pedestrian["actor"]
+				if candidate.name == nearby_npc_name:
+					npc = candidate
+					break
 			if socialized_npcs.has(nearby_npc_name):
-				return nearby_npc_name + " — Vous vous saluez à nouveau. La personne s'arrête pour échanger quelques mots avec toi."
+				var repeat_message := "Content de te revoir ! Comment avancent tes projets ?"
+				if npc != null:
+					_show_conversation_bubble(npc, repeat_message)
+				return nearby_npc_name + " — " + repeat_message
 			socialized_npcs.append(nearby_npc_name)
 			social_interaction_requested.emit(nearby_npc_name)
 			var conversation_types := [
-				"Il te parle d'un chantier qui démarre bientôt et te conseille de rester attentif aux appels d'offres.",
-				"Vous échangez sur les entreprises du quartier et les besoins en rénovation.",
-				"Il te recommande un fournisseur local, tout en te rappelant de comparer les prix et la qualité.",
-				"Vous faites connaissance. Il pourrait devenir un contact utile pour tes prochaines missions."
+				"Un chantier démarre bientôt. Surveille les appels d'offres !",
+				"Les entreprises du quartier cherchent des spécialistes en rénovation.",
+				"Je connais un fournisseur local. Compare bien les prix et la qualité.",
+				"Ravi de faire ta connaissance. Restons en contact pour tes prochaines missions."
 			]
 			var conversation_index := absi(nearby_npc_name.hash()) % conversation_types.size()
-			return nearby_npc_name + " — " + conversation_types[conversation_index]
+			var dialogue := conversation_types[conversation_index]
+			if npc != null:
+				_show_conversation_bubble(npc, dialogue)
+			return nearby_npc_name + " — " + dialogue
 		"coffee":
 			economy_action_requested.emit("coffee",1500)
 			return "CAFÉ KANDORA — Commande d'un café : 1,5 k. Tu peux faire une pause et rencontrer les habitués."
