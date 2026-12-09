@@ -40,6 +40,8 @@ var relationships: Dictionary = {"mentor": 0, "colleague": 0, "client": 0, "part
 var relationship_notes: Dictionary = {}
 var personal_assets: Array = []
 var personal_asset_ledger: Array = []
+var personal_cash_balance := 0
+var personal_distribution_total := 0
 var narrative_effects: Dictionary = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
@@ -909,16 +911,48 @@ func _personal_asset_catalog() -> Array:
 		{"id":"build_house","name":"Construction d'une maison","kind":"Construction","price":22000000,"description":"Un projet personnel de construction sur ton terrain. Le bien sera ajouté à ton patrimoine à la livraison."}
 	]
 
+func _personal_distributable_profit() -> int:
+	return maxi(_business_realized_profit() - personal_distribution_total, 0)
+
+
+func _safe_dividend_amount() -> int:
+	var available_profit := _personal_distributable_profit()
+	var protected_reserve := maxi(_calculate_payroll() * 2, 1000000)
+	var cash_after_debt := maxi(cash_balance - debt - protected_reserve, 0)
+	return mini(int(floor(float(available_profit) * 0.25)), cash_after_debt)
+
+
+func _distribute_personal_dividend() -> void:
+	var amount := _safe_dividend_amount()
+	if amount <= 0:
+		_show_personal_assets()
+		return
+	cash_balance -= amount
+	personal_cash_balance += amount
+	personal_distribution_total += amount
+	personal_asset_ledger.append({"day":game_day,"type":"dividend","amount":amount,"source":"bénéfices encaissés"})
+	last_choice_summary = "DIVIDENDE : " + _format_money(amount) + " transférés de l'entreprise vers ton compte personnel."
+	_save_game()
+	_show_personal_assets()
+
+
 func _show_personal_assets() -> void:
 	_clear_screen()
 	var layout := _make_layout()
 	var profit := _business_realized_profit()
+	var dividend := _safe_dividend_amount()
 	_add_label(layout, "VIE PERSONNELLE • PATRIMOINE", 13, ACCENT)
 	_add_label(layout, "Ce que tu construis pour toi", 28)
-	_add_label(layout, "Tes biens personnels dépendent des bénéfices réellement encaissés. Un marché signé ou une créance client ne suffit pas. L'entreprise doit rester capable de payer ses charges.", 14, TEXT_MUTED)
-	_add_label(layout, "Trésorerie entreprise : " + _format_money(cash_balance), 17, ACCENT)
+	_add_label(layout, "Les bénéfices encaissés peuvent être distribués comme dividendes. L'argent personnel est séparé de la trésorerie de l'entreprise.", 14, TEXT_MUTED)
+	_add_label(layout, "Compte personnel : " + _format_money(personal_cash_balance), 22, ACCENT)
+	_add_label(layout, "Trésorerie entreprise : " + _format_money(cash_balance), 16)
 	_add_label(layout, "Dette bancaire : " + _format_money(debt), 14)
-	_add_label(layout, "Résultat encaissé cumulé des chantiers : " + _format_money(profit), 16, Color("#79C99A") if profit > 0 else Color("#FF9B83"))
+	_add_label(layout, "Résultat encaissé cumulé : " + _format_money(profit), 15, Color("#79C99A") if profit > 0 else Color("#FF9B83"))
+	_add_label(layout, "Dividendes déjà versés : " + _format_money(personal_distribution_total), 14)
+	if dividend > 0:
+		_add_button(layout, "VERSER UN DIVIDENDE • " + _format_money(dividend), _distribute_personal_dividend, true)
+	else:
+		_add_label(layout, "Aucun dividende distribuable : bénéfice disponible ou trésorerie protégée insuffisants.", 12, TEXT_MUTED)
 	_add_label(layout, "Biens personnels possédés : " + str(personal_assets.size()), 15)
 	for asset in personal_assets:
 		var ownership_status := str(asset.get("status", "Possédé"))
@@ -926,7 +960,6 @@ func _show_personal_assets() -> void:
 			ownership_status += " • Livraison prévue jour " + str(asset.get("delivery_day", 0))
 		_add_label(layout, str(asset.get("name", "Bien")) + " • " + ownership_status + " • " + _format_money(int(asset.get("price", 0))), 14)
 	_add_label(layout, "ACHETER OU CONSTRUIRE", 13, ACCENT)
-	var eligible := profit > 0 and cash_balance > debt
 	for asset in _personal_asset_catalog():
 		var price := int(asset["price"])
 		var already_owned := false
@@ -938,13 +971,13 @@ func _show_personal_assets() -> void:
 		for owned in personal_assets:
 			if str(owned.get("id", "")) == "urban_land":
 				owns_land = true
-		var can_afford := eligible and not already_owned and (not needs_land or owns_land) and cash_balance - price >= _calculate_payroll() and cash_balance - price >= 1000000
+		var can_afford := not already_owned and (not needs_land or owns_land) and personal_cash_balance >= price
 		_add_label(layout, str(asset["name"]) + " • " + _format_money(price), 17)
 		_add_label(layout, str(asset["description"]), 13, TEXT_MUTED)
 		if can_afford:
 			_add_button(layout, "ACQUÉRIR • " + str(asset["name"]), _buy_personal_asset.bind(asset), true)
 		else:
-			var reason := "Accessible après un bénéfice encaissé" if profit <= 0 else "Trésorerie insuffisante : réserve minimale de 1 M et charges à protéger"
+			var reason := "Épargne personnelle insuffisante"
 			if already_owned:
 				reason = "Déjà acquis"
 			elif needs_land and not owns_land:
@@ -952,8 +985,8 @@ func _show_personal_assets() -> void:
 			_add_label(layout, "INDISPONIBLE • " + reason, 12, Color("#FF9B83"))
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
+
 func _buy_personal_asset(asset: Dictionary) -> void:
-	var profit := _business_realized_profit()
 	var price := int(asset.get("price", 0))
 	var already_owned := false
 	for owned in personal_assets:
@@ -964,10 +997,10 @@ func _buy_personal_asset(asset: Dictionary) -> void:
 	for owned in personal_assets:
 		if str(owned.get("id", "")) == "urban_land":
 			owns_land = true
-	if profit <= 0 or already_owned or (needs_land and not owns_land) or cash_balance - price < maxi(_calculate_payroll(), 1000000) or cash_balance <= debt:
+	if already_owned or (needs_land and not owns_land) or personal_cash_balance < price:
 		_show_personal_assets()
 		return
-	cash_balance -= price
+	personal_cash_balance -= price
 	var acquired := asset.duplicate(true)
 	acquired["day"] = game_day
 	if needs_land:
@@ -976,8 +1009,8 @@ func _buy_personal_asset(asset: Dictionary) -> void:
 	else:
 		acquired["status"] = "Possédé"
 	personal_assets.append(acquired)
-	personal_asset_ledger.append({"day":game_day,"asset":str(asset.get("name","Bien")),"amount":price,"business_profit_at_purchase":profit})
-	last_choice_summary = "PATRIMOINE : tu as acquis " + str(asset.get("name","un bien")) + ". Le coût a été prélevé sur la trésorerie de l'entreprise."
+	personal_asset_ledger.append({"day":game_day,"type":"purchase","asset":str(asset.get("name","Bien")),"amount":price})
+	last_choice_summary = "PATRIMOINE : tu as acquis " + str(asset.get("name","un bien")) + ". Le coût a été prélevé sur ton compte personnel."
 	_save_game()
 	_show_personal_assets()
 
@@ -1406,9 +1439,11 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 9)
+	config.set_value("game", "save_version", 10)
 	config.set_value("game", "personal_assets", personal_assets)
 	config.set_value("game", "personal_asset_ledger", personal_asset_ledger)
+	config.set_value("game", "personal_cash_balance", personal_cash_balance)
+	config.set_value("game", "personal_distribution_total", personal_distribution_total)
 	config.set_value("game", "relationships", relationships)
 	config.set_value("game", "relationship_notes", relationship_notes)
 	config.set_value("game", "narrative_stage", narrative_stage)
@@ -1438,6 +1473,8 @@ func _load_game() -> void:
 	relationship_notes = config.get_value("game", "relationship_notes", {})
 	personal_assets = config.get_value("game", "personal_assets", [])
 	personal_asset_ledger = config.get_value("game", "personal_asset_ledger", [])
+	personal_cash_balance = int(config.get_value("game", "personal_cash_balance", 0))
+	personal_distribution_total = int(config.get_value("game", "personal_distribution_total", 0))
 	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
