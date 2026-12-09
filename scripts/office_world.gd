@@ -141,6 +141,12 @@ func _update_interaction_hint() -> void:
 		if distance < nearest_distance:
 			nearest_distance = distance
 			nearest = point
+	for worker in staff:
+		var actor: Node3D = worker["actor"]
+		var distance := Vector2(player.position.x, player.position.z).distance_to(Vector2(actor.position.x, actor.position.z))
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = {"label": actor.name, "description": "Tu échanges avec " + actor.name + " sur les priorités de l’entreprise."}
 	nearby_interaction = nearest
 	if status_label != null:
 		status_label.text = "INTERAGIR : " + str(nearest.get("label", "")) if not nearest.is_empty() else "Approche d’un poste pour interagir"
