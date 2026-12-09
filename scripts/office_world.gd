@@ -36,7 +36,7 @@ func _process(delta: float) -> void:
 	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
 	if player != null:
 		var direction := Vector3.ZERO
-		if move_direction.length() > 0.05:
+		if action_state == "idle" and move_direction.length() > 0.05:
 			var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
 			var forward := -camera_basis.z
 			var right := camera_basis.x
@@ -50,7 +50,9 @@ func _process(delta: float) -> void:
 			player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), minf(delta * 10.0, 1.0))
 			walk_clock += delta * 9.0
 			_animate_person(player, walk_clock, 1.0)
-		elif action_state != "working" and action_state != "meeting":
+		elif action_state == "working":
+			_animate_work_pose(player, elapsed)
+		elif action_state != "meeting":
 			_animate_person(player, elapsed, 0.12)
 		_update_follow_camera(delta)
 		_update_interaction_hint()
@@ -350,6 +352,14 @@ func _make_limb(parent: Node3D, label: String, pivot_position: Vector3, color: C
 	limb.material_override = _material(color)
 	pivot.add_child(limb)
 	return pivot
+
+func _animate_work_pose(actor: Node3D, time_value: float) -> void:
+	var limbs: Array = actor.get_meta("limbs", [])
+	if limbs.size() == 4:
+		var typing := sin(time_value * 13.0) * 0.07
+		limbs[0].rotation.x = 0.85 + typing
+		limbs[1].rotation.x = 0.85 - typing
+	actor.position.y = 0.0
 
 func _animate_person(actor: Node3D, time_value: float, amount: float) -> void:
 	var limbs: Array = actor.get_meta("limbs", [])
