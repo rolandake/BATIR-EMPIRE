@@ -72,3 +72,12 @@ Corruption appears only as a fictional decision-and-consequence system. The game
 - The project view records reminders and disputes; the company finance view separately displays pending guarantees and disputed receivables.
 - The save format is version 6. New payment fields are optional with safe defaults so existing payment histories remain readable.
 - These mechanisms are fictional game rules. They do not represent actual legal remedies, contract clauses, guarantee periods or accounting treatment.
+
+## 3D living office — first playable slice
+
+- The company hub now includes a dedicated explorable 3D office scene rather than relying only on management text screens.
+- The first scene is assembled from procedural 3D meshes: floor and walls, glass partition, reception desk, workstations, monitors, keyboards, chairs, filing cabinets, planning board and plants.
+- The player is represented by a visible third-person character with a simple articulated body. Four on-screen directional controls move the character around the office on Android.
+- Three visible staff characters animate continuously and follow office routes, giving the headquarters a sense of activity even before the full simulation systems are connected.
+- The camera uses a fixed elevated perspective for a readable mobile view. This is a first art-and-gameplay blockout: dedicated character models, richer materials, facial animation, sound, walk cycles, collisions, interactive furniture and the construction-site environment are planned as subsequent iterations.
+- The 3D office is entered from the company dashboard; the existing financial, recruitment, tender and project management systems remain available from the dashboard.
