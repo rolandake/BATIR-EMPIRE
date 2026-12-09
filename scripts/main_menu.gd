@@ -806,6 +806,39 @@ func _add_hq_navigation(parent: Control) -> void:
 
 
 func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -> void:
+	var dialogue_panel := PanelContainer.new()
+	dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	dialogue_panel.anchor_left = 0.30
+	dialogue_panel.anchor_right = 0.98
+	dialogue_panel.anchor_top = 1.0
+	dialogue_panel.anchor_bottom = 1.0
+	dialogue_panel.offset_top = -235
+	dialogue_panel.offset_bottom = -108
+	dialogue_panel.add_theme_stylebox_override("panel", _dialogue_panel_style())
+	dialogue_panel.visible = false
+	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(dialogue_panel)
+
+	var dialogue_column := VBoxContainer.new()
+	dialogue_column.add_theme_constant_override("separation", 8)
+	dialogue_panel.add_child(dialogue_column)
+	var speaker := Label.new()
+	speaker.text = "ÉCHANGE AU SIÈGE"
+	speaker.add_theme_font_size_override("font_size", 15)
+	speaker.add_theme_color_override("font_color", ACCENT)
+	dialogue_column.add_child(speaker)
+	var speech := Label.new()
+	speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	speech.custom_minimum_size = Vector2(0, 62)
+	speech.add_theme_font_size_override("font_size", 17)
+	speech.add_theme_color_override("font_color", TEXT_MAIN)
+	dialogue_column.add_child(speech)
+	var close_button := Button.new()
+	close_button.text = "FERMER"
+	close_button.custom_minimum_size = Vector2(0, 38)
+	close_button.add_theme_font_size_override("font_size", 14)
+	dialogue_column.add_child(close_button)
+
 	var button := Button.new()
 	button.text = "INTERAGIR"
 	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -825,7 +858,18 @@ func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -
 	button.add_theme_stylebox_override("normal", style)
 	button.pressed.connect(func():
 		var message: String = str(office.call("interact"))
-		hint.text = message
+		if message.is_empty():
+			return
+		speech.text = message
+		speaker.text = "ÉCHANGE AU SIÈGE"
+		dialogue_panel.visible = true
+		button.visible = false
+		hint.text = "Dialogue affiché à l’écran. Ferme la fenêtre pour reprendre."
+	)
+	close_button.pressed.connect(func():
+		dialogue_panel.visible = false
+		button.visible = true
+		hint.text = "Tu peux reprendre tes déplacements."
 	)
 	parent.add_child(button)
 
