@@ -344,6 +344,30 @@ func _build_people() -> void:
 		var side_offset := 0.75 if i%2==0 else -0.75
 		var route := [start,start+Vector3(2.8,0,side_offset),start+Vector3(5.6,0,0),start+Vector3(2.8,0,-side_offset)]
 		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.72+float(i%4)*0.12,"pause":float(i%3)*0.18})
+	# Vie de quartier : petits flux piétons autour de la place et des commerces.
+	var plaza_routes := [
+		[Vector3(-4.8,0,16.5),Vector3(-2.0,0,18.2),Vector3(1.0,0,17.0),Vector3(-1.5,0,15.8)],
+		[Vector3(4.8,0,21.0),Vector3(2.0,0,19.2),Vector3(-1.0,0,20.4),Vector3(1.5,0,21.8)],
+		[Vector3(-3.5,0,21.5),Vector3(-1.5,0,19.8),Vector3(1.8,0,21.0),Vector3(3.4,0,19.3)],
+		[Vector3(3.8,0,15.8),Vector3(1.6,0,17.2),Vector3(-1.8,0,16.0),Vector3(-3.6,0,18.0)]
+	]
+	for i in range(plaza_routes.size()):
+		var route: Array = plaza_routes[i]
+		var npc := _person("Habitant place %02d" % (i+1),skin_tones[(i+1)%skin_tones.size()],outfits[(i+2)%outfits.size()])
+		npc.scale = Vector3(0.94,0.98,0.94)
+		npc.position = route[0]
+		add_child(npc)
+		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.48+float(i%3)*0.1,"pause":0.7+float(i)*0.35})
+	var cafe_routes := [
+		[Vector3(-13.0,0,-7.5),Vector3(-11.0,0,-7.1),Vector3(-10.0,0,-8.0),Vector3(-12.0,0,-8.2)],
+		[Vector3(-5.0,0,-7.3),Vector3(-7.0,0,-7.0),Vector3(-8.0,0,-8.0),Vector3(-6.0,0,-8.2)]
+	]
+	for i in range(cafe_routes.size()):
+		var route: Array = cafe_routes[i]
+		var npc := _person("Client café %02d" % (i+1),skin_tones[(i+2)%skin_tones.size()],outfits[(i+3)%outfits.size()])
+		npc.position = route[0]
+		add_child(npc)
+		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.38+float(i)*0.12,"pause":1.1+float(i)*0.5})
 
 func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	var actor := Node3D.new()
@@ -723,7 +747,14 @@ func interact() -> String:
 				return nearby_npc_name + " — Vous vous saluez à nouveau. La conversation reprend naturellement, sans nouveau bonus automatique."
 			socialized_npcs.append(nearby_npc_name)
 			social_interaction_requested.emit(nearby_npc_name)
-			return nearby_npc_name + " — Vous échangez quelques mots dans le quartier. Cette nouvelle rencontre enrichit ton réseau professionnel."
+			var conversation_types := [
+				"Il te parle d'un chantier qui démarre bientôt et te conseille de rester attentif aux appels d'offres.",
+				"Vous échangez sur les entreprises du quartier et les besoins en rénovation.",
+				"Il te recommande un fournisseur local, tout en te rappelant de comparer les prix et la qualité.",
+				"Vous faites connaissance. Il pourrait devenir un contact utile pour tes prochaines missions."
+			]
+			var conversation_index := absi(nearby_npc_name.hash()) % conversation_types.size()
+			return nearby_npc_name + " — " + conversation_types[conversation_index]
 		"coffee":
 			economy_action_requested.emit("coffee",1500)
 			return "CAFÉ KANDORA — Commande d'un café : 1,5 k. Tu peux faire une pause et rencontrer les habitués."
