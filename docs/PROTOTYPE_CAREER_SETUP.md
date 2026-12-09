@@ -1,0 +1,24 @@
+# Prototype jouable — création d'entreprise
+
+## Inclus dans cette tranche
+- Choix entre mode Carrière et mode Libre depuis le menu.
+- Création du profil du dirigeant et choix d'une spécialité BTP.
+- Saisie du nom de l'entreprise.
+- En mode Carrière : capital initial de 2 500 000 FCFA et choix d'un prêt de 0, 2 ou 5 millions FCFA.
+- En mode Libre : capital initial de 25 000 000 FCFA, sans dette initiale.
+- Tableau de bord affichant le profil, la trésorerie et la dette.
+- Sauvegarde locale versionnée (format ConfigFile, version 1) et reprise de partie.
+
+## Limites connues
+- Les remboursements, intérêts, salaires et charges ne sont pas encore simulés.
+- Le tableau de bord annonce la prochaine étape (recrutement et premier appel d'offres) ; ces systèmes ne sont pas encore intégrés.
+- Les montants sont des paramètres provisoires de gameplay, pas des conseils bancaires ni des données économiques réelles.
+- Les contrôles Android, l'import Godot et l'export APK restent à vérifier sur une installation Godot 4.
+
+## Scénarios de vérification manuelle
+1. Ouvrir le projet et lancer la scène principale.
+2. Démarrer une Carrière ; vérifier que les deux champs obligatoires bloquent une création vide.
+3. Créer une entreprise avec chacun des trois choix de prêt ; contrôler la trésorerie et la dette affichées.
+4. Revenir au menu puis reprendre la partie ; vérifier la restauration des données.
+5. Démarrer le Mode Libre ; vérifier les 25 000 000 FCFA et l'absence de dette.
+6. Fermer puis relancer l'application ; vérifier que la sauvegarde locale est toujours disponible.
