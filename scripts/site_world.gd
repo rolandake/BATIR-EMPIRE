@@ -283,6 +283,9 @@ func _update_delivery(delta: float) -> void:
 	for i in range(delivery_sacks.size()):
 		var item: Dictionary = delivery_sacks[i]
 		var sack: MeshInstance3D = item["node"]
+		if i * 2 >= cement_stock_count:
+			sack.visible = false
+			continue
 		var item_start := float(i) / float(delivery_sacks.size())
 		var item_progress := clampf((progress - item_start * 0.45) / 0.55, 0.0, 1.0)
 		if item_progress > 0.0:
