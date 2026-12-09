@@ -263,6 +263,9 @@ func _show_validation_error(message: String) -> void:
 	dialog.popup_centered()
 
 func _show_dashboard() -> void:
+	_show_office_3d()
+
+func _show_company_dashboard() -> void:
 	_clear_screen()
 	var layout := _make_layout()
 	_add_label(layout, "SIÈGE SOCIAL • KANDORA", 13, ACCENT)
@@ -290,7 +293,7 @@ func _show_dashboard() -> void:
 	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
-	_add_button(layout, "VISITER LE SIÈGE EN 3D", _show_office_3d)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard)
 	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_site_3d, true)
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
 	_add_label(layout, "Structurer ton entreprise", 22)
@@ -323,27 +326,28 @@ func _show_office_3d() -> void:
 	add_child(overlay)
 
 	var title := Label.new()
-	title.text = "SIÈGE SOCIAL • KANDORA"
+	title.text = company_name.to_upper() + " • SIÈGE SOCIAL"
 	title.position = Vector2(16, 18)
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", Color("#F2A900"))
 	overlay.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "Flèches : déplacement • INTERAGIR : travailler, discuter, réunion."
+	hint.text = "Trésorerie : " + _format_money(cash_balance) + "  •  Jour " + str(game_day) + "  •  Réputation " + str(reputation) + "/100"
 	hint.position = Vector2(16, 46)
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color("#FFFFFF"))
 	overlay.add_child(hint)
 
 	var back := Button.new()
-	back.text = "← RETOUR"
+	back.text = "SYNTHÈSE"
 	back.position = Vector2(16, 82)
-	back.custom_minimum_size = Vector2(132, 54)
-	back.add_theme_font_size_override("font_size", 16)
-	back.pressed.connect(_show_dashboard)
+	back.custom_minimum_size = Vector2(112, 42)
+	back.add_theme_font_size_override("font_size", 14)
+	back.pressed.connect(_show_company_dashboard)
 	overlay.add_child(back)
 
+	_add_hq_navigation(overlay)
 	_add_office_direction_button(overlay, "◀", office, Vector2(-1, 0), Vector4(-142, -148, -72, -88))
 	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector4(-68, -218, 2, -158))
 	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-68, -78, 2, -18))
@@ -568,6 +572,47 @@ func _dialogue_panel_style() -> StyleBoxFlat:
 	style.content_margin_top = 12
 	style.content_margin_bottom = 10
 	return style
+
+
+func _add_hq_navigation(parent: Control) -> void:
+	var nav := GridContainer.new()
+	nav.columns = 3
+	nav.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	nav.anchor_left = 0.025
+	nav.anchor_right = 0.975
+	nav.offset_top = 132
+	nav.offset_bottom = 244
+	nav.add_theme_constant_override("h_separation", 8)
+	nav.add_theme_constant_override("v_separation", 7)
+	parent.add_child(nav)
+	var entries: Array[Dictionary] = [
+		{"label": "ÉQUIPE", "action": _show_recruitment},
+		{"label": "MARCHÉS", "action": _show_tenders},
+		{"label": "CHANTIERS", "action": _show_projects},
+		{"label": "STOCK", "action": _show_suppliers},
+		{"label": "FINANCES", "action": _show_finances},
+		{"label": "SYNTHÈSE", "action": _show_company_dashboard},
+	]
+	for entry in entries:
+		var button := Button.new()
+		button.text = str(entry["label"])
+		button.custom_minimum_size = Vector2(0, 48)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 13)
+		button.add_theme_color_override("font_color", TEXT_MAIN)
+		var normal := StyleBoxFlat.new()
+		normal.bg_color = Color("#222832")
+		normal.bg_color.a = 0.96
+		normal.border_color = Color("#697887")
+		normal.set_border_width_all(1)
+		normal.set_corner_radius_all(10)
+		button.add_theme_stylebox_override("normal", normal)
+		var hover := normal.duplicate()
+		hover.bg_color = Color("#343D49")
+		button.add_theme_stylebox_override("hover", hover)
+		button.pressed.connect(entry["action"])
+		nav.add_child(button)
+
 
 func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -> void:
 	var button := Button.new()
