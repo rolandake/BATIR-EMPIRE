@@ -10,6 +10,10 @@ var move_direction := Vector2.ZERO
 var nearby := ""
 var nearby_npc_name := ""
 var socialized_npcs: Array[String] = []
+var city_seats: Array[Dictionary] = []
+var sitting := false
+var seat_position := Vector3.ZERO
+var seat_rotation := 0.0
 var driving := false
 var car_owned := false
 var personal_cash := 0
@@ -73,7 +77,7 @@ func _process(delta: float) -> void:
 	forward.y = 0
 	right.y = 0
 	var dir := (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
-	if dir.length() > 0.05:
+	if dir.length() > 0.05 and not sitting:
 		var travel := dir * (10.0 if driving else 4.2) * delta
 		var candidate := player.position + travel
 		candidate.x = clampf(candidate.x, -36, 36)
@@ -93,7 +97,11 @@ func _process(delta: float) -> void:
 		if driving and car != null:
 			car.position = player.position
 			car.rotation.y = player.rotation.y
-	_animate_actor(player, clock, dir.length() > 0.05 and not driving)
+	_animate_actor(player, clock, dir.length() > 0.05 and not driving and not sitting)
+	if sitting:
+		player.position = seat_position
+		player.rotation.y = seat_rotation
+		_set_sitting_pose()
 	camera.global_position = camera.global_position.lerp(player.global_position + (Vector3(0, 8, 13) if driving else Vector3(0, 7, 10)), delta * 4)
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_update_nearby()
@@ -217,6 +225,9 @@ func _build_city() -> void:
 	_bus_stop(Vector3(15,0,7.4))
 	_bench(Vector3(-4,0.28,18),0.0)
 	_bench(Vector3(4,0.28,18),PI)
+	# Deux assises extérieures devant le café pour prendre une pause dans le quartier.
+	_bench(Vector3(-13.0,0.28,-7.2),0.0)
+	_bench(Vector3(-5.0,0.28,-7.2),PI)
 	_traffic_signal(Vector3(6,0,-12.5))
 	_traffic_signal(Vector3(-6,0,-25.5))
 	_build_clouds()
@@ -311,6 +322,7 @@ func _bench(pos: Vector3, angle: float) -> void:
 	_box_child(bench,"Dossier banc",Vector3(0,0.85,-0.22),Vector3(2.1,0.72,0.12),Color("#805B40"))
 	for x in [-0.78,0.78]:
 		_box_child(bench,"Pied banc",Vector3(x,0.2,0),Vector3(0.12,0.42,0.48),Color("#48535A"))
+	city_seats.append({"position": pos + Vector3(0,0,0.08), "rotation": angle})
 
 func _traffic_signal(pos: Vector3) -> void:
 	_cylinder(pos+Vector3(0,1.8,0),0.07,3.6,Color("#424A50"))
@@ -732,16 +744,62 @@ func _update_nearby() -> void:
 		if distance < closest_distance:
 			closest_distance = distance
 			nearby_npc_name = actor.name
+	if sitting:
+		nearby = "seat"
+		return
 	if not nearby_npc_name.is_empty():
 		nearby = "person"
-	elif Vector2(p.x+9,p.z+11).length()<7: nearby = "coffee"
+	else:
+		var nearest_seat_distance := 1.8
+		var has_nearby_seat := false
+		for seat in city_seats:
+			var seat_pos: Vector3 = seat["position"]
+			var seat_distance := Vector2(p.x-seat_pos.x,p.z-seat_pos.z).length()
+			if seat_distance < nearest_seat_distance:
+				nearest_seat_distance = seat_distance
+				seat_position = seat_pos
+				seat_rotation = float(seat["rotation"])
+				has_nearby_seat = true
+		if has_nearby_seat:
+			nearby = "seat"
+		elif Vector2(p.x+9,p.z+11).length()<7: nearby = "coffee"
 	elif Vector2(p.x-9,p.z-13).length()<7: nearby = "dealer"
 	elif car_owned and Vector2(p.x-14,p.z-9).length()<4: nearby = "enter_car"
 	elif Vector2(p.x-8,p.z+11).length()<7: nearby = "grocery"
 	else: nearby = ""
 
+			elif Vector2(p.x-9,p.z-13).length()<7: nearby = "dealer"
+			elif car_owned and Vector2(p.x-14,p.z-9).length()<4: nearby = "enter_car"
+			elif Vector2(p.x-8,p.z+11).length()<7: nearby = "grocery"
+			else: nearby = ""
+
+func _set_sitting_pose() -> void:
+	var body := player.get_node_or_null("Corps") as Node3D
+	if body != null:
+		body.rotation.x = -0.10
+	for side in [-1,1]:
+		var arm := player.get_node_or_null("ArmLeft" if side < 0 else "ArmRight") as Node3D
+		var leg := player.get_node_or_null("LegLeft" if side < 0 else "LegRight") as Node3D
+		if arm != null:
+			arm.rotation.x = -0.72
+			arm.rotation.z = float(side) * -0.12
+		if leg != null:
+			leg.rotation.x = -1.15
+
 func interact() -> String:
 	match nearby:
+		"seat":
+			if sitting:
+				sitting = false
+				var body := player.get_node_or_null("Corps") as Node3D
+				if body != null: body.rotation = Vector3.ZERO
+				return "Tu te relèves et reprends ta promenade dans Kandora."
+			sitting = true
+			move_direction = Vector2.ZERO
+			player.position = seat_position
+			player.rotation.y = seat_rotation
+			_set_sitting_pose()
+			return "Tu t'installes pour te reposer quelques instants. Tu peux profiter de la place et observer la vie du quartier. Appuie de nouveau sur INTERAGIR pour te relever."
 		"person":
 			if socialized_npcs.has(nearby_npc_name):
 				return nearby_npc_name + " — Vous vous saluez à nouveau. La conversation reprend naturellement, sans nouveau bonus automatique."
