@@ -752,10 +752,10 @@ func _dialogue_panel_style() -> StyleBoxFlat:
 func _add_hq_navigation(parent: Control) -> void:
 	var nav_panel := PanelContainer.new()
 	nav_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	nav_panel.anchor_left = 0.62
-	nav_panel.anchor_right = 0.98
-	nav_panel.offset_top = 14
-	nav_panel.offset_bottom = 126
+	nav_panel.anchor_left = 0.015
+	nav_panel.anchor_right = 0.285
+	nav_panel.offset_top = 132
+	nav_panel.offset_bottom = 326
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("#111820")
 	panel_style.bg_color.a = 0.92
@@ -770,7 +770,7 @@ func _add_hq_navigation(parent: Control) -> void:
 	parent.add_child(nav_panel)
 
 	var nav := GridContainer.new()
-	nav.columns = 3
+	nav.columns = 2
 	nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav.add_theme_constant_override("h_separation", 8)
 	nav.add_theme_constant_override("v_separation", 7)
@@ -786,9 +786,9 @@ func _add_hq_navigation(parent: Control) -> void:
 	for entry in entries:
 		var button := Button.new()
 		button.text = str(entry["label"])
-		button.custom_minimum_size = Vector2(0, 40)
+		button.custom_minimum_size = Vector2(0, 48)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_font_size_override("font_size", 15)
 		button.add_theme_color_override("font_color", TEXT_MAIN)
 		var normal := StyleBoxFlat.new()
 		normal.bg_color = Color("#222832")
