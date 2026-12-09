@@ -25,17 +25,23 @@ var meeting_active := false
 var city_traffic: Array[Dictionary] = []
 var city_pedestrians: Array[Dictionary] = []
 var company_display_name := "VOTRE ENTREPRISE"
+var owned_personal_assets: Array = []
+var personal_property_root: Node3D
 
 func _ready() -> void:
 	_build_environment()
 	_build_city_exterior()
 	_build_office()
+	_build_personal_property()
 	_build_camera()
 
 func set_company_name(value: String) -> void:
 	company_display_name = value.strip_edges()
 	if company_display_name.is_empty():
 		company_display_name = "VOTRE ENTREPRISE"
+
+func set_personal_assets(value: Array) -> void:
+	owned_personal_assets = value.duplicate(true)
 
 func set_move_direction(direction: Vector2) -> void:
 	move_direction = direction.normalized()
@@ -54,8 +60,8 @@ func _process(delta: float) -> void:
 			direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
 		if direction.length() > 0.05:
 			player.position += direction * 3.5 * delta
-			player.position.x = clampf(player.position.x, -7.2, 7.2)
-			player.position.z = clampf(player.position.z, -5.7, 5.7)
+			player.position.x = clampf(player.position.x, -7.2, 22.0)
+			player.position.z = clampf(player.position.z, -5.7, 9.0)
 			player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), minf(delta * 10.0, 1.0))
 			walk_clock += delta * 9.0
 			_animate_person(player, walk_clock, 1.0)
@@ -287,6 +293,113 @@ func _build_city_exterior() -> void:
 	sign_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(sign_text)
 
+
+
+
+func _build_personal_property() -> void:
+	var owns_car := false
+	var owns_land := false
+	var owns_house := false
+	var house_under_construction := false
+	for asset in owned_personal_assets:
+		var asset_id := str(asset.get("id", ""))
+		if asset_id == "used_car" or asset_id == "new_car":
+			owns_car = true
+		if asset_id == "urban_land":
+			owns_land = true
+		if asset_id == "starter_house":
+			owns_house = true
+		if asset_id == "build_house":
+			if str(asset.get("status", "")) == "Livré":
+				owns_house = true
+			else:
+				house_under_construction = true
+	if not owns_car and not owns_land and not owns_house and not house_under_construction:
+		return
+	personal_property_root = Node3D.new()
+	personal_property_root.name = "Personal property district"
+	add_child(personal_property_root)
+	_add_box_to(personal_property_root, "Private access road", Vector3(12.0, -0.02, 1.0), Vector3(9.0, 0.08, 5.8), Color("#454C52"))
+	_add_box_to(personal_property_root, "Parking bay", Vector3(10.0, 0.025, 1.0), Vector3(4.2, 0.08, 3.6), Color("#777D80"))
+	for line_z in [-0.78, 2.78]:
+		_add_box_to(personal_property_root, "Parking marking", Vector3(10.0, 0.075, line_z), Vector3(4.2, 0.025, 0.07), Color("#E8E5D8"))
+	if owns_car:
+		_create_personal_car(Vector3(10.0, 0.12, 1.0), Color("#D87936") if _has_personal_asset("new_car") else Color("#7C8992"))
+	if owns_land or owns_house or house_under_construction:
+		_add_box_to(personal_property_root, "Private residential plot", Vector3(18.0, 0.015, -1.5), Vector3(9.0, 0.08, 8.0), Color("#82916D"))
+		for edge in [-5.5, 2.5]:
+			_add_box_to(personal_property_root, "Plot boundary", Vector3(18.0, 0.42, edge), Vector3(9.0, 0.8, 0.12), Color("#D0C8B8"))
+		for edge_x in [13.5, 22.5]:
+			_add_box_to(personal_property_root, "Plot side boundary", Vector3(edge_x, 0.42, -1.5), Vector3(0.12, 0.8, 8.0), Color("#D0C8B8"))
+		if owns_house:
+			_create_personal_house(Vector3(18.0, 0.08, -1.5), false)
+		elif house_under_construction:
+			_create_personal_house(Vector3(18.0, 0.08, -1.5), true)
+	var property_label := Label3D.new()
+	property_label.text = "TON PATRIMOINE"
+	property_label.font_size = 38
+	property_label.pixel_size = 0.008
+	property_label.modulate = Color("#F2A900")
+	property_label.position = Vector3(15.0, 2.8, 4.0)
+	personal_property_root.add_child(property_label)
+	_add_interaction("Garage et propriété personnelle", Vector3(10.0, 0, 4.0), "property", Vector3(10.0, 0, 4.0), 0.0)
+
+
+func _has_personal_asset(asset_id: String) -> bool:
+	for asset in owned_personal_assets:
+		if str(asset.get("id", "")) == asset_id:
+			return true
+	return false
+
+
+func _create_personal_car(position: Vector3, paint: Color) -> void:
+	var car := Node3D.new()
+	car.name = "Owned personal vehicle"
+	car.position = position
+	personal_property_root.add_child(car)
+	var body := _add_box_to(car, "Car body", Vector3(0, 0.58, 0), Vector3(1.9, 0.62, 3.8), paint)
+	body.material_override = _surface_material(paint, 0.28, 0.32)
+	var cabin := _add_box_to(car, "Car cabin", Vector3(0, 1.12, -0.18), Vector3(1.48, 0.72, 1.95), Color("#344B5A"))
+	cabin.material_override = _surface_material(Color("#52788A", 0.88), 0.16, 0.28, true)
+	_add_box_to(car, "Front windshield", Vector3(0, 1.13, -1.18), Vector3(1.36, 0.52, 0.035), Color("#9BBAC5"))
+	_add_box_to(car, "Rear windshield", Vector3(0, 1.13, 0.82), Vector3(1.36, 0.52, 0.035), Color("#9BBAC5"))
+	for side in [-1.0, 1.0]:
+		for axle in [-1.25, 1.25]:
+			var wheel := MeshInstance3D.new()
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = 0.36
+			mesh.bottom_radius = 0.36
+			mesh.height = 0.18
+			wheel.mesh = mesh
+			wheel.position = Vector3(side * 0.96, 0.36, axle)
+			wheel.rotation.z = PI * 0.5
+			wheel.material_override = _material(Color("#202328"))
+			car.add_child(wheel)
+	for side in [-1.0, 1.0]:
+		_add_box_to(car, "Headlamp", Vector3(side * 0.62, 0.58, -1.92), Vector3(0.38, 0.18, 0.06), Color("#F4E9C8"))
+		_add_box_to(car, "Rear lamp", Vector3(side * 0.62, 0.58, 1.92), Vector3(0.34, 0.18, 0.06), Color("#B84E43"))
+
+
+func _create_personal_house(position: Vector3, under_construction: bool) -> void:
+	var house := Node3D.new()
+	house.name = "Owned family house"
+	house.position = position
+	personal_property_root.add_child(house)
+	var wall_color := Color("#B9B7AE") if not under_construction else Color("#8C9292")
+	_add_box_to(house, "House foundation", Vector3(0, 0.18, 0), Vector3(5.2, 0.36, 4.8), Color("#777D80"))
+	_add_box_to(house, "House walls", Vector3(0, 1.65, 0), Vector3(5.0, 2.7, 4.6), wall_color)
+	_add_box_to(house, "House front door", Vector3(0, 1.1, -2.32), Vector3(0.85, 2.0, 0.08), Color("#644936"))
+	for window_x in [-1.55, 1.55]:
+		var window := _add_box_to(house, "House window", Vector3(window_x, 1.75, -2.34), Vector3(1.0, 0.92, 0.06), Color("#6D9AAE"))
+		window.material_override = _surface_material(Color("#83B0C1", 0.85), 0.18, 0.2, true)
+	var roof := _add_box_to(house, "House roof", Vector3(0, 3.15, 0), Vector3(5.7, 0.28, 5.2), Color("#7C4638") if not under_construction else Color("#555D62"))
+	roof.rotation.z = 0.0
+	_add_box_to(house, "Roof ridge", Vector3(0, 3.38, 0), Vector3(0.16, 0.25, 5.3), Color("#303941"))
+	if under_construction:
+		for column_x in [-2.35, 2.35]:
+			_add_box_to(house, "Unfinished concrete column", Vector3(column_x, 2.0, 2.0), Vector3(0.22, 3.8, 0.22), Color("#92999A"))
+		for scaffold_x in [-2.8, 2.8]:
+			_add_box_to(house, "Construction scaffold", Vector3(scaffold_x, 1.8, 0), Vector3(0.12, 3.4, 0.12), Color("#D29A3D"))
 
 func _create_city_car(position: Vector3, paint: Color, speed: float) -> void:
 	var car := Node3D.new()
