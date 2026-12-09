@@ -105,17 +105,35 @@ func _process(delta: float) -> void:
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#8D9BA6")
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#DCE4EA")
-	environment.ambient_light_energy = 0.8
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#31516E")
+	sky_material.sky_horizon_color = Color("#B8C7D0")
+	sky_material.ground_bottom_color = Color("#3A4147")
+	sky_material.ground_horizon_color = Color("#A3A9AA")
+	sky_material.sun_angle_max = 18.0
+	sky_material.use_debanding = true
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.85
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.05
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.22
+	environment.glow_strength = 0.55
+	environment.glow_bloom = 0.04
 	world_env.environment = environment
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.35
+	sun.light_color = Color("#FFF0D9")
 	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 55.0
+	sun.angular_distance = 0.35
 	add_child(sun)
 
 
@@ -123,6 +141,10 @@ func _build_city_exterior() -> void:
 	# Modern Kandora skyline, visible through the headquarters glass facade.
 	_add_box("City avenue", Vector3(-13.2, -0.10, -1.0), Vector3(5.8, 0.18, 34.0), Color("#343B43"))
 	_add_box("Avenue center marking", Vector3(-13.2, 0.005, -1.0), Vector3(0.10, 0.02, 34.0), Color("#E5D8A8"))
+	for mark_index in range(12):
+		_add_box("Broken road lane marking", Vector3(-13.2, 0.012, -16.0 + float(mark_index) * 3.0), Vector3(0.07, 0.025, 1.25), Color("#E8E3D1"))
+	_add_box("Road edge line", Vector3(-10.75, 0.012, -1.0), Vector3(0.055, 0.025, 34.0), Color("#D6DCE0"))
+	_add_box("Road edge line", Vector3(-15.65, 0.012, -1.0), Vector3(0.055, 0.025, 34.0), Color("#D6DCE0"))
 	_add_box("City sidewalk", Vector3(-9.9, 0.02, -1.0), Vector3(1.0, 0.12, 34.0), Color("#AEB6BC"))
 	_add_box("Opposite sidewalk", Vector3(-16.5, 0.02, -1.0), Vector3(0.8, 0.12, 34.0), Color("#AEB6BC"))
 	var building_data := [
@@ -136,11 +158,21 @@ func _build_city_exterior() -> void:
 		var center := Vector3(float(data["x"]), float(data["h"]) * 0.5, float(data["z"]))
 		_add_box("Modern city building %d" % index, center, Vector3(float(data["w"]), float(data["h"]), float(data["d"])), data["c"])
 		_add_box("Building roof edge %d" % index, center + Vector3(0, float(data["h"]) * 0.5 + 0.12, 0), Vector3(float(data["w"]) + 0.25, 0.24, float(data["d"]) + 0.25), Color("#303B46"))
-		# Repeated blue-grey glazing gives the distant blocks a contemporary office look.
+		_add_box("Building podium %d" % index, Vector3(float(data["x"]), 0.65, float(data["z"])), Vector3(float(data["w"]) + 0.12, 1.3, float(data["d"]) + 0.12), Color("#56616A"))
+		# Contemporary curtain-wall rhythm: reflective glass, mullions and slab bands.
 		for floor_index in range(int(float(data["h"]) / 2.5)):
-			for window_index in range(2):
-				var window_z := float(data["z"]) - float(data["d"]) * 0.28 + float(window_index) * float(data["d"]) * 0.55
-				_add_box("City facade glazing", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.035, 1.4 + float(floor_index) * 2.5, window_z), Vector3(0.07, 1.25, 1.65), Color("#426477"))
+			var floor_y := 1.4 + float(floor_index) * 2.5
+			_add_box("Facade slab band", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.055, floor_y + 0.82, float(data["z"])), Vector3(0.12, 0.10, float(data["d"]) + 0.10), Color("#D0D4D5"))
+			for window_index in range(3):
+				var window_z := float(data["z"]) - float(data["d"]) * 0.36 + float(window_index) * float(data["d"]) * 0.36
+				var glass := _add_box("City facade glazing", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.045, floor_y, window_z), Vector3(0.055, 1.25, 0.92), Color("#426477"))
+				glass.material_override = _surface_material(Color("#63899B", 0.82), 0.16, 0.42, true)
+				_add_box("Window vertical mullion", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.09, floor_y, window_z - 0.49), Vector3(0.10, 1.38, 0.055), Color("#303C48"))
+		for fin_index in range(4):
+			var fin_z := float(data["z"]) - float(data["d"]) * 0.42 + float(fin_index) * float(data["d"]) * 0.28
+			_add_box("Facade vertical fin", Vector3(float(data["x"]) + float(data["w"]) * 0.5 + 0.10, float(data["h"]) * 0.5, fin_z), Vector3(0.16, float(data["h"]), 0.12), Color("#394A58"))
+		_add_box("Roof mechanical room", Vector3(float(data["x"]), float(data["h"]) + 0.9, float(data["z"])), Vector3(float(data["w"]) * 0.38, 1.5, float(data["d"]) * 0.35), Color("#707C83"))
+		_add_box("Roof parapet", Vector3(float(data["x"]), float(data["h"]) + 0.18, float(data["z"]) + float(data["d"]) * 0.48), Vector3(float(data["w"]), 0.38, 0.12), Color("#303B46"))
 	# Street furniture and planted trees along the avenue.
 	for lamp_index in range(4):
 		var z_pos := -13.0 + float(lamp_index) * 8.0
@@ -152,7 +184,15 @@ func _build_city_exterior() -> void:
 		lamp_material.emission = Color("#D7B96D")
 	for tree_index in range(5):
 		var tree_z := -14.0 + float(tree_index) * 6.0
-		_add_box("Street tree trunk", Vector3(-10.0, 1.0, tree_z), Vector3(0.24, 2.0, 0.24), Color("#76563E"))
+		var trunk := MeshInstance3D.new()
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.10
+		trunk_mesh.bottom_radius = 0.17
+		trunk_mesh.height = 2.0
+		trunk.mesh = trunk_mesh
+		trunk.position = Vector3(-10.0, 1.0, tree_z)
+		trunk.material_override = _material(Color("#76563E"))
+		add_child(trunk)
 		var crown := MeshInstance3D.new()
 		var crown_mesh := SphereMesh.new()
 		crown_mesh.radius = 1.0
@@ -204,8 +244,14 @@ func _create_city_car(position: Vector3, paint: Color, speed: float) -> void:
 	cabin_mesh.size = Vector3(1.18, 0.48, 1.25)
 	cabin.mesh = cabin_mesh
 	cabin.position = Vector3(0, 0.88, -0.12)
-	cabin.material_override = _material(Color("#567080"))
+	cabin.material_override = _surface_material(Color("#527184", 0.72), 0.12, 0.35, true)
 	car.add_child(cabin)
+	_add_box_to(car, "Front bumper", Vector3(0, 0.30, -1.32), Vector3(1.40, 0.16, 0.12), Color("#30363D"))
+	_add_box_to(car, "Front grille", Vector3(0, 0.46, -1.34), Vector3(0.48, 0.15, 0.035), Color("#20262C"))
+	for side in [-1.0, 1.0]:
+		_add_box_to(car, "Headlamp", Vector3(side * 0.51, 0.52, -1.34), Vector3(0.24, 0.15, 0.045), Color("#F7E8B7"))
+		_add_box_to(car, "Rear lamp", Vector3(side * 0.52, 0.52, 1.34), Vector3(0.22, 0.15, 0.045), Color("#B84E43"))
+		_add_box_to(car, "Side mirror", Vector3(side * 0.68, 0.78, -0.55), Vector3(0.16, 0.10, 0.22), paint)
 	for side in [-1.0, 1.0]:
 		for axle in [-0.82, 0.82]:
 			var wheel := MeshInstance3D.new()
@@ -375,6 +421,27 @@ func _apply_sitting_pose(actor: Node3D, sitting: bool) -> void:
 			for limb in limbs:
 				limb.rotation = Vector3.ZERO
 
+func _add_box_to(parent: Node3D, label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = _material(color)
+	parent.add_child(instance)
+	return instance
+
+func _surface_material(color: Color, roughness: float, metallic: float, transparent: bool = false) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	if transparent:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	return material
+
 func _add_box(label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = label
@@ -526,5 +593,5 @@ func _add_staff(role: String, skin: Color, clothing: Color, position: Vector3, p
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.82
+	material.roughness = 0.72
 	return material
