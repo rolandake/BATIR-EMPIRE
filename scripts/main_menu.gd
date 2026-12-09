@@ -33,6 +33,7 @@ var narrative_stage := 0
 var career_path := ""
 var narrative_flags: Dictionary = {}
 var choice_history: Array = []
+var last_choice_summary := ""
 var narrative_effects: Dictionary = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
@@ -190,6 +191,7 @@ func _reset_new_game() -> void:
 	career_path = ""
 	narrative_flags.clear()
 	choice_history.clear()
+	last_choice_summary = ""
 	narrative_effects = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 	specialty = "Génie civil"
 	debt = 0
@@ -234,6 +236,8 @@ func _show_narrative_scene() -> void:
 	else:
 		scene_text = "Un premier contact professionnel te rappelle. « Tu as du potentiel, mais il faut choisir ce que tu veux construire en premier : ta sécurité, ton expérience ou ton indépendance. » Ton parcours restera ouvert, mais tes priorités auront des conséquences."
 	_add_label(layout, scene_text, 16)
+	if not last_choice_summary.is_empty():
+		_add_label(layout, last_choice_summary, 14, ACCENT)
 	var options: Array = []
 	if narrative_stage == 0:
 		options = [
@@ -300,7 +304,13 @@ func _apply_narrative_choice(option: Dictionary) -> void:
 	if narrative_stage == 0:
 		career_path = str(option["id"])
 	narrative_flags[str(option.get("flag", option["id"]))] = true
-	choice_history.append({"stage": narrative_stage, "choice": str(option["id"]), "label": str(option["label"]), "effects": effects})
+	var effect_parts: Array[String] = []
+	for key in effects:
+		var amount := int(effects[key])
+		if amount != 0:
+			effect_parts.append(str(key).capitalize() + " " + ("+" if amount > 0 else "") + str(amount))
+	last_choice_summary = "CONSÉQUENCES IMMÉDIATES : " + (", ".join(effect_parts) if not effect_parts.is_empty() else "aucune variation financière immédiate") + ". Ton choix est conservé dans ton parcours."
+	choice_history.append({"stage": narrative_stage, "choice": str(option["id"]), "label": str(option["label"]), "effects": effects, "summary": last_choice_summary})
 	narrative_stage += 1
 	if narrative_stage >= 3:
 		starting_cash = maxi(500000, starting_cash + int(narrative_effects.get("cash", 0)))
@@ -1132,6 +1142,7 @@ func _save_game() -> void:
 	config.set_value("game", "career_path", career_path)
 	config.set_value("game", "narrative_flags", narrative_flags)
 	config.set_value("game", "choice_history", choice_history)
+	config.set_value("game", "last_choice_summary", last_choice_summary)
 	config.set_value("game", "narrative_effects", narrative_effects)
 	config.save(SAVE_PATH)
 
@@ -1145,6 +1156,7 @@ func _load_game() -> void:
 	career_path = str(config.get_value("game", "career_path", ""))
 	narrative_flags = config.get_value("game", "narrative_flags", {})
 	choice_history = config.get_value("game", "choice_history", [])
+	last_choice_summary = str(config.get_value("game", "last_choice_summary", ""))
 	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
