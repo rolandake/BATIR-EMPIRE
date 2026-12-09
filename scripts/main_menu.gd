@@ -342,12 +342,12 @@ func _show_office_3d() -> void:
 	back.pressed.connect(_show_dashboard)
 	overlay.add_child(back)
 
-	_add_office_direction_button(overlay, "◀", office, Vector2(-1, 0), Vector2(-142, -148, -72, -88))
-	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector2(-68, -218, 2, -158))
-	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector2(-68, -78, 2, -18))
-	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector2(6, -148, 76, -88))
+	_add_office_direction_button(overlay, "◀", office, Vector2(-1, 0), Vector4(-142, -148, -72, -88))
+	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector4(-68, -218, 2, -158))
+	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-68, -78, 2, -18))
+	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector4(6, -148, 76, -88))
 
-func _add_office_direction_button(parent: Control, caption: String, office: Node3D, direction: Vector2, offsets: Vector2) -> void:
+func _add_office_direction_button(parent: Control, caption: String, office: Node3D, direction: Vector2, offsets: Vector4) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -357,8 +357,8 @@ func _add_office_direction_button(parent: Control, caption: String, office: Node
 	button.anchor_bottom = 1.0
 	button.offset_left = offsets.x
 	button.offset_top = offsets.y
-	button.offset_right = offsets.x + 70.0
-	button.offset_bottom = offsets.y + 60.0
+	button.offset_right = offsets.z
+	button.offset_bottom = offsets.w
 	button.add_theme_font_size_override("font_size", 24)
 	button.add_theme_color_override("font_color", Color("#171A20"))
 	var normal := StyleBoxFlat.new()
