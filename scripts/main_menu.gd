@@ -38,6 +38,8 @@ var deferred_events: Array = []
 var active_story_event: Dictionary = {}
 var relationships: Dictionary = {"mentor": 0, "colleague": 0, "client": 0, "partner": 0, "family": 0}
 var relationship_notes: Dictionary = {}
+var personal_assets: Array = []
+var personal_asset_ledger: Array = []
 var narrative_effects: Dictionary = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 
 const BID_FACTORS := [0.85, 0.9, 0.95, 1.0, 1.05]
@@ -428,6 +430,7 @@ func _show_company_dashboard() -> void:
 	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
+	_add_button(layout, "MON PATRIMOINE PERSONNEL", _show_personal_assets, true)
 	_add_button(layout, "MES RELATIONS & MON RÉSEAU", _show_relationships, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard)
 	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_site_3d, true)
@@ -878,6 +881,65 @@ func _show_finances() -> void:
 
 
 
+
+func _business_realized_profit() -> int:
+	var total := 0
+	for project in projects:
+		total += int(project.get("revenue_received", 0)) - int(project.get("expenses", 0))
+	return total
+
+func _personal_asset_catalog() -> Array:
+	return [
+		{"id":"used_car","name":"Voiture d'occasion fiable","kind":"Véhicule","price":3500000,"description":"Une première voiture personnelle pour gagner en mobilité."},
+		{"id":"new_car","name":"Berline neuve","kind":"Véhicule","price":9500000,"description":"Un véhicule confortable, symbole d'une activité qui progresse."},
+		{"id":"urban_land","name":"Terrain résidentiel","kind":"Terrain","price":8000000,"description":"Une parcelle pour préparer ton futur logement."},
+		{"id":"starter_house","name":"Maison familiale","kind":"Immobilier","price":28000000,"description":"Une maison déjà construite, prête à devenir ton foyer."},
+		{"id":"build_house","name":"Construction d'une maison","kind":"Construction","price":22000000,"description":"Un projet personnel de construction sur ton terrain. Le bien sera ajouté à ton patrimoine à la livraison."}
+	]
+
+func _show_personal_assets() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	var profit := _business_realized_profit()
+	_add_label(layout, "VIE PERSONNELLE • PATRIMOINE", 13, ACCENT)
+	_add_label(layout, "Ce que tu construis pour toi", 28)
+	_add_label(layout, "Tes biens personnels dépendent des bénéfices réellement encaissés. Un marché signé ou une créance client ne suffit pas. L'entreprise doit rester capable de payer ses charges.", 14, TEXT_MUTED)
+	_add_label(layout, "Trésorerie entreprise : " + _format_money(cash_balance), 17, ACCENT)
+	_add_label(layout, "Dette bancaire : " + _format_money(debt), 14)
+	_add_label(layout, "Résultat encaissé cumulé des chantiers : " + _format_money(profit), 16, Color("#79C99A") if profit > 0 else Color("#FF9B83"))
+	_add_label(layout, "Biens personnels possédés : " + str(personal_assets.size()), 15)
+	for asset in personal_assets:
+		_add_label(layout, str(asset.get("name", "Bien")) + " • Acquis le jour " + str(asset.get("day", 1)) + " • " + _format_money(int(asset.get("price", 0))), 14)
+	_add_label(layout, "ACHETER OU CONSTRUIRE", 13, ACCENT)
+	var eligible := profit > 0 and cash_balance > debt
+	for asset in _personal_asset_catalog():
+		var price := int(asset["price"])
+		var can_afford := eligible and cash_balance - price >= _calculate_payroll() and cash_balance - price >= 1000000
+		_add_label(layout, str(asset["name"]) + " • " + _format_money(price), 17)
+		_add_label(layout, str(asset["description"]), 13, TEXT_MUTED)
+		if can_afford:
+			_add_button(layout, "ACQUÉRIR • " + str(asset["name"]), _buy_personal_asset.bind(asset), true)
+		else:
+			var reason := "Accessible après un bénéfice encaissé" if profit <= 0 else "Trésorerie insuffisante : réserve minimale de 1 M et charges à protéger"
+			_add_label(layout, "INDISPONIBLE • " + reason, 12, Color("#FF9B83"))
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+func _buy_personal_asset(asset: Dictionary) -> void:
+	var profit := _business_realized_profit()
+	var price := int(asset.get("price", 0))
+	if profit <= 0 or cash_balance - price < maxi(_calculate_payroll(), 1000000) or cash_balance <= debt:
+		_show_personal_assets()
+		return
+	cash_balance -= price
+	var acquired := asset.duplicate(true)
+	acquired["day"] = game_day
+	personal_assets.append(acquired)
+	personal_asset_ledger.append({"day":game_day,"asset":str(asset.get("name","Bien")),"amount":price,"business_profit_at_purchase":profit})
+	last_choice_summary = "PATRIMOINE : tu as acquis " + str(asset.get("name","un bien")) + ". Le coût a été prélevé sur la trésorerie de l'entreprise."
+	_save_game()
+	_show_personal_assets()
+
+
 func _apply_relationship_choice(choice_id: String) -> void:
 	var changes: Dictionary = {}
 	match choice_id:
@@ -1301,7 +1363,9 @@ func _save_game() -> void:
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 8)
+	config.set_value("game", "save_version", 9)
+	config.set_value("game", "personal_assets", personal_assets)
+	config.set_value("game", "personal_asset_ledger", personal_asset_ledger)
 	config.set_value("game", "relationships", relationships)
 	config.set_value("game", "relationship_notes", relationship_notes)
 	config.set_value("game", "narrative_stage", narrative_stage)
@@ -1329,6 +1393,8 @@ func _load_game() -> void:
 	active_story_event = config.get_value("game", "active_story_event", {})
 	relationships = config.get_value("game", "relationships", {"mentor": 0, "colleague": 0, "client": 0, "partner": 0, "family": 0})
 	relationship_notes = config.get_value("game", "relationship_notes", {})
+	personal_assets = config.get_value("game", "personal_assets", [])
+	personal_asset_ledger = config.get_value("game", "personal_asset_ledger", [])
 	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
