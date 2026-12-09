@@ -13,6 +13,9 @@ var conversation_npc_name := ""
 var conversation_timer := 0.0
 var conversation_bubble: Node3D
 var conversation_bubble_timer := 0.0
+var ambient_reply_timer := 0.0
+var ambient_reply_actor: Node3D
+var ambient_reply_message := ""
 var socialized_npcs: Array[String] = []
 var city_seats: Array[Dictionary] = []
 var sitting := false
@@ -140,6 +143,12 @@ func _process(delta: float) -> void:
 		if conversation_bubble_timer <= 0.0 and is_instance_valid(conversation_bubble):
 			conversation_bubble.queue_free()
 			conversation_bubble = null
+	if ambient_reply_timer > 0.0:
+		ambient_reply_timer = maxf(0.0, ambient_reply_timer - delta)
+		if ambient_reply_timer <= 0.0 and is_instance_valid(ambient_reply_actor) and not ambient_reply_message.is_empty():
+			_show_conversation_bubble(ambient_reply_actor, ambient_reply_message)
+			ambient_reply_actor = null
+			ambient_reply_message = ""
 	for p in pedestrians:
 		var actor: Node3D = p["actor"]
 		if actor.name == conversation_npc_name and conversation_timer > 0.0:
@@ -226,7 +235,16 @@ func _update_ambient_social(delta: float) -> void:
 					"À bientôt ! Bonne journée à toi."
 				]
 				var greeting_index := absi(first.name.hash() + second.name.hash()) % greetings.size()
+				var replies := [
+					"Ça va bien, merci ! Et toi ?",
+					"Oui, il y a beaucoup de monde aujourd’hui.",
+					"Oui, ça bouge dans le secteur du bâtiment !",
+					"Merci, à la prochaine !"
+				]
 				_show_conversation_bubble(first, greetings[greeting_index])
+				ambient_reply_actor = second
+				ambient_reply_message = replies[greeting_index]
+				ambient_reply_timer = 1.35
 				break
 
 func _build_city() -> void:
