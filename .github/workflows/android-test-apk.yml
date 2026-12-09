@@ -28,7 +28,7 @@ jobs:
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O /tmp/godot-templates/templates.tpz
           unzip -q /tmp/godot-templates/templates.tpz -d /tmp/godot-templates/unpacked
           cp -R /tmp/godot-templates/unpacked/templates/. "$TEMPLATE_DIR/"
-          sdkmanager --sdk_root=/usr/lib/android-sdk --licenses </dev/null || true
+          yes | sdkmanager --sdk_root=/usr/lib/android-sdk --licenses
           sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-33" "build-tools;33.0.2"
           JAVA_BIN="$(command -v javac)"
           JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
@@ -42,8 +42,11 @@ jobs:
           export/android/build_tools_version = "33.0.2"
           EOF
           test -x "$JAVA_HOME/bin/java"
-          test -d /usr/lib/android-sdk/platforms/android-33
-          test -d /usr/lib/android-sdk/build-tools/33.0.2
+          test -f /usr/lib/android-sdk/platforms/android-33/android.jar
+          test -f /usr/lib/android-sdk/build-tools/33.0.2/package.xml
+          test -x /usr/lib/android-sdk/build-tools/33.0.2/aapt
+          test -x /usr/lib/android-sdk/build-tools/33.0.2/zipalign
+          test -x /usr/lib/android-sdk/build-tools/33.0.2/apksigner
 
       - name: Prepare Android debug signing key
         run: |
