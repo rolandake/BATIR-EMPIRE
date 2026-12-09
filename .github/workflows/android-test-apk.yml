@@ -29,7 +29,7 @@ jobs:
           unzip -q /tmp/godot-templates/templates.tpz -d /tmp/godot-templates/unpacked
           cp -R /tmp/godot-templates/unpacked/templates/. "$TEMPLATE_DIR/"
           yes | sdkmanager --sdk_root=/usr/lib/android-sdk --licenses
-          sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           JAVA_BIN="$(command -v javac)"
           JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$JAVA_BIN")")")"
           mkdir -p "$HOME/.config/godot"
@@ -39,11 +39,11 @@ jobs:
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "/usr/lib/android-sdk"
-          export/android/build_tools_version = "33.0.2"
+          export/android/build_tools_version = "35.0.0"
           EOF
           test -x "$JAVA_HOME/bin/java"
-          test -f /usr/lib/android-sdk/platforms/android-33/android.jar
-          test -f /usr/lib/android-sdk/build-tools/33.0.2/package.xml
+          test -f /usr/lib/android-sdk/platforms/android-35/android.jar
+          test -f /usr/lib/android-sdk/build-tools/35.0.0/package.xml
           test -x /usr/lib/android-sdk/build-tools/33.0.2/aapt
           test -x /usr/lib/android-sdk/build-tools/33.0.2/zipalign
           test -x /usr/lib/android-sdk/build-tools/33.0.2/apksigner
@@ -74,9 +74,9 @@ jobs:
           echo "=== Android SDK packages ==="
           sdkmanager --sdk_root=/usr/lib/android-sdk --list_installed
           echo "=== Build tools metadata ==="
-          cat /usr/lib/android-sdk/build-tools/33.0.2/source.properties
+          cat /usr/lib/android-sdk/build-tools/35.0.0/source.properties
           echo "=== Android SDK metadata ==="
-          cat /usr/lib/android-sdk/platforms/android-33/source.properties
+          cat /usr/lib/android-sdk/platforms/android-35/source.properties
           echo "=== Godot EditorSettings ==="
           cat "$HOME/.config/godot/editor_settings-4.tres"
           echo "=== Android export preset ==="
