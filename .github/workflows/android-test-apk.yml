@@ -66,10 +66,29 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
 
+      - name: Diagnose Android export configuration
+        run: |
+          set -eux
+          echo "=== Godot version ==="
+          godot --version
+          echo "=== Android SDK packages ==="
+          sdkmanager --sdk_root=/usr/lib/android-sdk --list_installed
+          echo "=== Build tools metadata ==="
+          cat /usr/lib/android-sdk/build-tools/33.0.2/source.properties
+          echo "=== Android SDK metadata ==="
+          cat /usr/lib/android-sdk/platforms/android-33/source.properties
+          echo "=== Godot EditorSettings ==="
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          echo "=== Android export preset ==="
+          cat export_presets.cfg
+          echo "=== Godot editor diagnostics ==="
+          godot --headless --editor --path . --quit --verbose
+
       - name: Export Android APK
         run: |
+          set -eux
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/BATIR-EMPIRE-test.apk
+          godot --headless --path . --export-debug "Android" build/BATIR-EMPIRE-test.apk --verbose
 
       - name: Verify APK
         run: test -s build/BATIR-EMPIRE-test.apk
