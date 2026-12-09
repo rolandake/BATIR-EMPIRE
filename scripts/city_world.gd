@@ -158,6 +158,23 @@ func _build_city() -> void:
 		_box_child(car,"Rétroviseur",Vector3(x*1.45,1.28,0.68),Vector3(0.22,0.16,0.32),Color("#343D44"))
 	_box_child(car,"Pare-chocs avant",Vector3(0,0.48,2.06),Vector3(1.7,0.18,0.16),Color("#9DA6A9"))
 	_box_child(car,"Pare-chocs arrière",Vector3(0,0.48,-2.06),Vector3(1.7,0.18,0.16),Color("#9DA6A9"))
+	_box_child(car,"Calandre avant",Vector3(0,0.78,2.045),Vector3(0.82,0.28,0.035),Color("#30383D"))
+	_box_child(car,"Plaque avant",Vector3(0,0.53,2.14),Vector3(0.62,0.16,0.035),Color("#E6E6DC"))
+	for side in [-1,1]:
+		_box_child(car,"Poignée de porte",Vector3(float(side)*1.02,1.0,0.0),Vector3(0.06,0.09,0.42),Color("#D5D8D5"))
+		_box_child(car,"Bas de caisse",Vector3(float(side)*0.98,0.48,0),Vector3(0.12,0.16,2.25),Color("#6B7378"))
+	for x in [-0.92,0.92]:
+		for z in [-1.3,1.3]:
+			var rim := MeshInstance3D.new()
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.18
+			rim_mesh.bottom_radius = 0.18
+			rim_mesh.height = 0.24
+			rim.mesh = rim_mesh
+			rim.rotation_degrees.z = 90
+			rim.position = Vector3(x*1.015,0.38,z)
+			rim.material_override = _mat(Color("#AEB6B8"))
+			car.add_child(rim)
 	for x in [-34,-20,-4,12,26,36]:
 		_tree(Vector3(x,0,-7.6))
 		_tree(Vector3(x,0,7.6))
