@@ -229,12 +229,17 @@ func _traffic_signal(pos: Vector3) -> void:
 		add_child(lamp)
 
 func _build_people() -> void:
-	for i in range(6):
-		var start := Vector3(-22.0+float(i)*8,0,5 if i%2==0 else -5)
-		var npc := _person("Passant",Color("#B9805B"),[Color("#344F68"),Color("#8D573B"),Color("#5C765B")][i%3])
+	var skin_tones := [Color("#8D5A3C"),Color("#A96F4D"),Color("#C18A65"),Color("#70452F")]
+	var outfits := [Color("#344F68"),Color("#8D573B"),Color("#5C765B"),Color("#6B547B"),Color("#B1A18A")]
+	for i in range(8):
+		var start := Vector3(-26.0+float(i)*7.2,0,5 if i%2==0 else -5)
+		var npc := _person("Passant %02d" % (i+1),skin_tones[i%skin_tones.size()],outfits[i%outfits.size()])
+		npc.scale = Vector3(0.92+float(i%3)*0.07,0.94+float(i%4)*0.04,0.92+float(i%3)*0.07)
 		npc.position = start
 		add_child(npc)
-		pedestrians.append({"actor":npc,"points":[start,start+Vector3(5,0,1),start+Vector3(9,0,0)],"target":1,"speed":0.7+float(i%3)*0.1})
+		var side_offset := 1.0 if i%2==0 else -1.0
+		var route := [start,start+Vector3(3.5,0,side_offset),start+Vector3(7.0,0,0),start+Vector3(3.5,0,-side_offset)]
+		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.72+float(i%4)*0.12})
 
 func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	var actor := Node3D.new()
