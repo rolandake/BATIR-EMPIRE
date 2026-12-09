@@ -219,6 +219,14 @@ func _update_ambient_social(delta: float) -> void:
 				pedestrians[j]["ambient_partner"] = first.name
 				pedestrians[i]["social_cooldown"] = 22.0
 				pedestrians[j]["social_cooldown"] = 22.0
+				var greetings := [
+					"Salut ! Comment se passent tes activités ?",
+					"Bonjour ! Le quartier est animé aujourd'hui.",
+					"Tu as entendu parler des nouveaux projets ?",
+					"À bientôt ! Bonne journée à toi."
+				]
+				var greeting_index := absi(first.name.hash() + second.name.hash()) % greetings.size()
+				_show_conversation_bubble(first, greetings[greeting_index])
 				break
 
 func _build_city() -> void:
