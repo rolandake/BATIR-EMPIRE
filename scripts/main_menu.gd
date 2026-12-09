@@ -454,7 +454,7 @@ func _show_office_3d() -> void:
 	viewport_container.stretch = true
 	add_child(viewport_container)
 	var sub_viewport := SubViewport.new()
-	sub_viewport.size = Vector2i(720, 1280)
+	sub_viewport.size = Vector2i(1280, 720)
 	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport_container.add_child(sub_viewport)
 	var office := Node3D.new()
@@ -468,33 +468,48 @@ func _show_office_3d() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(overlay)
 
+	var hud_panel := Panel.new()
+	hud_panel.position = Vector2(14, 14)
+	hud_panel.size = Vector2(500, 104)
+	var hud_style := StyleBoxFlat.new()
+	hud_style.bg_color = Color("#111820")
+	hud_style.bg_color.a = 0.92
+	hud_style.border_color = Color("#F2A900")
+	hud_style.set_border_width_all(2)
+	hud_style.set_corner_radius_all(14)
+	hud_panel.add_theme_stylebox_override("panel", hud_style)
+	hud_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(hud_panel)
+
 	var title := Label.new()
 	title.text = company_name.to_upper() + " • SIÈGE SOCIAL"
-	title.position = Vector2(16, 18)
-	title.add_theme_font_size_override("font_size", 18)
-	title.add_theme_color_override("font_color", Color("#F2A900"))
+	title.position = Vector2(30, 24)
+	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_color_override("font_color", Color("#FFC247"))
+	title.add_theme_color_override("font_outline_color", Color("#111820"))
+	title.add_theme_constant_override("outline_size", 2)
 	overlay.add_child(title)
 
 	var hint := Label.new()
 	hint.text = "Trésorerie : " + _format_money(cash_balance) + "  •  Jour " + str(game_day) + "  •  Réputation " + str(reputation) + "/100"
-	hint.position = Vector2(16, 46)
-	hint.add_theme_font_size_override("font_size", 13)
+	hint.position = Vector2(30, 62)
+	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color("#FFFFFF"))
 	overlay.add_child(hint)
 
 	var back := Button.new()
 	back.text = "SYNTHÈSE"
-	back.position = Vector2(16, 82)
-	back.custom_minimum_size = Vector2(112, 42)
-	back.add_theme_font_size_override("font_size", 14)
+	back.position = Vector2(24, 132)
+	back.custom_minimum_size = Vector2(150, 52)
+	back.add_theme_font_size_override("font_size", 17)
 	back.pressed.connect(_show_company_dashboard)
 	overlay.add_child(back)
 
 	_add_hq_navigation(overlay)
-	_add_office_direction_button(overlay, "◀", office, Vector2(-1, 0), Vector4(-142, -148, -72, -88))
-	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector4(-68, -218, 2, -158))
-	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-68, -78, 2, -18))
-	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector4(6, -148, 76, -88))
+	_add_office_direction_button(overlay, "◀", office, Vector2(-1, 0), Vector4(-72, -94, -8, -30))
+	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector4(-8, -158, 56, -94))
+	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-8, -94, 56, -30))
+	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector4(56, -94, 120, -30))
 	_add_office_interact_button(overlay, office, hint)
 
 
@@ -505,7 +520,7 @@ func _show_site_3d() -> void:
 	viewport_container.stretch = true
 	add_child(viewport_container)
 	var sub_viewport := SubViewport.new()
-	sub_viewport.size = Vector2i(720, 1280)
+	sub_viewport.size = Vector2i(1280, 720)
 	sub_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport_container.add_child(sub_viewport)
 	var site := Node3D.new()
@@ -521,32 +536,47 @@ func _show_site_3d() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(overlay)
 
+	var hud_panel := Panel.new()
+	hud_panel.position = Vector2(14, 14)
+	hud_panel.size = Vector2(520, 104)
+	var hud_style := StyleBoxFlat.new()
+	hud_style.bg_color = Color("#111820")
+	hud_style.bg_color.a = 0.92
+	hud_style.border_color = Color("#F2A900")
+	hud_style.set_border_width_all(2)
+	hud_style.set_corner_radius_all(14)
+	hud_panel.add_theme_stylebox_override("panel", hud_style)
+	hud_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(hud_panel)
+
 	var title := Label.new()
 	title.text = "CHANTIER • KANDORA"
-	title.position = Vector2(16, 18)
-	title.add_theme_font_size_override("font_size", 18)
-	title.add_theme_color_override("font_color", Color("#F2A900"))
+	title.position = Vector2(30, 24)
+	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_color_override("font_color", Color("#FFC247"))
+	title.add_theme_color_override("font_outline_color", Color("#111820"))
+	title.add_theme_constant_override("outline_size", 2)
 	overlay.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "Flèches : déplacement • INTERAGIR : inspecter, discuter, contrôler."
-	hint.position = Vector2(16, 46)
-	hint.add_theme_font_size_override("font_size", 12)
+	hint.text = "Déplacement • INTERAGIR : inspecter, discuter, contrôler."
+	hint.position = Vector2(30, 62)
+	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color("#FFFFFF"))
 	overlay.add_child(hint)
 
 	var back := Button.new()
 	back.text = "← RETOUR"
-	back.position = Vector2(16, 82)
-	back.custom_minimum_size = Vector2(132, 54)
-	back.add_theme_font_size_override("font_size", 16)
+	back.position = Vector2(24, 132)
+	back.custom_minimum_size = Vector2(150, 52)
+	back.add_theme_font_size_override("font_size", 17)
 	back.pressed.connect(_show_dashboard)
 	overlay.add_child(back)
 
-	_add_office_direction_button(overlay, "◀", site, Vector2(-1, 0), Vector4(-142, -148, -72, -88))
-	_add_office_direction_button(overlay, "▲", site, Vector2(0, -1), Vector4(-68, -218, 2, -158))
-	_add_office_direction_button(overlay, "▼", site, Vector2(0, 1), Vector4(-68, -78, 2, -18))
-	_add_office_direction_button(overlay, "▶", site, Vector2(1, 0), Vector4(6, -148, 76, -88))
+	_add_office_direction_button(overlay, "◀", site, Vector2(-1, 0), Vector4(-72, -94, -8, -30))
+	_add_office_direction_button(overlay, "▲", site, Vector2(0, -1), Vector4(-8, -158, 56, -94))
+	_add_office_direction_button(overlay, "▼", site, Vector2(0, 1), Vector4(-8, -94, 56, -30))
+	_add_office_direction_button(overlay, "▶", site, Vector2(1, 0), Vector4(56, -94, 120, -30))
 	_add_site_interact_button(overlay, site, hint)
 
 
@@ -605,12 +635,12 @@ func _on_site_delivery_visualized(cement_count: int) -> void:
 func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> void:
 	var dialogue_panel := PanelContainer.new()
 	dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	dialogue_panel.anchor_left = 0.04
-	dialogue_panel.anchor_right = 0.96
+	dialogue_panel.anchor_left = 0.25
+	dialogue_panel.anchor_right = 0.98
 	dialogue_panel.anchor_top = 1.0
 	dialogue_panel.anchor_bottom = 1.0
-	dialogue_panel.offset_top = -380
-	dialogue_panel.offset_bottom = -92
+	dialogue_panel.offset_top = -330
+	dialogue_panel.offset_bottom = -22
 	dialogue_panel.add_theme_stylebox_override("panel", _dialogue_panel_style())
 	dialogue_panel.visible = false
 	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -642,15 +672,15 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 	var interact_button := Button.new()
 	interact_button.text = "INTERAGIR"
 	interact_button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	interact_button.anchor_left = 0.5
-	interact_button.anchor_right = 0.5
+	interact_button.anchor_left = 1.0
+	interact_button.anchor_right = 1.0
 	interact_button.anchor_top = 1.0
 	interact_button.anchor_bottom = 1.0
-	interact_button.offset_left = 88
-	interact_button.offset_top = -78
-	interact_button.offset_right = 222
-	interact_button.offset_bottom = -18
-	interact_button.add_theme_font_size_override("font_size", 14)
+	interact_button.offset_left = -220
+	interact_button.offset_top = -92
+	interact_button.offset_right = -24
+	interact_button.offset_bottom = -24
+	interact_button.add_theme_font_size_override("font_size", 18)
 	interact_button.add_theme_color_override("font_color", BG)
 	var button_style := StyleBoxFlat.new()
 	button_style.bg_color = ACCENT
@@ -664,6 +694,7 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 		if message == "__DIALOGUE_END__":
 			dialogue_panel.visible = false
 			dialogue_active = false
+			interact_button.visible = true
 			next_button.visible = true
 			for child in choices_box.get_children():
 				child.queue_free()
@@ -673,6 +704,7 @@ func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> vo
 			return
 		dialogue_panel.visible = true
 		dialogue_active = true
+		interact_button.visible = false
 		speech.text = message
 		speaker.text = str(site.get("dialogue_speaker")).to_upper()
 		next_button.text = "CONTINUER  ›"
@@ -718,16 +750,31 @@ func _dialogue_panel_style() -> StyleBoxFlat:
 
 
 func _add_hq_navigation(parent: Control) -> void:
+	var nav_panel := PanelContainer.new()
+	nav_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	nav_panel.anchor_left = 0.62
+	nav_panel.anchor_right = 0.98
+	nav_panel.offset_top = 14
+	nav_panel.offset_bottom = 126
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#111820")
+	panel_style.bg_color.a = 0.92
+	panel_style.border_color = Color("#697887")
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(14)
+	panel_style.content_margin_left = 8
+	panel_style.content_margin_right = 8
+	panel_style.content_margin_top = 8
+	panel_style.content_margin_bottom = 8
+	nav_panel.add_theme_stylebox_override("panel", panel_style)
+	parent.add_child(nav_panel)
+
 	var nav := GridContainer.new()
 	nav.columns = 3
-	nav.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	nav.anchor_left = 0.025
-	nav.anchor_right = 0.975
-	nav.offset_top = 132
-	nav.offset_bottom = 244
+	nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav.add_theme_constant_override("h_separation", 8)
 	nav.add_theme_constant_override("v_separation", 7)
-	parent.add_child(nav)
+	nav_panel.add_child(nav)
 	var entries: Array[Dictionary] = [
 		{"label": "ÉQUIPE", "action": _show_recruitment},
 		{"label": "MARCHÉS", "action": _show_tenders},
@@ -739,9 +786,9 @@ func _add_hq_navigation(parent: Control) -> void:
 	for entry in entries:
 		var button := Button.new()
 		button.text = str(entry["label"])
-		button.custom_minimum_size = Vector2(0, 48)
+		button.custom_minimum_size = Vector2(0, 40)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 13)
+		button.add_theme_font_size_override("font_size", 14)
 		button.add_theme_color_override("font_color", TEXT_MAIN)
 		var normal := StyleBoxFlat.new()
 		normal.bg_color = Color("#222832")
@@ -762,15 +809,15 @@ func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -
 	var button := Button.new()
 	button.text = "INTERAGIR"
 	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	button.anchor_left = 0.5
-	button.anchor_right = 0.5
+	button.anchor_left = 1.0
+	button.anchor_right = 1.0
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
-	button.offset_left = 88
-	button.offset_top = -78
-	button.offset_right = 222
-	button.offset_bottom = -18
-	button.add_theme_font_size_override("font_size", 14)
+	button.offset_left = -220
+	button.offset_top = -92
+	button.offset_right = -24
+	button.offset_bottom = -24
+	button.add_theme_font_size_override("font_size", 18)
 	button.add_theme_color_override("font_color", Color("#171A20"))
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#F2A900")
@@ -786,15 +833,15 @@ func _add_office_direction_button(parent: Control, caption: String, office: Node
 	var button := Button.new()
 	button.text = caption
 	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	button.anchor_left = 0.5
-	button.anchor_right = 0.5
+	button.anchor_left = 0.08
+	button.anchor_right = 0.08
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
 	button.offset_left = offsets.x
 	button.offset_top = offsets.y
 	button.offset_right = offsets.z
 	button.offset_bottom = offsets.w
-	button.add_theme_font_size_override("font_size", 24)
+	button.add_theme_font_size_override("font_size", 27)
 	button.add_theme_color_override("font_color", Color("#171A20"))
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("#F2A900")
