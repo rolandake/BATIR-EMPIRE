@@ -363,7 +363,7 @@ func _show_site_3d() -> void:
 	viewport_container.add_child(sub_viewport)
 	var site := Node3D.new()
 	site.set_script(preload("res://scripts/site_world.gd"))
-	site.decision_selected.connect(_apply_site_decision)
+	site.connect("decision_selected", Callable(self, "_apply_site_decision"))
 	current_site_node = site
 	sub_viewport.add_child(site)
 
