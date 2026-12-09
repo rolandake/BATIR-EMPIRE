@@ -395,8 +395,97 @@ func _show_site_3d() -> void:
 	_add_office_direction_button(overlay, "▲", site, Vector2(0, -1), Vector4(-68, -218, 2, -158))
 	_add_office_direction_button(overlay, "▼", site, Vector2(0, 1), Vector4(-68, -78, 2, -18))
 	_add_office_direction_button(overlay, "▶", site, Vector2(1, 0), Vector4(6, -148, 76, -88))
-	_add_office_interact_button(overlay, site, hint)
+	_add_site_interact_button(overlay, site, hint)
 
+
+func _add_site_interact_button(parent: Control, site: Node3D, hint: Label) -> void:
+	var dialogue_panel := PanelContainer.new()
+	dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	dialogue_panel.anchor_left = 0.04
+	dialogue_panel.anchor_right = 0.96
+	dialogue_panel.anchor_top = 1.0
+	dialogue_panel.anchor_bottom = 1.0
+	dialogue_panel.offset_top = -270
+	dialogue_panel.offset_bottom = -92
+	dialogue_panel.add_theme_stylebox_override("panel", _dialogue_panel_style())
+	dialogue_panel.visible = false
+	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(dialogue_panel)
+
+	var dialogue_column := VBoxContainer.new()
+	dialogue_column.add_theme_constant_override("separation", 8)
+	dialogue_panel.add_child(dialogue_column)
+	var speaker := Label.new()
+	speaker.text = "INTERACTION"
+	speaker.add_theme_font_size_override("font_size", 15)
+	speaker.add_theme_color_override("font_color", ACCENT)
+	dialogue_column.add_child(speaker)
+	var speech := Label.new()
+	speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	speech.custom_minimum_size = Vector2(0, 82)
+	speech.add_theme_font_size_override("font_size", 16)
+	speech.add_theme_color_override("font_color", TEXT_MAIN)
+	dialogue_column.add_child(speech)
+	var next_button := Button.new()
+	next_button.text = "CONTINUER  ›"
+	next_button.custom_minimum_size = Vector2(0, 42)
+	next_button.add_theme_font_size_override("font_size", 15)
+	dialogue_column.add_child(next_button)
+
+	var interact_button := Button.new()
+	interact_button.text = "INTERAGIR"
+	interact_button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	interact_button.anchor_left = 0.5
+	interact_button.anchor_right = 0.5
+	interact_button.anchor_top = 1.0
+	interact_button.anchor_bottom = 1.0
+	interact_button.offset_left = 88
+	interact_button.offset_top = -78
+	interact_button.offset_right = 222
+	interact_button.offset_bottom = -18
+	interact_button.add_theme_font_size_override("font_size", 14)
+	interact_button.add_theme_color_override("font_color", BG)
+	var button_style := StyleBoxFlat.new()
+	button_style.bg_color = ACCENT
+	button_style.set_corner_radius_all(12)
+	interact_button.add_theme_stylebox_override("normal", button_style)
+	parent.add_child(interact_button)
+
+	var dialogue_active := false
+	var advance := func() -> void:
+		var message := str(site.call("interact"))
+		if message == "__DIALOGUE_END__":
+			dialogue_panel.visible = false
+			dialogue_active = false
+			hint.text = "Tu peux reprendre tes déplacements."
+			return
+		if message.is_empty():
+			return
+		dialogue_panel.visible = true
+		dialogue_active = true
+		speech.text = message
+		speaker.text = str(site.get("dialogue_speaker")).to_upper()
+		next_button.text = "CONTINUER  ›"
+		hint.text = "Lis l'échange puis appuie sur CONTINUER."
+	interact_button.pressed.connect(func():
+		if dialogue_active:
+			return
+		advance.call()
+	)
+	next_button.pressed.connect(advance)
+
+func _dialogue_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#171A20")
+	style.bg_color.a = 0.97
+	style.border_color = ACCENT
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 12
+	style.content_margin_bottom = 10
+	return style
 
 func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -> void:
 	var button := Button.new()
