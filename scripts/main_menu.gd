@@ -1029,9 +1029,10 @@ func _add_office_direction_button(parent: Control, caption: String, office: Node
 	button.anchor_right = 0.08
 	button.anchor_top = 1.0
 	button.anchor_bottom = 1.0
-	button.offset_left = offsets.x
+	# Décale le pavé pour que ses quatre touches restent entièrement visibles à gauche.
+	button.offset_left = offsets.x + 72
 	button.offset_top = offsets.y
-	button.offset_right = offsets.z
+	button.offset_right = offsets.z + 72
 	button.offset_bottom = offsets.w
 	button.add_theme_font_size_override("font_size", 27)
 	button.add_theme_color_override("font_color", Color("#171A20"))
