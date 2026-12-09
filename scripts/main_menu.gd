@@ -285,8 +285,47 @@ func _show_dashboard() -> void:
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "GÉRER MES CHANTIERS (" + str(projects.size()) + ")", _show_projects)
 	_add_button(layout, "FOURNISSEURS & STOCK", _show_suppliers, true)
+	_add_button(layout, "FINANCES DE L’ENTREPRISE", _show_finances)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
+
+func _show_finances() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "DIRECTION • FINANCES", 13, ACCENT)
+	_add_label(layout, "Situation financière", 28)
+	var total_contracts := 0
+	var total_received := 0
+	var total_expenses := 0
+	var total_penalties := 0
+	var completed_projects := 0
+	for project in projects:
+		total_contracts += int(project.get("contract_amount", 0))
+		total_received += int(project.get("revenue_received", 0))
+		total_expenses += int(project.get("expenses", 0))
+		total_penalties += int(project.get("penalties_paid", 0))
+		if int(project.get("phase", 0)) >= PROJECT_PHASES.size():
+			completed_projects += 1
+	var stock_value := 0
+	for material_id in inventory_value:
+		stock_value += int(inventory_value[material_id])
+	var receivables := maxi(total_contracts - total_received, 0)
+	_add_label(layout, "TRÉSORERIE ET ACTIFS", 13, ACCENT)
+	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 20, ACCENT)
+	_add_label(layout, "Valeur du stock restant : " + _format_money(stock_value), 15)
+	_add_label(layout, "Créances contractuelles restantes : " + _format_money(receivables), 15)
+	_add_label(layout, "Dette bancaire : " + _format_money(debt), 15)
+	_add_label(layout, "Position nette simplifiée (trésorerie + stock - dette) : " + _format_money(cash_balance + stock_value - debt), 14, TEXT_MUTED)
+	_add_label(layout, "ACTIVITÉ DES CHANTIERS", 13, ACCENT)
+	_add_label(layout, "Valeur totale des marchés : " + _format_money(total_contracts), 16)
+	_add_label(layout, "Encaissements reçus : " + _format_money(total_received), 16)
+	_add_label(layout, "Dépenses engagées : " + _format_money(total_expenses), 16)
+	_add_label(layout, "Pénalités incluses dans les dépenses : " + _format_money(total_penalties), 13, TEXT_MUTED)
+	_add_label(layout, "Chantiers : " + str(projects.size()) + " • Réceptionnés : " + str(completed_projects), 14)
+	_add_label(layout, "Écart marchés - dépenses : " + _format_money(total_contracts - total_expenses), 19, ACCENT)
+	_add_label(layout, "Indicateur prévisionnel simplifié : il compare la valeur contractuelle des marchés aux dépenses déjà engagées. Ce n’est pas un bénéfice comptable définitif ; les créances ne sont pas encore encaissées et les charges futures restent à payer.", 12, TEXT_MUTED)
+	_add_label(layout, "Les achats encore présents en stock sont comptés comme actifs, pas comme dépenses consommées.", 12, TEXT_MUTED)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
 func _show_recruitment() -> void:
 	_clear_screen()
@@ -921,6 +960,7 @@ func _advance_project_days(project_index: int) -> void:
 		var penalty := mini(int(float(contract_amount) * 0.005) * new_penalty_weeks, maxi(penalty_cap - already_paid, 0))
 		if penalty > 0:
 			cash_balance -= penalty
+			project["expenses"] = int(project.get("expenses", 0)) + penalty
 			project["penalties_paid"] = already_paid + penalty
 			reputation = maxi(reputation - 2 * new_penalty_weeks, 0)
 		project["penalty_paid_days"] = int(delay_days / 7) * 7
@@ -1040,8 +1080,8 @@ func _advance_project(project_index: int) -> void:
 		stock_warning.popup_centered()
 		return
 	var cost_items := _calculate_phase_costs(phase_cost)
-	var material_budget := int(cost_items.get("Matériaux", 0))
-	var non_material_cost := phase_cost - material_budget
+	var logistics_cost := int(cost_items.get("Transport et logistique", 0))
+	var non_material_cost := logistics_cost
 	var actual_material_cost := 0
 	for material_id in required_materials:
 		var material_key := str(material_id)
@@ -1066,6 +1106,9 @@ func _advance_project(project_index: int) -> void:
 		inventory[material_key] = available_quantity - required_quantity
 		inventory_value[material_key] = maxi(available_value - consumed_value, 0)
 	cost_items["Matériaux"] = actual_material_cost
+	cost_items["Main-d’œuvre"] = 0
+	cost_items["Matériel et engins"] = 0
+	cost_items["Transport et logistique"] = logistics_cost
 	var actual_phase_cost := non_material_cost + actual_material_cost
 	cash_balance -= non_material_cost
 	project["expenses"] = int(project.get("expenses", 0)) + actual_phase_cost
