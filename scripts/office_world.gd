@@ -511,10 +511,8 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Hair", SphereMesh.new(), Vector3(0, 2.12, -0.035), Vector3(0.28, 0.16, 0.28), Color("#29221E"))
 	_add_person_mesh(root, "Shirt front", BoxMesh.new(), Vector3(0, 1.43, 0.158), Vector3(0.19, 0.46, 0.035), Color("#E6E8E9"))
 	_add_person_mesh(root, "Tie", BoxMesh.new(), Vector3(0, 1.38, 0.185), Vector3(0.075, 0.34, 0.035), Color("#B58A35"))
-	var collar_left := _add_person_mesh(root, "Left shirt collar", BoxMesh.new(), Vector3(-0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
-	var collar_right := _add_person_mesh(root, "Right shirt collar", BoxMesh.new(), Vector3(0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
-	collar_left.rotation.z = -0.28
-	collar_right.rotation.z = 0.28
+	_add_person_mesh(root, "Left shirt collar", BoxMesh.new(), Vector3(-0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
+	_add_person_mesh(root, "Right shirt collar", BoxMesh.new(), Vector3(0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
 	_add_person_mesh(root, "Tie knot", BoxMesh.new(), Vector3(0, 1.59, 0.205), Vector3(0.09, 0.09, 0.045), Color("#B58A35"))
 	_add_person_mesh(root, "Jacket waist button", SphereMesh.new(), Vector3(0.0, 1.18, 0.165), Vector3(0.035, 0.035, 0.025), Color("#D6B56D"))
 	_add_person_mesh(root, "Mouth", BoxMesh.new(), Vector3(0, 1.865, 0.258), Vector3(0.085, 0.018, 0.018), Color("#75483D"))
