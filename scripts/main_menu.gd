@@ -75,7 +75,7 @@ const TENDERS := [
 	{"id": "health_center", "title": "Construction d'un centre de santé", "client": "Agence publique de santé", "budget": 65000000, "duration": "10 mois", "scope": "Gros œuvre, second œuvre et aménagements extérieurs.", "requirements": "Équipe pluridisciplinaire et capacité de suivi technique."}
 ]
 
-const CANDIDATES := [
+const CANDIDATE_TEMPLATES := [
 	{
 		"id": "koffi", "name": "Yao Koffi", "role": "Conducteur de travaux",
 		"skill": "Planification de chantier • 4 ans d’expérience", "salary": 280000,
@@ -129,6 +129,9 @@ const CANDIDATES := [
 		"reference": "Mme Koné • Responsable administrative • Référence sur demande"
 	}
 ]
+
+var CANDIDATES: Array = []
+var recruitment_candidate_ids: Array[String] = []
 
 const EQUIPMENT := [
 	{"id": "excavator", "name": "Pelle hydraulique", "weekly_cost": 180000, "fuel_weekly": 85000, "productivity": 3},
@@ -262,6 +265,9 @@ func _reset_new_game() -> void:
 	loan_repayment_ledger.clear()
 	cash_balance = starting_cash
 	hired_candidates.clear()
+	CANDIDATES.clear()
+	recruitment_candidate_ids.clear()
+	_generate_recruitment_batch()
 	tender_history.clear()
 	projects.clear()
 	inventory.clear()
@@ -1640,7 +1646,10 @@ func _show_recruitment() -> void:
 	_add_label(layout, "Candidatures et CV professionnels", 28)
 	_add_label(layout, "Consulte chaque curriculum vitæ avant de prendre ta décision. Les expériences, formations, compétences et prétentions salariales sont détaillées.", 14, TEXT_MUTED)
 	_add_label(layout, "EFFECTIF : " + str(hired_candidates.size()) + " salarié(s)  •  MASSE SALARIALE : " + _format_money(_calculate_payroll()) + " / mois", 15, ACCENT)
-	for candidate in CANDIDATES:
+	for candidate_id in recruitment_candidate_ids:
+		var candidate := _find_candidate(candidate_id)
+		if candidate.is_empty():
+			continue
 		var card := PanelContainer.new()
 		var style := StyleBoxFlat.new()
 		style.bg_color = PANEL
@@ -1664,6 +1673,7 @@ func _show_recruitment() -> void:
 			_add_label(details, "✓ SALARIÉ RECRUTÉ", 13, Color("#79C99A"))
 		else:
 			_add_button(details, "RECRUTER CE CANDIDAT", Callable(self, "_hire_candidate").bind(candidate))
+	_add_button(layout, "ACTUALISER LES CANDIDATURES • NOUVEAUX PROFILS", _refresh_recruitment_pool)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
 
@@ -1741,6 +1751,63 @@ func _cv_add_text(parent: VBoxContainer, value: String) -> void:
 	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_color", Color("#26313B"))
 	parent.add_child(label)
+
+
+func _find_candidate(candidate_id: String) -> Dictionary:
+	for candidate in CANDIDATES:
+		if str(candidate.get("id", "")) == candidate_id:
+			return candidate
+	return {}
+
+
+func _generate_recruitment_batch() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var first_names := ["Yao", "Aïcha", "Marc", "Fatou", "Ibrahim", "Clarisse", "Serge", "Mariam", "Kouamé", "Grâce", "Armand", "Nadia", "Boris", "Estelle", "Oumar", "Prisca", "Jean", "Aminata", "Landry", "Ruth"]
+	var last_names := ["Kouassi", "Traoré", "N’Guessan", "Diallo", "Koné", "Yao", "Bamba", "Ouattara", "Koffi", "Touré", "N’Dri", "Coulibaly", "Amani", "Kouadio", "Soro", "Gnahoré", "Diabaté", "Assi"]
+	var districts := ["Centre-ville", "Quartier administratif", "Résidentiel Nord", "Zone artisanale", "Riviera", "Plateau", "Cocody", "Marcory"]
+	var availability_options := ["Disponible immédiatement", "Disponible sous 2 semaines", "Disponible sous 1 mois", "Préavis de 6 semaines"]
+	var batch_size := rng.randi_range(5, 7)
+	var role_indices: Array[int] = []
+	for i in range(CANDIDATE_TEMPLATES.size()):
+		role_indices.append(i)
+	role_indices.shuffle()
+	while role_indices.size() < batch_size:
+		role_indices.append(rng.randi_range(0, CANDIDATE_TEMPLATES.size() - 1))
+	role_indices.shuffle()
+	recruitment_candidate_ids.clear()
+	for i in range(batch_size):
+		var candidate: Dictionary = CANDIDATE_TEMPLATES[role_indices[i]].duplicate(true)
+		var first_name: String = first_names[rng.randi_range(0, first_names.size() - 1)]
+		var last_name: String = last_names[rng.randi_range(0, last_names.size() - 1)]
+		var full_name := first_name + " " + last_name
+		candidate["id"] = "cand_" + str(rng.randi()) + "_" + str(i)
+		candidate["name"] = full_name
+		candidate["email"] = first_name.to_lower().replace("ï", "i") + "." + last_name.to_lower().replace("’", "").replace("'", "") + "@candidats.kandora"
+		candidate["phone"] = "+225 " + str(rng.randi_range(1, 7)) + " " + str(rng.randi_range(10, 99)) + " " + str(rng.randi_range(10, 99)) + " " + str(rng.randi_range(10, 99)) + " " + str(rng.randi_range(10, 99))
+		candidate["location"] = "Kandora • " + districts[rng.randi_range(0, districts.size() - 1)]
+		var birth_year := rng.randi_range(1984, 2001)
+		candidate["birth"] = str(rng.randi_range(1, 28)) + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][rng.randi_range(0, 11)] + " " + str(birth_year)
+		candidate["availability"] = availability_options[rng.randi_range(0, availability_options.size() - 1)]
+		var years := rng.randi_range(1, 9)
+		var base_skill := str(candidate.get("skill", "Expérience BTP")).split("•")[0].strip_edges()
+		candidate["skill"] = base_skill + " • " + str(years) + " ans d’expérience"
+		var base_salary := int(candidate.get("salary", 180000))
+		candidate["salary"] = int(round(float(base_salary) * rng.randf_range(0.88, 1.18) / 5000.0)) * 5000
+		candidate["reference"] = "Référence professionnelle vérifiable sur demande"
+		CANDIDATES.append(candidate)
+		recruitment_candidate_ids.append(str(candidate["id"]))
+
+
+func _refresh_recruitment_pool() -> void:
+	var retained: Array = []
+	for candidate in CANDIDATES:
+		if hired_candidates.has(str(candidate.get("id", ""))):
+			retained.append(candidate)
+	CANDIDATES = retained
+	_generate_recruitment_batch()
+	_save_game()
+	_show_recruitment()
 
 
 func _hire_candidate(candidate: Dictionary) -> void:
@@ -1822,6 +1889,8 @@ func _save_game() -> void:
 	config.set_value("game", "loan_repaid", loan_repaid)
 	config.set_value("game", "loan_repayment_ledger", loan_repayment_ledger)
 	config.set_value("game", "hired_candidates", hired_candidates)
+	config.set_value("game", "candidate_pool", CANDIDATES)
+	config.set_value("game", "recruitment_candidate_ids", recruitment_candidate_ids)
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
@@ -1896,6 +1965,13 @@ func _load_game() -> void:
 	hired_candidates.clear()
 	for candidate_id in config.get_value("game", "hired_candidates", []):
 		hired_candidates.append(str(candidate_id))
+	CANDIDATES = config.get_value("game", "candidate_pool", [])
+	recruitment_candidate_ids.clear()
+	for candidate_id in config.get_value("game", "recruitment_candidate_ids", []):
+		recruitment_candidate_ids.append(str(candidate_id))
+	if CANDIDATES.is_empty() or recruitment_candidate_ids.is_empty():
+		CANDIDATES.clear()
+		_generate_recruitment_batch()
 	tender_history = config.get_value("game", "tender_history", [])
 	reputation = int(config.get_value("game", "reputation", 50))
 	game_day = int(config.get_value("game", "game_day", 1))
