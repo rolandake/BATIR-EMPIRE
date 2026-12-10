@@ -32,6 +32,7 @@ var current_city_node: Node3D
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
 var bid_preview_label: Label
+var tender_dossier_checks: Array[CheckBox] = []
 var narrative_stage := 0
 var career_path := ""
 var narrative_flags: Dictionary = {}
@@ -2135,6 +2136,33 @@ func _open_tender(tender: Dictionary) -> void:
 	_add_label(layout, str(tender["requirements"]), 13, TEXT_MUTED)
 	_add_label(layout, "CONSTITUTION DE TON OFFRE TECHNIQUE", 18, ACCENT)
 	_add_label(layout, "Le dossier de candidature sera évalué sur les éléments suivants :", 13, TEXT_MUTED)
+	tender_dossier_checks.clear()
+	_add_label(layout, "PIÈCES À JOINDRE À TA PROPOSITION TECHNIQUE", 14, ACCENT)
+	for item_text in [
+		"Méthodologie détaillée et compréhension du chantier",
+		"Planning d'exécution et calendrier de mobilisation",
+		"Organigramme, CV et disponibilité du personnel clé",
+		"Liste des engins et matériels mobilisables",
+		"Références de travaux similaires / attestations",
+		"Plan qualité, hygiène, sécurité et environnement"
+	]:
+		var check := CheckBox.new()
+		check.text = item_text
+		check.add_theme_font_size_override("font_size", 13)
+		check.custom_minimum_size.y = 42
+		layout.add_child(check)
+		tender_dossier_checks.append(check)
+	_add_label(layout, "PIÈCES ADMINISTRATIVES", 14, ACCENT)
+	for item_text in [
+		"Lettre de soumission et identification de l'entreprise",
+		"Attestations fiscales/sociales et déclaration sur l'honneur"
+	]:
+		var admin_check := CheckBox.new()
+		admin_check.text = item_text
+		admin_check.add_theme_font_size_override("font_size", 13)
+		admin_check.custom_minimum_size.y = 42
+		layout.add_child(admin_check)
+		tender_dossier_checks.append(admin_check)
 	_add_label(layout, "• Compréhension du projet et méthodologie d'exécution.\n• Organigramme, CV et disponibilité du personnel clé.\n• Matériel propre ou mobilisable et planning de mobilisation.\n• Références de travaux similaires et expérience.\n• Plan qualité, hygiène, sécurité et environnement.\n• Pièces administratives et conformité de l'entreprise.", 13)
 	_add_label(layout, "Pondération : technique " + str(tender.get("technical_weight", 65)) + " % • financier " + str(tender.get("financial_weight", 35)) + " %", 13, ACCENT)
 	_add_label(layout, "OFFRE FINANCIÈRE", 17, ACCENT)
@@ -2177,14 +2205,25 @@ func _submit_tender() -> void:
 				var role := str(candidate.get("role", "")).to_lower()
 				if role.contains("travaux") or role.contains("ingénieur") or role.contains("maçon") or role.contains("chef"):
 					relevant_staff += 1
-	var administrative_score := randf_range(72.0, 98.0) if is_public else randf_range(82.0, 100.0)
-	var technical_score := 38.0 + minf(float(relevant_staff) * 11.0, 33.0) + float(reputation) * 0.18
-	technical_score += minf(float(projects.size()) * 2.5, 10.0) + randf_range(-7.0, 9.0)
+	var dossier_completed := 0
+	var technical_documents := 0
+	var administrative_documents := 0
+	for check_index in range(tender_dossier_checks.size()):
+		if tender_dossier_checks[check_index].button_pressed:
+			dossier_completed += 1
+			if check_index < 6:
+				technical_documents += 1
+			else:
+				administrative_documents += 1
+	var administrative_score := 52.0 + float(administrative_documents) * 24.0 + randf_range(-3.0, 5.0)
+	var technical_score := 28.0 + float(technical_documents) * 6.0 + minf(float(relevant_staff) * 8.0, 24.0) + float(reputation) * 0.12
+	technical_score += minf(float(projects.size()) * 2.5, 10.0) + randf_range(-5.0, 7.0)
 	if hired_candidates.is_empty():
-		technical_score -= 18.0
+		technical_score -= 12.0
 	technical_score = clampf(technical_score, 0.0, 100.0)
-	var compliance_threshold := 68.0 if is_public else 55.0
-	var compliant := administrative_score >= compliance_threshold and (not is_public or relevant_staff > 0)
+	var compliance_threshold := 88.0 if is_public else 72.0
+	var required_documents := 7 if is_public else 5
+	var compliant := administrative_score >= compliance_threshold and dossier_completed >= required_documents and (not is_public or relevant_staff > 0)
 	var competitor_bid := float(budget) * randf_range(0.86, 1.04)
 	var competitor_technical := randf_range(62.0, 91.0)
 	var financial_score := clampf(100.0 - ((float(bid_amount) / float(budget)) - 0.75) * 200.0, 0.0, 100.0)
@@ -2194,7 +2233,7 @@ func _submit_tender() -> void:
 	var player_score := technical_score * technical_weight + financial_score * financial_weight
 	var competitor_score := competitor_technical * technical_weight + competitor_financial * financial_weight
 	var won := compliant and player_score >= competitor_score and randf() > 0.12
-	var rejection_reason := "Dossier administratif incomplet ou qualification insuffisante" if not compliant else "Offre concurrente mieux classée"
+	var rejection_reason := "Dossier incomplet : pièces administratives, références ou documents techniques manquants" if not compliant else "Offre concurrente mieux classée"
 	if won:
 		reputation = mini(reputation + 5, 100)
 		var advance_payment := int(round(float(bid_amount) * 0.10))
@@ -2211,7 +2250,7 @@ func _submit_tender() -> void:
 	var result := {
 		"id": tender_id, "title": str(selected_tender["title"]), "bid": bid_amount,
 		"player_score": snappedf(player_score, 0.1), "competitor_score": snappedf(competitor_score, 0.1),
-		"technical_score": snappedf(technical_score, 0.1), "administrative_score": snappedf(administrative_score, 0.1),
+		"technical_score": snappedf(technical_score, 0.1), "administrative_score": snappedf(administrative_score, 0.1), "dossier_pieces": dossier_completed,
 		"won": won, "reason": "" if won else rejection_reason,
 		"status": "Marché attribué" if won else ("Rejet administratif" if not compliant else "Offre non retenue")
 	}
