@@ -744,32 +744,32 @@ func _build_office() -> void:
 		_add_box("CEO monitor screen", Vector3(-6.25, 1.21, -5.43), Vector3(0.8, 0.48, 0.025), GLASS_MAT)
 		_add_box("CEO office credenza", Vector3(-8.15, 0.75, -4.9), Vector3(0.48, 1.45, 1.45), DARK_MAT)
 		_add_interaction("Bureau du dirigeant • gérer l’entreprise", Vector3(-4.25, 0, -3.65), "ceo_office", Vector3(-4.25, 0, -3.2), PI)
-	if int(office_inventory.get("reception", 0)) > 0:
-		# Accueil vivant : concierge derrière le comptoir, téléphone et espace d'attente.
-		reception_enabled = true
-		_add_box("Reception counter body", Vector3(-6.2, 0.62, 4.65), Vector3(2.8, 1.2, 0.85), Color("#343E49"))
-		_add_box("Reception counter top", Vector3(-6.2, 1.27, 4.65), Vector3(2.95, 0.12, 0.95), WOOD_MAT)
-		_add_box("Reception front accent", Vector3(-6.2, 0.72, 5.09), Vector3(1.45, 0.42, 0.035), GOLD_MAT)
-		_add_box("Reception monitor", Vector3(-6.2, 1.68, 4.38), Vector3(0.82, 0.58, 0.08), DARK_MAT)
-		_add_box("Reception screen", Vector3(-6.2, 1.69, 4.33), Vector3(0.7, 0.44, 0.025), GLASS_MAT)
-		_add_box("Reception telephone base", Vector3(-7.18, 1.38, 4.42), Vector3(0.34, 0.10, 0.26), DARK_MAT)
-		_add_box("Reception telephone display", Vector3(-7.18, 1.45, 4.42), Vector3(0.19, 0.025, 0.11), GLASS_MAT)
-		_add_box("Reception telephone handset", Vector3(-7.18, 1.51, 4.34), Vector3(0.36, 0.07, 0.08), Color("#171B20"))
-		_add_chair(Vector3(-4.2, 0, 3.75))
-		_add_chair(Vector3(-4.2, 0, 5.35))
-		receptionist = _create_person("Concierge • Accueil", Color("#A66F4D"), Color("#34485A"), Vector3(-6.2, 0, 3.55), 0.88)
-		receptionist.rotation.y = 0.0
-		_add_interaction("Concierge • accueil et orientation", Vector3(-4.55, 0, 4.65), "reception", Vector3(-4.9, 0, 4.65), -PI / 2.0)
-		_add_interaction("Téléphone • appels entrants", Vector3(-7.15, 0, 4.65), "reception_call", Vector3(-7.5, 0, 5.45), PI)
-		var reception_sign := Label3D.new()
-		reception_sign.text = "ACCUEIL • CONCIERGERIE"
-		reception_sign.font_size = 25
-		reception_sign.pixel_size = 0.006
-		reception_sign.modulate = GOLD_MAT
-		reception_sign.position = Vector3(-6.2, 1.0, 5.14)
-		reception_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_child(reception_sign)
-		next_visitor_arrival = elapsed + 3.0
+	# Le service d’accueil de base est inclus dans tout siège social.
+	# Accueil vivant : concierge derrière le comptoir, téléphone et espace d'attente.
+	reception_enabled = true
+	_add_box("Reception counter body", Vector3(-6.2, 0.62, 4.65), Vector3(2.8, 1.2, 0.85), Color("#343E49"))
+	_add_box("Reception counter top", Vector3(-6.2, 1.27, 4.65), Vector3(2.95, 0.12, 0.95), WOOD_MAT)
+	_add_box("Reception front accent", Vector3(-6.2, 0.72, 5.09), Vector3(1.45, 0.42, 0.035), GOLD_MAT)
+	_add_box("Reception monitor", Vector3(-6.2, 1.68, 4.38), Vector3(0.82, 0.58, 0.08), DARK_MAT)
+	_add_box("Reception screen", Vector3(-6.2, 1.69, 4.33), Vector3(0.7, 0.44, 0.025), GLASS_MAT)
+	_add_box("Reception telephone base", Vector3(-7.18, 1.38, 4.42), Vector3(0.34, 0.10, 0.26), DARK_MAT)
+	_add_box("Reception telephone display", Vector3(-7.18, 1.45, 4.42), Vector3(0.19, 0.025, 0.11), GLASS_MAT)
+	_add_box("Reception telephone handset", Vector3(-7.18, 1.51, 4.34), Vector3(0.36, 0.07, 0.08), Color("#171B20"))
+	_add_chair(Vector3(-4.2, 0, 3.75))
+	_add_chair(Vector3(-4.2, 0, 5.35))
+	receptionist = _create_person("Concierge • Accueil", Color("#A66F4D"), Color("#34485A"), Vector3(-6.2, 0, 3.55), 0.88)
+	receptionist.rotation.y = 0.0
+	_add_interaction("Concierge • accueil et orientation", Vector3(-4.55, 0, 4.65), "reception", Vector3(-4.9, 0, 4.65), -PI / 2.0)
+	_add_interaction("Téléphone • appels entrants", Vector3(-7.15, 0, 4.65), "reception_call", Vector3(-7.5, 0, 5.45), PI)
+	var reception_sign := Label3D.new()
+	reception_sign.text = "ACCUEIL • CONCIERGERIE"
+	reception_sign.font_size = 25
+	reception_sign.pixel_size = 0.006
+	reception_sign.modulate = GOLD_MAT
+	reception_sign.position = Vector3(-6.2, 1.0, 5.14)
+	reception_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(reception_sign)
+	next_visitor_arrival = elapsed + 3.0
 	if int(office_inventory.get("meeting_table", 0)) > 0:
 		_add_box("Meeting table", Vector3(5.2, 0.82, 1.0), Vector3(3.2, 0.16, 1.55), WOOD_MAT)
 		_add_box("Meeting table leg left", Vector3(3.85, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
@@ -974,7 +974,7 @@ func interact() -> String:
 			return "Le visiteur est encore en train d'arriver. La concierge va vous prévenir dès qu'il sera installé."
 		visitor_counter += 1
 		var visitor_names := ["Mme Bamba", "M. Kouassi", "Mme N’Guessan", "M. Traoré", "Mme Koné"]
-		var visitor_name := visitor_names[(visitor_counter - 1) % visitor_names.size()]
+		var visitor_name: String = str(visitor_names[(visitor_counter - 1) % visitor_names.size()])
 		var project_case := {
 			"type": "client_project",
 			"source": "Visite au siège • reçu par la concierge",
