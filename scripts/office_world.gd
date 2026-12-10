@@ -610,7 +610,7 @@ func _build_office() -> void:
 		# L'extension reçoit son propre éclairage pour éviter une aile visuellement sombre.
 		for light_index in range(2):
 			var light_x := 10.5 + float(light_index) * 4.0
-				var expansion_light := OmniLight3D.new()
+			var expansion_light := OmniLight3D.new()
 			expansion_light.name = "Expansion warm ceiling light %d" % light_index
 			expansion_light.position = Vector3(light_x, 3.65, -0.4)
 			expansion_light.light_color = Color("#FFE6BF")
