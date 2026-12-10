@@ -398,9 +398,11 @@ var name_input: LineEdit
 var company_input: LineEdit
 var specialty_select: OptionButton
 var loan_select: OptionButton
+
 func _ready() -> void:
 	randomize()
 	_show_main_menu()
+
 func _clear_screen() -> void:
 	for child in get_children():
 		child.queue_free()
@@ -801,7 +803,8 @@ func _create_candidate_for_role(role: String) -> bool:
 		candidate["reference"] = "Référence professionnelle vérifiable sur demande"
 		CANDIDATES.append(candidate)
 		recruitment_candidate_ids.append(str(candidate["id"]))
-		return true	return false
+		return true
+	return false
 
 
 func _create_open_position() -> void:
@@ -913,7 +916,7 @@ func _show_correspondence_center() -> void:
 	var ceo_pending := 0
 	for case_item in incoming_cases:
 		var status := str(case_item.get("status", ""))
-		if not status.contains("clôturé") and not status.contains("refusé") and not status.contains("signé"):
+		if not status.contains("clôturé") and not status.contains("refusé") and not status.contains("signé") and not status.contains("déclinée"):
 			pending += 1
 		if status.contains("bureau du PDG") or status.contains("validation PDG"):
 			ceo_pending += 1
@@ -1192,7 +1195,8 @@ func _show_company_dashboard() -> void:
 	_add_button(layout, "MES RELATIONS & MON RÉSEAU", _show_relationships, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard)
 	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_site_3d, true)
-	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)	_add_label(layout, "Structurer ton entreprise", 22)
+	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
+	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
 	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
 	_add_button(layout, "ACCUEIL • APPELS • COURRIERS • CLIENTS (" + str(incoming_cases.size()) + ")", _show_correspondence_center, true)
@@ -1200,7 +1204,8 @@ func _show_company_dashboard() -> void:
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "GÉRER MES CHANTIERS (" + str(projects.size()) + ")", _show_projects)
 	_add_button(layout, "FOURNISSEURS & STOCK", _show_suppliers, true)
-	_add_button(layout, "BANQUE & FINANCEMENT", _show_bank, true)	_add_button(layout, "FINANCES DE L’ENTREPRISE", _show_finances)
+	_add_button(layout, "BANQUE & FINANCEMENT", _show_bank, true)
+	_add_button(layout, "FINANCES DE L’ENTREPRISE", _show_finances)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
 
@@ -1594,12 +1599,14 @@ func _show_city_3d() -> void:
 	overlay.add_child(interact)
 
 
+
 func _apply_city_social(contact_name: String) -> void:
 	if city_social_contacts.has(contact_name):
 		return
 	city_social_contacts.append(contact_name)
 	relationships["colleague"] = clampi(int(relationships.get("colleague", 0)) + 1, -100, 100)
-	narrative_effects["network"] = int(narrative_effects.get("network", 0)) + 1	reputation = clampi(reputation + 1, 0, 100)
+	narrative_effects["network"] = int(narrative_effects.get("network", 0)) + 1
+	reputation = clampi(reputation + 1, 0, 100)
 	relationship_notes["colleague"] = "Dernière rencontre en ville : " + contact_name + ". Le réseau professionnel s'élargit."
 	_save_game()
 
@@ -1989,7 +1996,8 @@ func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -
 		speech.text = message
 		speaker.text = "ÉCHANGE AU SIÈGE"
 		dialogue_panel.visible = true
-		button.visible = false		hint.text = "Dialogue affiché à l’écran. Ferme la fenêtre pour reprendre."
+		button.visible = false
+		hint.text = "Dialogue affiché à l’écran. Ferme la fenêtre pour reprendre."
 	)
 	close_button.pressed.connect(func():
 		dialogue_panel.visible = false
@@ -1998,7 +2006,8 @@ func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -
 	)
 	parent.add_child(button)
 
-func _add_office_direction_button(parent: Control, caption: String, office: Node3D, direction: Vector2, offsets: Vector4) -> void:	var button := Button.new()
+func _add_office_direction_button(parent: Control, caption: String, office: Node3D, direction: Vector2, offsets: Vector4) -> void:
+	var button := Button.new()
 	button.text = caption
 	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	button.anchor_left = 0.08
@@ -2388,6 +2397,7 @@ func _schedule_choice_consequence(option: Dictionary) -> void:
 		event["description"] = "Idriss reste prudent après vos premiers échanges. Il propose une collaboration limitée pour vérifier si vous pouvez travailler ensemble en confiance."
 	event["resolved"] = false
 	deferred_events.append(event)
+
 func _process_deferred_story_events() -> bool:
 	for index in range(deferred_events.size()):
 		var event: Dictionary = deferred_events[index]
@@ -2397,6 +2407,7 @@ func _process_deferred_story_events() -> bool:
 			_show_story_event(event)
 			return true
 	return false
+
 func _show_story_event(event: Dictionary) -> void:
 	_clear_screen()
 	var layout := _make_layout()
@@ -2796,11 +2807,13 @@ func _find_candidate(candidate_id: String) -> Dictionary:
 
 
 func _generate_recruitment_batch() -> void:
-	var rng := RandomNumberGenerator.new()	rng.randomize()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
 	var first_names := ["Yao", "Aïcha", "Marc", "Fatou", "Ibrahim", "Clarisse", "Serge", "Mariam", "Kouamé", "Grâce", "Armand", "Nadia", "Boris", "Estelle", "Oumar", "Prisca", "Jean", "Aminata", "Landry", "Ruth"]
 	var last_names := ["Kouassi", "Traoré", "N’Guessan", "Diallo", "Koné", "Yao", "Bamba", "Ouattara", "Koffi", "Touré", "N’Dri", "Coulibaly", "Amani", "Kouadio", "Soro", "Gnahoré", "Diabaté", "Assi"]
 	var districts := ["Centre-ville", "Quartier administratif", "Résidentiel Nord", "Zone artisanale", "Riviera", "Plateau", "Cocody", "Marcory"]
-	var availability_options := ["Disponible immédiatement", "Disponible sous 2 semaines", "Disponible sous 1 mois", "Préavis de 6 semaines"]	var batch_size := rng.randi_range(5, 7)
+	var availability_options := ["Disponible immédiatement", "Disponible sous 2 semaines", "Disponible sous 1 mois", "Préavis de 6 semaines"]
+	var batch_size := rng.randi_range(5, 7)
 	var role_indices: Array[int] = []
 	for i in range(CANDIDATE_TEMPLATES.size()):
 		role_indices.append(i)
@@ -3195,7 +3208,8 @@ func _show_tenders() -> void:
 		card.add_child(details)
 		var illustration := MarketPreview.new()
 		illustration.market_type = str(tender.get("lot", "Bâtiment"))
-		illustration.seed_value = int(str(tender.get("id", "0")).hash() % 3)		details.add_child(illustration)
+		illustration.seed_value = int(str(tender.get("id", "0")).hash() % 3)
+		details.add_child(illustration)
 		_add_label(details, "VISUEL DU TYPE D'OUVRAGE À RÉALISER", 10, TEXT_MUTED)
 		_add_label(details, str(tender.get("reference", "CONSULTATION")) + " • " + ("MARCHÉ PUBLIC" if bool(tender.get("is_public", false)) else "MARCHÉ PRIVÉ"), 12, ACCENT)
 		_add_label(details, str(tender["title"]), 18)
@@ -3212,6 +3226,7 @@ func _show_tenders() -> void:
 func _refresh_market() -> void:
 	_generate_market_batch()
 	_show_tenders()
+
 
 func _has_tender_result(tender_id: String) -> bool:
 	for result in tender_history:
@@ -3594,7 +3609,8 @@ func _open_project(project_index: int) -> void:
 	var project_payment_ledger: Array = project.get("payment_ledger", [])
 	if not project_payment_ledger.is_empty():
 		_add_label(layout, "ÉCHÉANCIER DES RÈGLEMENTS", 13, ACCENT)
-		for payment in project_payment_ledger:			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("Litige en cours" if str(payment.get("status", "")) == "disputed" else ("En retard" if _is_client_payment_overdue(payment) else "À recevoir au jour " + str(payment.get("payment_day", payment.get("due_day", 0)))))
+		for payment in project_payment_ledger:
+			var payment_status := "Encaissé au jour " + str(payment.get("paid_day", 0)) if str(payment.get("status", "pending")) == "paid" else ("Litige en cours" if str(payment.get("status", "")) == "disputed" else ("En retard" if _is_client_payment_overdue(payment) else "À recevoir au jour " + str(payment.get("payment_day", payment.get("due_day", 0)))))
 			_add_label(layout, str(payment.get("label", "Situation")) + " • " + _format_money(int(payment.get("amount", 0))) + " • " + payment_status, 12, Color("#FF9B83") if payment_status == "En retard" or str(payment.get("status", "")) == "disputed" else TEXT_MUTED)
 			if str(payment.get("status", "pending")) != "paid" and int(payment.get("due_day", game_day + 1)) < game_day and not bool(payment.get("is_guarantee", false)):
 				_add_label(layout, "Relances : " + str(int(payment.get("reminders", 0))) + " • " + ("Litige ouvert" if str(payment.get("status", "")) == "disputed" else "Client en retard"), 12, Color("#FF9B83"))
@@ -3609,7 +3625,8 @@ func _open_project(project_index: int) -> void:
 			var action_line := "Jour " + str(action.get("day", 0)) + " • " + str(action.get("type", "Action"))
 			if int(action.get("amount", 0)) > 0:
 				action_line += " • Frais " + _format_money(int(action.get("amount", 0)))
-			if not str(action.get("payment", "")).is_empty():				action_line += " • " + str(action.get("payment", ""))
+			if not str(action.get("payment", "")).is_empty():
+				action_line += " • " + str(action.get("payment", ""))
 			_add_label(layout, action_line, 12, TEXT_MUTED)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
 	var planned_days := int(project.get("planned_days", 120))
@@ -3842,8 +3859,6 @@ func _advance_project_days(project_index: int) -> void:
 		project["penalty_paid_days"] = int(delay_days / 7) * 7
 	projects[project_index] = project
 	_process_client_payments()
-	_process_incoming_cases()
-	_generate_periodic_incoming_case()
 	if _process_deferred_story_events():
 		_save_game()
 		return
@@ -3993,7 +4008,8 @@ func _advance_project(project_index: int) -> void:
 	cost_items["Transport et logistique"] = logistics_cost
 	var actual_phase_cost := non_material_cost + actual_material_cost
 	cash_balance -= non_material_cost
-	project["expenses"] = int(project.get("expenses", 0)) + actual_phase_cost	var expense_ledger: Array = project.get("expense_ledger", [])
+	project["expenses"] = int(project.get("expenses", 0)) + actual_phase_cost
+	var expense_ledger: Array = project.get("expense_ledger", [])
 	expense_ledger.append({
 		"phase_name": str(phase["name"]),
 		"budget": phase_cost,
@@ -4009,7 +4025,8 @@ func _advance_project(project_index: int) -> void:
 	if phase_index == PROJECT_PHASES.size() - 1:
 		# Une retenue de garantie de 5 % est libérée 30 jours après réception.
 		guarantee = int(round(float(contract_amount) * 0.05))
-		payment = maxi(contract_amount - int(project.get("revenue_certified", 0)) - guarantee, 0)	var payment_ledger: Array = project.get("payment_ledger", [])
+		payment = maxi(contract_amount - int(project.get("revenue_certified", 0)) - guarantee, 0)
+	var payment_ledger: Array = project.get("payment_ledger", [])
 	if payment > 0:
 		payment_ledger.append({
 			"label": "Situation " + str(phase_index + 1) + " — " + str(phase.get("name", "Travaux")),
