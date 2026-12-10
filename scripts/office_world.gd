@@ -607,6 +607,18 @@ func _build_office() -> void:
 		_add_box("Expansion outer wall", Vector3(17.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
 		_add_box("Expansion glass frontage", Vector3(16.84, 2.3, 2.4), Vector3(0.06, 2.2, 5.0), GLASS_MAT)
 		_add_box("Expansion sign", Vector3(13.0, 3.4, -6.82), Vector3(3.2, 0.55, 0.12), DARK_MAT)
+		# L'extension reçoit son propre éclairage pour éviter une aile visuellement sombre.
+		for light_index in range(2):
+			var light_x := 10.5 + float(light_index) * 4.0
+			_add_box("Expansion recessed ceiling light %d" % light_index, Vector3(light_x, 3.91, -0.4), Vector3(1.35, 0.045, 0.34), Color("#F7E9C8"))
+			var expansion_light := OmniLight3D.new()
+			expansion_light.name = "Expansion warm ceiling light %d" % light_index
+			expansion_light.position = Vector3(light_x, 3.65, -0.4)
+			expansion_light.light_color = Color("#FFE6BF")
+			expansion_light.light_energy = 0.7
+			expansion_light.omni_range = 8.0
+			expansion_light.shadow_enabled = light_index == 0
+			add_child(expansion_light)
 		var expansion_sign := Label3D.new()
 		expansion_sign.text = "ESPACE AGRANDI"
 		expansion_sign.font_size = 44
@@ -822,6 +834,10 @@ func interact() -> String:
 		action_state = "working"
 		_apply_sitting_pose(player, true)
 		return "Tu t’installes au bureau et travailles sur l’ordinateur. Appuie sur INTERAGIR pour te lever."
+	if kind == "canteen":
+		action_state = "break"
+		_apply_sitting_pose(player, true)
+		return "Tu prends une pause au réfectoire. Appuie sur INTERAGIR pour reprendre ta journée."
 	if kind == "board":
 		action_state = "reviewing"
 		return "Tu consultes le planning et les échéances de l’entreprise. Appuie sur INTERAGIR pour repartir."
@@ -882,7 +898,7 @@ func _stand_up() -> void:
 			actor.position = worker["points"][0]
 	elif action_state == "talking":
 		engaged_worker = null
-	if action_state == "working" or action_state == "meeting":
+	if action_state == "working" or action_state == "meeting" or action_state == "break":
 		_apply_sitting_pose(player, false)
 	action_state = "idle"
 
