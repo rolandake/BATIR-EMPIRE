@@ -399,7 +399,7 @@ func _shop(label: String, pos: Vector3, tint: Color, cafe: bool) -> void:
 			for level in range(3):
 				_box_child(shop,"Étagère produits",Vector3(-1.95,0.65+float(level)*0.62,shelf_z),Vector3(0.65,0.08,0.82),Color("#C9B99D"))
 				for item in range(3):
-					var product_color := [Color("#D7A64A"),Color("#779A75"),Color("#B76C57")][(level+item)%3]
+					var product_color: Color = [Color("#D7A64A"),Color("#779A75"),Color("#B76C57")][(level+item)%3]
 					_box_child(shop,"Produit en rayon",Vector3(-1.9+float(item)*0.18,0.83+float(level)*0.62,shelf_z+0.12),Vector3(0.13,0.32,0.24),product_color)
 		_box_child(shop,"Comptoir caisse",Vector3(2.1,0.65,-1.45),Vector3(2.0,1.2,0.8),Color("#6B5544"))
 		_box_child(shop,"Écran caisse",Vector3(2.1,1.38,-1.45),Vector3(0.55,0.42,0.1),Color("#293D48"))
@@ -765,7 +765,7 @@ func _build_skyline() -> void:
 		var width := 5.5+float(i%3)*1.6
 		var depth := 5.0+float(i%2)*1.4
 		var height := 8.0+float((i*7)%5)*2.2
-		var base := [Color("#8C9CA4"),Color("#B3B8B2"),Color("#9B8E83"),Color("#718894")][i%4]
+		var base: Color = [Color("#8C9CA4"),Color("#B3B8B2"),Color("#9B8E83"),Color("#718894")][i%4]
 		_box("Immeuble skyline",positions[i]+Vector3(0,height*0.5,0),Vector3(width,height,depth),base)
 		for floor in range(1,int(height/2.2)):
 			for window in range(2):
@@ -979,7 +979,7 @@ func interact() -> String:
 				"Ravi de faire ta connaissance. Restons en contact pour tes prochaines missions."
 			]
 			var conversation_index := absi(nearby_npc_name.hash()) % conversation_types.size()
-			var dialogue := conversation_types[conversation_index]
+			var dialogue: String = conversation_types[conversation_index]
 			if npc != null:
 				_show_conversation_bubble(npc, dialogue)
 			return nearby_npc_name + " — " + dialogue
