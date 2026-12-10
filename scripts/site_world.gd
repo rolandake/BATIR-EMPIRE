@@ -288,6 +288,10 @@ func set_project_snapshot(title: String, phase_index: int, progress_percent: int
 		project_title_label.text = title.left(34)
 	if project_stage_label != null:
 		project_stage_label.text = phase_names[safe_phase] + " • " + str(clampi(progress_percent, 0, 100)) + " %\n" + client_name.left(34) + " • Marché " + _format_site_money(contract_amount)
+	if project_progress_fill != null:
+		var fill_ratio := clampf(float(progress_percent) / 100.0, 0.02, 1.0)
+		project_progress_fill.scale.z = fill_ratio
+		project_progress_fill.position.z = -0.72 + 0.85 * (1.0 - fill_ratio)
 	for i in range(project_phase_visuals.size()):
 		project_phase_visuals[i].visible = i == mini(safe_phase, project_phase_visuals.size() - 1)
 	if status_label != null:
@@ -334,6 +338,20 @@ func _build_project_stage_visuals() -> void:
 	project_stage_label.position = Vector3(0.12, 1.45, -0.72)
 	project_stage_label.rotation.y = PI * 0.5
 	board.add_child(project_stage_label)
+	var progress_backing := MeshInstance3D.new()
+	var progress_backing_mesh := BoxMesh.new()
+	progress_backing_mesh.size = Vector3(0.10, 0.14, 1.8)
+	progress_backing.mesh = progress_backing_mesh
+	progress_backing.position = Vector3(0.12, 0.72, -0.72)
+	progress_backing.material_override = _material(Color("#46515A"))
+	board.add_child(progress_backing)
+	project_progress_fill = MeshInstance3D.new()
+	var progress_fill_mesh := BoxMesh.new()
+	progress_fill_mesh.size = Vector3(0.12, 0.11, 1.7)
+	project_progress_fill.mesh = progress_fill_mesh
+	project_progress_fill.position = Vector3(0.12, 0.72, 0.13)
+	project_progress_fill.material_override = _material(GOLD)
+	board.add_child(project_progress_fill)
 	var stage_names := ["Installation / terrassement", "Gros œuvre / structure", "Réseaux / second œuvre", "Finitions / réception"]
 	for stage_index in range(4):
 		var stage_root := Node3D.new()
