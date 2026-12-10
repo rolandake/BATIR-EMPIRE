@@ -1856,9 +1856,9 @@ func _show_recruitment() -> void:
 		_add_label(details, str(candidate["role"]), 15, ACCENT)
 		_add_label(details, str(candidate["skill"]), 13, TEXT_MUTED)
 		_add_label(details, "Prétention salariale : " + _format_money(int(candidate["salary"])) + " / mois", 13)
-		var candidate_id := str(candidate["id"])
+		var candidate_key := str(candidate["id"])
 		_add_button(details, "OUVRIR LE CV COMPLET", Callable(self, "_show_candidate_cv").bind(candidate), true)
-		if hired_candidates.has(candidate_id):
+		if hired_candidates.has(candidate_key):
 			_add_label(details, "✓ SALARIÉ RECRUTÉ", 13, Color("#79C99A"))
 		else:
 			_add_button(details, "RECRUTER CE CANDIDAT", Callable(self, "_hire_candidate").bind(candidate))
