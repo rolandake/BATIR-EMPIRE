@@ -1971,6 +1971,12 @@ func _load_game() -> void:
 		recruitment_candidate_ids.append(str(candidate_id))
 	if CANDIDATES.is_empty() or recruitment_candidate_ids.is_empty():
 		CANDIDATES.clear()
+		# Migration des anciennes sauvegardes : conserver les salariés déjà recrutés.
+		for hired_id in hired_candidates:
+			for template in CANDIDATE_TEMPLATES:
+				if str(template.get("id", "")) == hired_id:
+					CANDIDATES.append(template.duplicate(true))
+					break
 		_generate_recruitment_batch()
 	tender_history = config.get_value("game", "tender_history", [])
 	reputation = int(config.get_value("game", "reputation", 50))
