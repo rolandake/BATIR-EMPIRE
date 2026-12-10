@@ -594,7 +594,13 @@ func _build_office() -> void:
 		_add_box("Expansion outer wall", Vector3(17.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
 		_add_box("Expansion glass frontage", Vector3(16.84, 2.3, 2.4), Vector3(0.06, 2.2, 5.0), GLASS_MAT)
 		_add_box("Expansion sign", Vector3(13.0, 3.4, -6.82), Vector3(3.2, 0.55, 0.12), DARK_MAT)
-		_add_label_3d("ESPACE AGRANDI", Vector3(13.0, 3.4, -6.72), 0.22, GOLD_MAT)
+		var expansion_sign := Label3D.new()
+		expansion_sign.text = "ESPACE AGRANDI"
+		expansion_sign.font_size = 44
+		expansion_sign.modulate = GOLD_MAT
+		expansion_sign.position = Vector3(13.0, 3.4, -6.72)
+		expansion_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(expansion_sign)
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
