@@ -40,6 +40,7 @@ var project_progress_fill: MeshInstance3D
 var project_crew_label: Label3D
 var project_phase_visuals: Array[Node3D] = []
 var project_staff_actors: Array[Node3D] = []
+var live_building_stages: Array[Node3D] = []
 const DELIVERY_DURATION := 6.0
 const DAY_CYCLE_SECONDS := 240.0
 
@@ -239,6 +240,7 @@ func _build_site() -> void:
 	_build_work_activity()
 	_build_delivery_sacks()
 	_build_project_stage_visuals()
+	_build_live_building_stages()
 	_add_interaction("Chef de chantier", Vector3(1.0, 0, 3.0), "foreman")
 	_add_interaction("Stock de matériaux", Vector3(5.0, 0, 7.0), "materials")
 	_add_interaction("Tableau d'avancement", Vector3(10.8, 0, 7.0), "board")
@@ -294,6 +296,7 @@ func set_project_snapshot(title: String, phase_index: int, progress_percent: int
 		var fill_ratio := clampf(float(progress_percent) / 100.0, 0.02, 1.0)
 		project_progress_fill.scale.z = fill_ratio
 		project_progress_fill.position.z = -0.72 + 0.85 * (1.0 - fill_ratio)
+	_update_live_building_stages(safe_phase, progress_percent)
 	var active_visual_index := mini(safe_phase, project_phase_visuals.size() - 1)
 	var phase_progress := 1.0 if safe_phase >= 4 else clampf((float(progress_percent) - float(safe_phase) * 25.0) / 25.0, 0.08, 1.0)
 	for i in range(project_phase_visuals.size()):
@@ -414,6 +417,51 @@ func _build_project_stage_visuals() -> void:
 					_add_box_to(stage_root, "Finished window", Vector3(x, 1.45, 0.14), Vector3(0.48, 0.95, 0.06), Color("#5F8799"))
 				_add_box_to(stage_root, "Entrance door", Vector3(0, 0.65, 0.15), Vector3(0.55, 1.3, 0.06), Color("#956A48"))
 		stage_root.visible = stage_index == 0
+
+
+func _build_live_building_stages() -> void:
+	# Progressive additions are attached to the real building, not only to the decorative progress diorama.
+	var stage2 := Node3D.new()
+	stage2.name = "Second œuvre visible"
+	add_child(stage2)
+	live_building_stages.append(stage2)
+	for z in [-4.6, -2.5, -0.4]:
+		_add_box_to(stage2, "Mur de remplissage", Vector3(8.22, 1.75, z), Vector3(0.18, 3.1, 1.85), Color("#C9C7BE"))
+	_add_box_to(stage2, "Mur pignon", Vector3(3.0, 1.75, 0.22), Vector3(10.0, 3.1, 0.18), Color("#C9C7BE"))
+	var stage3 := Node3D.new()
+	stage3.name = "Menuiseries et réseaux visibles"
+	add_child(stage3)
+	live_building_stages.append(stage3)
+	for z in [-4.6, -2.5, -0.4]:
+		_add_box_to(stage3, "Fenêtre aluminium", Vector3(8.34, 1.9, z), Vector3(0.06, 1.15, 1.05), Color("#527F91"))
+	_add_box_to(stage3, "Porte accès bâtiment", Vector3(3.0, 1.05, 0.34), Vector3(1.05, 2.1, 0.08), Color("#795A43"))
+	_add_box_to(stage3, "Conduite technique apparente", Vector3(7.85, 0.75, 0.42), Vector3(0.12, 1.5, 0.12), Color("#4E9A9B"))
+	var stage4 := Node3D.new()
+	stage4.name = "Finitions façade"
+	add_child(stage4)
+	live_building_stages.append(stage4)
+	_add_box_to(stage4, "Habillage façade", Vector3(8.42, 2.0, -2.5), Vector3(0.08, 3.55, 6.5), Color("#D8D6CE"))
+	_add_box_to(stage4, "Auvent entrée", Vector3(3.0, 2.25, 0.72), Vector3(2.2, 0.12, 0.75), GOLD)
+	for z in [-5.0, 0.0]:
+		_add_box_to(stage4, "Bandeau finition", Vector3(8.48, 3.75, z), Vector3(0.12, 0.16, 0.25), Color("#59656B"))
+	for stage in live_building_stages:
+		stage.visible = false
+
+
+func _update_live_building_stages(phase_index: int, progress_percent: int) -> void:
+	# Phase 0: installation/terrassement. Phase 1: structure already visible.
+	# Phase 2: walls, phase 3: windows and networks, phase 4: final facade.
+	var stage_progress := clampf(float(progress_percent) / 100.0, 0.0, 1.0)
+	for i in range(live_building_stages.size()):
+		var stage := live_building_stages[i]
+		var required_phase := i + 2
+		stage.visible = phase_index >= required_phase
+		if stage.visible:
+			var local_progress := 1.0
+			if phase_index == required_phase:
+				local_progress = clampf(stage_progress * 4.0 - float(required_phase - 1), 0.18, 1.0)
+			stage.scale = Vector3(1.0, local_progress, 1.0)
+			stage.position.y = 2.0 * (1.0 - local_progress)
 
 
 func _add_box_to(parent: Node3D, label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
