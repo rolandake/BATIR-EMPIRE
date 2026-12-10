@@ -39,3 +39,4 @@
 Changes are developed on feature branches from `develop`, reviewed and compiled before any merge to `main`. Mainline merges require explicit owner approval.
 - Accueil du siège vivant : concierge animée, arrivée de visiteurs, appels entrants et courrier officiel reliés au registre des dossiers.
 - Relations clients enrichies : cinq types de projets présentés par les visiteurs, visite technique planifiée, devis standard ou geste commercial négocié avec probabilité d’acceptation ajustée.
+- Chantiers individualisés en 3D : accès direct depuis chaque fiche, panneau de marché dynamique et éléments visuels adaptés à la phase de travaux.
