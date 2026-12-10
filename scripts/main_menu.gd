@@ -2132,6 +2132,28 @@ func _open_tender(tender: Dictionary) -> void:
 	for document in document_titles:
 		_add_label(layout, str(document[1]), 14, ACCENT)
 		_add_label(layout, str(documents.get(str(document[0]), "Pièce non disponible.")), 12, TEXT_MUTED)
+	_add_label(layout, "PROJET DE MÉMOIRE TECHNIQUE — " + company_name, 18, ACCENT)
+	_add_label(layout, "Candidat : " + company_name + " • Responsable : " + player_name + " • Domaine : " + specialty, 13, TEXT_MUTED)
+	_add_label(layout, "1. Compréhension et méthodologie", 14, ACCENT)
+	_add_label(layout, "L'entreprise prévoit une visite et une reconnaissance du site, la validation des plans et des quantités, l'installation de chantier, l'approvisionnement contrôlé, l'exécution par séquences, les autocontrôles et la réception contradictoire. Méthode adaptée à : " + str(tender["scope"]), 12, TEXT_MUTED)
+	var team_summary := ""
+	for staff_id in hired_candidates:
+		for candidate in CANDIDATES:
+			if str(candidate.get("id", "")) == str(staff_id):
+				team_summary += str(candidate.get("name", "Collaborateur")) + " — " + str(candidate.get("role", "Personnel")) + "; "
+	if team_summary.is_empty():
+		team_summary = "Aucun personnel recruté à ce jour. Le renforcement de l'encadrement est nécessaire."
+	_add_label(layout, "2. Organisation et personnel clé", 14, ACCENT)
+	_add_label(layout, team_summary, 12, TEXT_MUTED)
+	var equipment_summary := ""
+	for equipment in EQUIPMENT:
+		equipment_summary += str(equipment.get("name", "Engin")) + " (location mobilisable); "
+	_add_label(layout, "3. Moyens matériels mobilisables", 14, ACCENT)
+	_add_label(layout, equipment_summary, 12, TEXT_MUTED)
+	_add_label(layout, "4. Planning prévisionnel et contrôle qualité", 14, ACCENT)
+	_add_label(layout, "La durée contractuelle proposée est de " + str(tender["duration"]) + ". Le planning détaillé sera calé après ordre de service. Les contrôles porteront sur les matériaux, implantations, niveaux, essais, conformité des ouvrages, sécurité et levée des réserves.", 12, TEXT_MUTED)
+	_add_label(layout, "5. Expérience et références", 14, ACCENT)
+	_add_label(layout, str(projects.size()) + " chantier(s) figurent actuellement dans le portefeuille de l'entreprise. La commission tiendra compte de l'expérience réellement acquise dans la simulation.", 12, TEXT_MUTED)
 	_add_label(layout, "EXIGENCES DE QUALIFICATION", 16, ACCENT)
 	_add_label(layout, str(tender["requirements"]), 13, TEXT_MUTED)
 	_add_label(layout, "CONSTITUTION DE TON OFFRE TECHNIQUE", 18, ACCENT)
