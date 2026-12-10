@@ -839,6 +839,20 @@ func _add_incoming_case(case_type: String, source: String, contact: String, subj
 	})
 
 
+func _on_office_reception_case_received(case_data: Dictionary) -> void:
+	_add_incoming_case(
+		str(case_data.get("type", "client_question")),
+		str(case_data.get("source", "Accueil du siège")),
+		str(case_data.get("contact", "Visiteur")),
+		str(case_data.get("subject", "Demande reçue à l'accueil")),
+		str(case_data.get("details", "")),
+		int(case_data.get("budget", 0)),
+		str(case_data.get("department", "Administration")),
+		str(case_data.get("priority", "Normale"))
+	)
+	_save_game()
+
+
 func _find_case_index(case_id: String) -> int:
 	for index in range(incoming_cases.size()):
 		if str(incoming_cases[index].get("id", "")) == case_id:
@@ -1411,6 +1425,7 @@ func _show_office_3d() -> void:
 	viewport_container.add_child(sub_viewport)
 	var office := Node3D.new()
 	office.set_script(preload("res://scripts/office_world.gd"))
+	office.connect("reception_case_received", Callable(self, "_on_office_reception_case_received"))
 	office.call("set_company_name", company_name)
 	office.call("set_personal_assets", personal_assets)
 	office.call("set_office_inventory", office_equipment)
