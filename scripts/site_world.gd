@@ -360,7 +360,7 @@ func _build_project_stage_visuals() -> void:
 				_add_box_to(stage_root, "Finished facade", Vector3(0, 1.25, 0), Vector3(2.8, 2.5, 0.22), Color("#D8D6CE"))
 				for x in [-0.75, 0.0, 0.75]:
 					_add_box_to(stage_root, "Finished window", Vector3(x, 1.45, 0.14), Vector3(0.48, 0.95, 0.06), Color("#5F8799"))
-				_add_box_to(stage_root, "Entrance door", Vector3(0, 0.65, 0.15), Vector3(0.55, 1.3, 0.06), WOOD_MAT)
+				_add_box_to(stage_root, "Entrance door", Vector3(0, 0.65, 0.15), Vector3(0.55, 1.3, 0.06), Color("#956A48"))
 		stage_root.visible = stage_index == 0
 
 
