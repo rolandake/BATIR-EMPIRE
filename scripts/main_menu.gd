@@ -5,7 +5,7 @@ class MarketPreview extends Control:
 	var seed_value := 0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(0, 218)
+		custom_minimum_size = Vector2(0, 150 if market_type.begins_with("Office") else 218)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -13,6 +13,9 @@ class MarketPreview extends Control:
 		var w := size.x
 		var h := size.y
 		if w < 20.0:
+			return
+		if market_type.begins_with("Office"):
+			_draw_office_space(w, h)
 			return
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#9CB8C8"))
 		draw_rect(Rect2(0, h * 0.58, w, h * 0.42), Color("#89958A"))
@@ -148,6 +151,38 @@ class MarketPreview extends Control:
 			draw_circle(Vector2(w * 0.81, h * 0.75), h * 0.035, Color("#30363B"))
 			draw_line(Vector2(w * 0.76, h * 0.62), Vector2(w * 0.84, h * 0.48), Color("#D8A02F"), 5.0)
 			draw_line(Vector2(w * 0.84, h * 0.48), Vector2(w * 0.89, h * 0.56), Color("#D8A02F"), 4.0)
+
+	func _draw_office_space(w: float, h: float) -> void:
+		# Open-roof architectural preview: rooms, glazing and furniture are visible from above.
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#DCE3E1"))
+		draw_rect(Rect2(w * 0.06, h * 0.08, w * 0.88, h * 0.82), Color("#B99B79"))
+		draw_rect(Rect2(w * 0.09, h * 0.11, w * 0.82, h * 0.76), Color("#E8E4D9"))
+		for i in range(5):
+			var wx := w * (0.13 + float(i) * 0.15)
+			draw_rect(Rect2(wx, h * 0.11, w * 0.105, h * 0.035), Color("#557F91"))
+		# Glass partitions frame three visible work areas.
+		draw_rect(Rect2(w * 0.36, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
+		draw_rect(Rect2(w * 0.64, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
+		if seed_value % 4 == 0 or seed_value % 4 == 1:
+			# Individual desk and monitor.
+			draw_rect(Rect2(w * 0.16, h * 0.30, w * 0.16, h * 0.12), Color("#956A48"))
+			draw_rect(Rect2(w * 0.22, h * 0.25, w * 0.055, h * 0.06), Color("#303B44"))
+			draw_circle(Vector2(w * 0.24, h * 0.48), h * 0.055, Color("#59656A"))
+		elif seed_value % 4 == 2:
+			# Reception counter and waiting seats.
+			draw_rect(Rect2(w * 0.14, h * 0.30, w * 0.22, h * 0.16), Color("#805B43"))
+			for i in range(3):
+				draw_circle(Vector2(w * (0.16 + float(i) * 0.09), h * 0.59), h * 0.045, Color("#78847F"))
+		else:
+			# Meeting table with chairs.
+			draw_rect(Rect2(w * 0.70, h * 0.30, w * 0.16, h * 0.28), Color("#A9784F"))
+			for i in range(4):
+				draw_circle(Vector2(w * (0.68 + float(i % 2) * 0.20), h * (0.34 + float(i / 2) * 0.22)), h * 0.035, Color("#69777A"))
+		# Plant and small human silhouettes provide scale.
+		draw_circle(Vector2(w * 0.48, h * 0.70), h * 0.055, Color("#5D805F"))
+		draw_rect(Rect2(w * 0.465, h * 0.72, w * 0.03, h * 0.09), Color("#9A7552"))
+		draw_circle(Vector2(w * 0.54, h * 0.48), h * 0.025, Color("#B77F5C"))
+		draw_rect(Rect2(w * 0.525, h * 0.50, w * 0.03, h * 0.09), Color("#D99B3F"))
 
 	func _draw_renovation(w: float, h: float) -> void:
 		_draw_building(w, h)
@@ -781,6 +816,7 @@ func _show_office_market() -> void:
 	_add_label(layout, "À la création, ton entreprise ne possède aucun bâtiment. Tu dois engager une dépense pour disposer d’un siège.", 14, TEXT_MUTED)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 18, ACCENT)
 	if office_property.is_empty():
+		_add_office_market_preview(layout, "OfficeLocal", 0)
 		_add_label(layout, "LOCAL COMMERCIAL VIDE • NON ÉQUIPÉ", 16)
 		_add_label(layout, "Location : 150 k / mois • dépôt de garantie : 150 k. Le local sera vide : aucun bureau, chaise, ordinateur ou salarié ne sera ajouté automatiquement.", 14, TEXT_MUTED)
 		_add_button(layout, "LOUER LE LOCAL • 300 k", _rent_office)
@@ -796,6 +832,7 @@ func _show_office_market() -> void:
 		_add_label(layout, "ÉQUIPEMENT ACTUEL", 13, ACCENT)
 		for item in _office_catalog():
 			var item_id := str(item["id"])
+			_add_office_market_preview(layout, "Office" + item_id, _office_catalog().find(item))
 			var count := int(office_equipment.get(item_id, 0))
 			_add_label(layout, str(item["name"]) + " • " + str(count) + " possédé(s) • " + _format_money(int(item["price"])), 14)
 			_add_button(layout, "ACHETER : " + str(item["name"]), Callable(self, "_purchase_office_item").bind(item_id))
@@ -820,6 +857,13 @@ func _office_catalog() -> Array:
 		{"id":"server","name":"Serveur et réseau interne","price":950000}
 	]
 
+
+func _add_office_market_preview(layout: VBoxContainer, preview_type: String, seed: int) -> void:
+	var preview := MarketPreview.new()
+	preview.market_type = preview_type
+	preview.seed_value = seed
+	preview.custom_minimum_size = Vector2(0, 150)
+	layout.add_child(preview)
 
 func _count_office_items() -> int:
 	var total := 0
