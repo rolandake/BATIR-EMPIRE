@@ -34,6 +34,7 @@ var personal_car: Node3D
 var personal_car_wheels: Array[Node3D] = []
 var driving_speed := 0.0
 var office_inventory: Dictionary = {}
+var office_expansion_level := 0
 var hired_staff_data: Array = []
 
 func _ready() -> void:
@@ -53,6 +54,9 @@ func set_personal_assets(value: Array) -> void:
 
 func set_office_inventory(value: Dictionary) -> void:
 	office_inventory = value.duplicate(true)
+
+func set_office_expansion_level(value: int) -> void:
+	office_expansion_level = clampi(value, 0, 1)
 
 func set_hired_staff(value: Array) -> void:
 	hired_staff_data = value.duplicate(true)
@@ -584,11 +588,20 @@ func _build_office() -> void:
 	_add_box("Back wall", Vector3(0, 2.0, -7.0), Vector3(18, 4.2, 0.25), WALL_MAT)
 	_add_box("Left wall", Vector3(-9.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
 	_add_box("Right half wall", Vector3(9.0, 1.2, 0), Vector3(0.25, 2.4, 14), WALL_MAT)
+	if office_expansion_level > 0:
+		_add_box("Expansion floor", Vector3(13.0, -0.18, 0), Vector3(8.0, 0.35, 14), FLOOR_MAT)
+		_add_box("Expansion rear wall", Vector3(13.0, 2.0, -7.0), Vector3(8.0, 4.2, 0.25), WALL_MAT)
+		_add_box("Expansion outer wall", Vector3(17.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
+		_add_box("Expansion glass frontage", Vector3(16.84, 2.3, 2.4), Vector3(0.06, 2.2, 5.0), GLASS_MAT)
+		_add_box("Expansion sign", Vector3(13.0, 3.4, -6.82), Vector3(3.2, 0.55, 0.12), DARK_MAT)
+		_add_label_3d("ESPACE AGRANDI", Vector3(13.0, 3.4, -6.72), 0.22, GOLD_MAT)
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
 
 	var desk_positions := [Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5), Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0), Vector3(5.0, 0, 1.0)]
+	if office_expansion_level > 0:
+		desk_positions.append_array([Vector3(10.5,0,-4.5),Vector3(14.0,0,-4.5),Vector3(10.5,0,-1.0),Vector3(14.0,0,-1.0),Vector3(10.5,0,3.0),Vector3(14.0,0,3.0)])
 	var desk_count := int(office_inventory.get("desk", 0))
 	var chair_count := int(office_inventory.get("chair", 0))
 	var computer_count := int(office_inventory.get("computer", 0))
@@ -635,6 +648,15 @@ func _build_office() -> void:
 		{"role":"Comptable","position":Vector3(0.0,0,3.0),"equipment":"computer"},
 		{"role":"Responsable achats","position":Vector3(5.0,0,1.0),"equipment":"computer"}
 	]
+	if office_expansion_level > 0:
+		workstations.append_array([
+			{"role":"Assistant conducteur","position":Vector3(10.5,0,-4.5),"equipment":"computer"},
+			{"role":"Assistant études","position":Vector3(14.0,0,-4.5),"equipment":"computer"},
+			{"role":"Assistant administratif","position":Vector3(10.5,0,-1.0),"equipment":"computer"},
+			{"role":"Assistant comptable","position":Vector3(14.0,0,-1.0),"equipment":"computer"},
+			{"role":"Assistant achats","position":Vector3(10.5,0,3.0),"equipment":"computer"},
+			{"role":"Collaborateur polyvalent","position":Vector3(14.0,0,3.0),"equipment":"desk"}
+		])
 	var skin_tones := [Color("#D0A16D"), Color("#8D5E42"), Color("#A66F4D"), Color("#C68E68")]
 	var clothing := [Color("#314E66"), Color("#7A4055"), Color("#496B53"), Color("#3E4658")]
 	var occupied_stations: Array[int] = []
