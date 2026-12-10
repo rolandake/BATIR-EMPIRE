@@ -966,6 +966,13 @@ func _show_office_3d() -> void:
 	city_button.add_theme_font_size_override("font_size", 17)
 	city_button.pressed.connect(_show_city_3d)
 	overlay.add_child(city_button)
+	var fitout_button := Button.new()
+	fitout_button.text = "ACHATS & AMÉNAGEMENT"
+	fitout_button.position = Vector2(24, 402)
+	fitout_button.custom_minimum_size = Vector2(230, 52)
+	fitout_button.add_theme_font_size_override("font_size", 16)
+	fitout_button.pressed.connect(_show_office_market)
+	overlay.add_child(fitout_button)
 
 
 
