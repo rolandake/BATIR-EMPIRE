@@ -179,6 +179,8 @@ var debt := 0
 var loan_repaid := 0
 var loan_repayment_ledger: Array = []
 var hired_candidates: Array[String] = []
+var office_property := ""
+var office_equipment: Dictionary = {}
 var tender_history: Array = []
 var market_opportunities: Array = []
 var market_refresh_day := 0
@@ -461,6 +463,8 @@ func _reset_new_game() -> void:
 	loan_repayment_ledger.clear()
 	cash_balance = starting_cash
 	hired_candidates.clear()
+	office_property = ""
+	office_equipment.clear()
 	CANDIDATES.clear()
 	recruitment_candidate_ids.clear()
 	_generate_recruitment_batch()
@@ -655,7 +659,10 @@ func _show_validation_error(message: String) -> void:
 	dialog.popup_centered()
 
 func _show_dashboard() -> void:
-	_show_office_3d()
+	if office_property.is_empty():
+		_show_office_market()
+	else:
+		_show_office_3d()
 
 func _show_company_dashboard() -> void:
 	_clear_screen()
@@ -685,6 +692,9 @@ func _show_company_dashboard() -> void:
 	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
+	_add_label(layout, "Locaux : " + ("Aucun local acquis ou loué" if office_property.is_empty() else ("Local acheté" if office_property == "owned" else "Local loué")), 14, ACCENT)
+	_add_label(layout, "Mobilier et matériel : " + str(_count_office_items()) + " élément(s)", 13, TEXT_MUTED)
+	_add_button(layout, "IMMOBILIER & ÉQUIPEMENT DU SIÈGE", _show_office_market, true)
 	_add_button(layout, "MON PATRIMOINE PERSONNEL", _show_personal_assets, true)
 	_add_button(layout, "MES RELATIONS & MON RÉSEAU", _show_relationships, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard)
@@ -700,6 +710,95 @@ func _show_company_dashboard() -> void:
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
 
+func _show_office_market() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "INSTALLATION DE L’ENTREPRISE", 13, ACCENT)
+	_add_label(layout, "Choisis tes locaux professionnels", 28)
+	_add_label(layout, "À la création, ton entreprise ne possède aucun bâtiment. Tu dois engager une dépense pour disposer d’un siège.", 14, TEXT_MUTED)
+	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 18, ACCENT)
+	if office_property.is_empty():
+		_add_label(layout, "LOCAL COMMERCIAL VIDE • NON ÉQUIPÉ", 16)
+		_add_label(layout, "Location : 150 k / mois • dépôt de garantie : 150 k. Le local sera vide : aucun bureau, chaise, ordinateur ou salarié ne sera ajouté automatiquement.", 14, TEXT_MUTED)
+		_add_button(layout, "LOUER LE LOCAL • 300 k", _rent_office)
+		_add_label(layout, "Achat : 6,5 M • aucun loyer mensuel. L’achat immobilise davantage de trésorerie.", 14, TEXT_MUTED)
+		_add_button(layout, "ACHETER LE LOCAL • 6,5 M", _buy_office)
+	else:
+		_add_label(layout, "Local : " + ("Propriété de l’entreprise" if office_property == "owned" else "Location en cours"), 15, Color("#79C99A"))
+		_add_label(layout, "ÉQUIPEMENT ACTUEL", 13, ACCENT)
+		for item in _office_catalog():
+			var item_id := str(item["id"])
+			var count := int(office_equipment.get(item_id, 0))
+			_add_label(layout, str(item["name"]) + " • " + str(count) + " possédé(s) • " + _format_money(int(item["price"])), 14)
+			_add_button(layout, "ACHETER : " + str(item["name"]), Callable(self, "_purchase_office_item").bind(item_id))
+		_add_button(layout, "ENTRER DANS MON SIÈGE", _show_office_3d, true)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+
+func _office_catalog() -> Array:
+	return [
+		{"id":"desk","name":"Bureau professionnel","price":85000},
+		{"id":"chair","name":"Chaise de bureau","price":35000},
+		{"id":"computer","name":"Ordinateur complet","price":250000},
+		{"id":"meeting_table","name":"Table de réunion","price":180000},
+		{"id":"filing_cabinet","name":"Armoire de classement","price":95000},
+		{"id":"whiteboard","name":"Tableau de planification","price":65000},
+		{"id":"plant","name":"Plante décorative","price":18000}
+	]
+
+
+func _count_office_items() -> int:
+	var total := 0
+	for value in office_equipment.values():
+		total += int(value)
+	return total
+
+
+func _rent_office() -> void:
+	if not office_property.is_empty():
+		return
+	if cash_balance < 300000:
+		_show_validation_error("Trésorerie insuffisante : il faut 300 k pour le dépôt et le premier mois.")
+		return
+	cash_balance -= 300000
+	office_property = "rented"
+	purchase_ledger.append({"day":game_day,"item":"Dépôt + premier mois de location du siège","amount":300000})
+	_save_game()
+	_show_office_market()
+
+
+func _buy_office() -> void:
+	if not office_property.is_empty():
+		return
+	if cash_balance < 6500000:
+		_show_validation_error("Trésorerie insuffisante pour acheter ce local (6,5 M).")
+		return
+	cash_balance -= 6500000
+	office_property = "owned"
+	purchase_ledger.append({"day":game_day,"item":"Achat du siège social","amount":6500000})
+	_save_game()
+	_show_office_market()
+
+
+func _purchase_office_item(item_id: String) -> void:
+	if office_property.is_empty():
+		_show_validation_error("Tu dois d’abord acheter ou louer un local.")
+		return
+	for item in _office_catalog():
+		if str(item["id"]) != item_id:
+			continue
+		var price := int(item["price"])
+		if cash_balance < price:
+			_show_validation_error("Trésorerie insuffisante pour acheter cet équipement.")
+			return
+		cash_balance -= price
+		office_equipment[item_id] = int(office_equipment.get(item_id, 0)) + 1
+		purchase_ledger.append({"day":game_day,"item":str(item["name"]),"amount":price})
+		_save_game()
+		_show_office_market()
+		return
+
+
 func _show_office_3d() -> void:
 	_clear_screen()
 	var viewport_container := SubViewportContainer.new()
@@ -714,6 +813,13 @@ func _show_office_3d() -> void:
 	office.set_script(preload("res://scripts/office_world.gd"))
 	office.call("set_company_name", company_name)
 	office.call("set_personal_assets", personal_assets)
+	office.call("set_office_inventory", office_equipment)
+	var active_staff: Array = []
+	for staff_id in hired_candidates:
+		var employee := _find_candidate(staff_id)
+		if not employee.is_empty():
+			active_staff.append({"name": str(employee.get("name", "Salarié")), "role": str(employee.get("role", "Collaborateur"))})
+	office.call("set_hired_staff", active_staff)
 	sub_viewport.add_child(office)
 
 	var overlay := Control.new()
@@ -2085,6 +2191,8 @@ func _save_game() -> void:
 	config.set_value("game", "loan_repaid", loan_repaid)
 	config.set_value("game", "loan_repayment_ledger", loan_repayment_ledger)
 	config.set_value("game", "hired_candidates", hired_candidates)
+	config.set_value("game", "office_property", office_property)
+	config.set_value("game", "office_equipment", office_equipment)
 	config.set_value("game", "candidate_pool", CANDIDATES)
 	config.set_value("game", "recruitment_candidate_ids", recruitment_candidate_ids)
 	config.set_value("game", "tender_history", tender_history)
@@ -2160,6 +2268,8 @@ func _load_game() -> void:
 	debt = int(config.get_value("game", "debt", loan_amount))
 	loan_repaid = int(config.get_value("game", "loan_repaid", maxi(loan_amount - debt, 0)))
 	loan_repayment_ledger = config.get_value("game", "loan_repayment_ledger", [])
+	office_property = str(config.get_value("game", "office_property", ""))
+	office_equipment = config.get_value("game", "office_equipment", {})
 	hired_candidates.clear()
 	for candidate_id in config.get_value("game", "hired_candidates", []):
 		hired_candidates.append(str(candidate_id))
