@@ -612,22 +612,46 @@ func _build_office() -> void:
 	]
 	var skin_tones := [Color("#D0A16D"), Color("#8D5E42"), Color("#A66F4D"), Color("#C68E68")]
 	var clothing := [Color("#314E66"), Color("#7A4055"), Color("#496B53"), Color("#3E4658")]
-	var role_usage: Dictionary = {}
+	var occupied_stations: Array[int] = []
+	var desk_total := int(office_inventory.get("desk", 0))
+	var chair_total := int(office_inventory.get("chair", 0))
+	var computer_total := int(office_inventory.get("computer", 0))
+	var computers_assigned := 0
 	for i in range(hired_staff_data.size()):
 		var employee: Dictionary = hired_staff_data[i]
 		var role := str(employee.get("role", "Collaborateur"))
-		var workstation_index := i % workstations.size()
+		var role_lower := role.to_lower()
+		var needs_computer := role_lower.contains("études") or role_lower.contains("ingénieur") or role_lower.contains("administr") or role_lower.contains("comptab") or role_lower.contains("achat")
+		var preferred_index := -1
 		for j in range(workstations.size()):
-			if str(workstations[j]["role"]).to_lower() in role.to_lower() or role.to_lower() in str(workstations[j]["role"]).to_lower():
-				workstation_index = j
+			var station_role := str(workstations[j]["role"]).to_lower()
+			if (station_role in role_lower or role_lower in station_role) and not occupied_stations.has(j):
+				preferred_index = j
 				break
-		var station: Dictionary = workstations[workstation_index]
-		var position: Vector3 = station["position"]
-		var equipped := int(office_inventory.get(str(station["equipment"]), 0)) > int(role_usage.get(str(station["equipment"]), 0))
-		role_usage[str(station["equipment"])] = int(role_usage.get(str(station["equipment"]), 0)) + 1
+		var chosen_index := -1
+		if preferred_index >= 0:
+			chosen_index = preferred_index
+		else:
+			for j in range(workstations.size()):
+				if not occupied_stations.has(j):
+					chosen_index = j
+					break
+		var equipped := chosen_index >= 0 and desk_total > occupied_stations.size() and chair_total > occupied_stations.size()
+		if needs_computer:
+			equipped = equipped and computers_assigned < computer_total
+		if chosen_index >= 0:
+			occupied_stations.append(chosen_index)
+			if equipped and needs_computer:
+				computers_assigned += 1
+		var position: Vector3
+		if chosen_index >= 0:
+			position = workstations[chosen_index]["position"]
+		else:
+			# Pas de poste acheté : le salarié attend dans une zone libre, sans se déplacer au hasard.
+			position = Vector3(-7.0 + float(i % 3) * 1.1, 0, 5.2 - float(i / 3) * 0.9)
 		var actor := _create_person(str(employee.get("name", "Salarié")), skin_tones[i % skin_tones.size()], clothing[i % clothing.size()], position, 0.9)
-		staff.append({"actor":actor,"points":[position],"speed":0.0,"offset":float(i)*1.7,"work_position":position,"working":equipped,"role":role})
-		if equipped and str(station["equipment"]) == "computer":
+		staff.append({"actor":actor,"points":[position],"speed":0.0,"offset":float(i)*1.7,"work_position":position,"working":equipped,"role":role,"waiting_for_equipment":not equipped})
+		if equipped:
 			_animate_work_pose(actor, float(i))
 
 
