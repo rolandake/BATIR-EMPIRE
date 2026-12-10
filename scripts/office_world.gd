@@ -153,7 +153,9 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.85
+	environment.ambient_light_energy = 0.92
+	environment.ambient_light_color = Color("#DCE4EA")
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 1.05
 	environment.glow_enabled = true
@@ -948,5 +950,11 @@ func _add_staff(role: String, skin: Color, clothing: Color, position: Vector3, p
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.72
+	material.roughness = 0.58
+	material.metallic = 0.035
+	if color.is_equal_approx(GLASS_MAT):
+		material.albedo_color.a = 0.34
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.roughness = 0.16
+		material.metallic = 0.12
 	return material
