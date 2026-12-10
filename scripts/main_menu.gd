@@ -1931,7 +1931,7 @@ func _process_monthly_company_finances() -> void:
 				purchase_ledger.append({"day":game_day,"item":"Salaires mensuels du personnel","amount":staff_pay})
 			bank_loan_ledger.append({"day":game_day,"type":"Rémunération mensuelle du PDG","amount":ceo_monthly_salary})
 		else:
-			salary_arrears += total_due
+			salary_arrears = total_due
 			bank_loan_ledger.append({"day":game_day,"type":"Salaires dus (trésorerie insuffisante)","amount":total_due})
 	# Intérêts composés automatiquement à chaque période complète de 30 jours.
 	while debt > 0 and game_day - last_interest_day >= 30:
