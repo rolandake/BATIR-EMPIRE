@@ -131,7 +131,8 @@ func _process(delta: float) -> void:
 				actor.position = target_position
 				if should_take_break:
 					_apply_sitting_pose(actor, true)
-					_animate_person(actor, elapsed + float(worker["offset"]), 0.06)
+					actor.position.y = 0.0
+					actor.rotation.y = sin(elapsed * 0.35 + float(worker["offset"])) * 0.04
 				else:
 					_animate_work_pose(actor, elapsed + float(worker["offset"]))
 			staff[i] = worker
