@@ -352,6 +352,35 @@ func _add_label(parent: VBoxContainer, value: String, size: int = 18, color: Col
 	parent.add_child(label)
 	return label
 
+func _add_document_card(parent: VBoxContainer, heading: String, body: String) -> void:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = PANEL
+	panel_style.set_corner_radius_all(10)
+	panel_style.content_margin_left = 14
+	panel_style.content_margin_right = 14
+	panel_style.content_margin_top = 12
+	panel_style.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", panel_style)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	panel.add_child(content)
+	var title_label := Label.new()
+	title_label.text = heading
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_label.add_theme_font_size_override("font_size", 15)
+	title_label.add_theme_color_override("font_color", ACCENT)
+	content.add_child(title_label)
+	var body_label := Label.new()
+	body_label.text = body
+	body_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_label.add_theme_font_size_override("font_size", 13)
+	body_label.add_theme_color_override("font_color", TEXT_MAIN)
+	content.add_child(body_label)
+	parent.add_child(panel)
+
 func _add_button(parent: VBoxContainer, value: String, callback: Callable, secondary: bool = false) -> Button:
 	var button := Button.new()
 	button.text = value
@@ -2343,8 +2372,7 @@ func _open_tender(tender: Dictionary) -> void:
 		["admin", "06 • Liste des pièces administratives"]
 	]
 	for document in document_titles:
-		_add_label(layout, str(document[1]), 14, ACCENT)
-		_add_label(layout, str(documents.get(str(document[0]), "Pièce non disponible.")), 12, TEXT_MUTED)
+		_add_document_card(layout, str(document[1]), str(documents.get(str(document[0]), "Pièce non disponible.")))
 	_add_label(layout, "PROJET DE MÉMOIRE TECHNIQUE — " + company_name, 18, ACCENT)
 	_add_label(layout, "Candidat : " + company_name + " • Responsable : " + player_name + " • Domaine : " + specialty, 13, TEXT_MUTED)
 	_add_label(layout, "1. Compréhension et méthodologie", 14, ACCENT)
