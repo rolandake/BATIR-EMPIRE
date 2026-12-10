@@ -1492,12 +1492,13 @@ func _show_bank() -> void:
 	_add_label(layout, "BANQUE • FINANCEMENT DE L’ENTREPRISE", 13, ACCENT)
 	_add_label(layout, "Espace bancaire", 28)
 	_add_label(layout, "Trésorerie : " + _format_money(cash_balance) + " • Dette : " + _format_money(debt), 16)
+	_add_label(layout, "Salaires en attente : " + _format_money(salary_arrears) + " • Prochaine charge d’intérêts estimée : " + _format_money(int(round(float(debt) * bank_interest_rate))), 13, TEXT_MUTED)
 	_add_label(layout, "La banque finance les entreprises selon leur capacité de remboursement. Un prêt augmente la trésorerie et crée une dette avec intérêts.", 13, TEXT_MUTED)
 	_add_label(layout, "OFFRES DE CRÉDIT", 14, ACCENT)
 	for amount in [500000, 1000000, 2500000, 5000000]:
 		var requested := int(amount)
 		var interest := int(round(float(requested) * bank_interest_rate))
-		_add_button(layout, "EMPRUNTER " + _format_money(requested) + " • intérêts initiaux " + _format_money(interest), Callable(self, "_request_bank_loan").bind(requested))
+		_add_button(layout, "EMPRUNTER " + _format_money(requested) + " • intérêts sur 30 jours " + _format_money(interest), Callable(self, "_request_bank_loan").bind(requested))
 	_add_label(layout, "Taux : 2 % composés par période complète de 30 jours. Les intérêts sont automatiquement ajoutés au capital restant dû.", 12, TEXT_MUTED)
 	if debt > 0:
 		_add_label(layout, "REMBOURSER LE PRÊT", 14, ACCENT)
@@ -1514,17 +1515,13 @@ func _show_bank() -> void:
 func _request_bank_loan(amount: int) -> void:
 	if amount <= 0:
 		return
-	var protected_reserve := maxi(_calculate_payroll() * 2 + ceo_monthly_salary * 2, 500000)
+	var protected_reserve := maxi((_calculate_payroll() + ceo_monthly_salary) * 2, 500000)
 	var projected_cash := cash_balance + amount
 	var monthly_interest := int(round(float(debt + amount) * bank_interest_rate))
-	if projected_cash < protected_reserve or projected_cash - _estimate_four_week_operating_cost() < monthly_interest:
+	var four_week_burn := _estimate_four_week_operating_cost()
+	if projected_cash < protected_reserve or projected_cash - four_week_burn < monthly_interest:
+		_show_bank()
 		_show_validation_error("Le crédit demandé ferait passer la trésorerie sous la réserve de sécurité ou rendrait les échéances trop lourdes.")
-		_show_bank()
-		return
-	var projected_debt := debt + amount
-	var monthly_service := int(round(float(projected_debt) * bank_interest_rate))
-	if cash_balance + amount - protected_reserve < monthly_service:
-		_show_bank()
 		return
 	cash_balance += amount
 	debt += amount
