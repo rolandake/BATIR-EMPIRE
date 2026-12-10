@@ -691,6 +691,8 @@ func _show_company_dashboard() -> void:
 	_add_label(stats, _format_money(cash_balance), 28, ACCENT)
 	_add_label(stats, "Masse salariale mensuelle : " + _format_money(_calculate_payroll()), 14)
 	_add_label(stats, "Effectif : " + str(hired_candidates.size()) + " salarié(s)", 14)
+	_add_label(stats, "Rémunération mensuelle du PDG : " + _format_money(ceo_monthly_salary), 13, TEXT_MUTED)
+	_add_label(stats, "Réfectoire : " + ("équipé" if int(office_equipment.get("canteen", 0)) > 0 else "non disponible"), 13, TEXT_MUTED)
 	_add_label(stats, "Dette bancaire : " + _format_money(debt), 15)
 	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
@@ -706,6 +708,7 @@ func _show_company_dashboard() -> void:
 	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
 	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
+	_add_button(layout, "RAPPORTS DES RESPONSABLES", _show_staff_reports, true)
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "GÉRER MES CHANTIERS (" + str(projects.size()) + ")", _show_projects)
 	_add_button(layout, "FOURNISSEURS & STOCK", _show_suppliers, true)
@@ -713,6 +716,39 @@ func _show_company_dashboard() -> void:
 	_add_button(layout, "FINANCES DE L’ENTREPRISE", _show_finances)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
+
+func _show_staff_reports() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "DIRECTION • RAPPORTS INTERNES", 13, ACCENT)
+	_add_label(layout, "Point de situation des équipes", 26)
+	if hired_candidates.is_empty():
+		_add_label(layout, "Aucun salarié recruté. Le PDG assure seul toutes les fonctions.", 14, TEXT_MUTED)
+	else:
+		for staff_id in hired_candidates:
+			var employee := _find_candidate(staff_id)
+			if employee.is_empty():
+				continue
+			var role := str(employee.get("role", "Collaborateur"))
+			var report := "Aucune affectation opérationnelle enregistrée."
+			if role.to_lower().contains("travaux"):
+				report = "Rapport travaux : suivi du planning, coordination des équipes et alertes sur les retards de chantier."
+			elif role.to_lower().contains("études") or role.to_lower().contains("ingénieur"):
+				report = "Rapport études : vérification des métrés, analyse des coûts et préparation des offres."
+			elif role.to_lower().contains("administr"):
+				report = "Rapport administratif : suivi des dossiers, courriers et pièces de soumission."
+			elif role.to_lower().contains("compt"):
+				report = "Rapport comptable : suivi des dépenses, factures, salaires et échéances."
+			elif role.to_lower().contains("achats"):
+				report = "Rapport achats : état des stocks, demandes de prix et disponibilité des fournisseurs."
+			elif role.to_lower().contains("maçon") or role.to_lower().contains("chef"):
+				report = "Rapport production : avancement des travaux, besoins en matériaux et sécurité des équipes."
+			_add_label(layout, str(employee.get("name", "Salarié")) + " • " + role, 15, ACCENT)
+			_add_label(layout, report, 13, TEXT_MUTED)
+			_add_label(layout, "Salaire mensuel : " + _format_money(int(employee.get("salary", 0))), 12)
+	_add_label(layout, "Ces rapports résument les responsabilités de chaque poste. Les rapports dynamiques liés aux événements réels des chantiers seront enrichis au fil du développement.", 12, TEXT_MUTED)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
 
 func _show_office_market() -> void:
 	_clear_screen()
@@ -747,7 +783,11 @@ func _office_catalog() -> Array:
 		{"id":"meeting_table","name":"Table de réunion","price":180000},
 		{"id":"filing_cabinet","name":"Armoire de classement","price":95000},
 		{"id":"whiteboard","name":"Tableau de planification","price":65000},
-		{"id":"plant","name":"Plante décorative","price":18000}
+		{"id":"plant","name":"Plante décorative","price":18000},
+		{"id":"canteen","name":"Réfectoire équipé (tables, chaises, point d’eau)","price":650000},
+		{"id":"workstation_pro","name":"Poste informatique professionnel","price":480000},
+		{"id":"printer","name":"Imprimante multifonction","price":175000},
+		{"id":"server","name":"Serveur et réseau interne","price":950000}
 	]
 
 
