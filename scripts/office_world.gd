@@ -1066,7 +1066,7 @@ func _build_purchased_rooms() -> void:
 		for child_index in range(first_furniture_child, get_child_count()):
 			new_furniture.append(get_child(child_index))
 		for furniture_node in new_furniture:
-			var saved_transform := furniture_node.global_transform
+			var saved_transform: Transform3D = furniture_node.global_transform
 			remove_child(furniture_node)
 			furniture_group.add_child(furniture_node)
 			furniture_node.global_transform = saved_transform
