@@ -666,6 +666,16 @@ func _build_office() -> void:
 		_add_computer(desk_positions[i])
 		_add_interaction("Poste informatique", desk_positions[i] + Vector3(0, 0, -0.45), "desk", desk_positions[i] + Vector3(0, 0, 0.85), 0.0)
 
+	if int(office_inventory.get("reception", 0)) > 0:
+		# Accueil visiteurs près de l'entrée, avec comptoir, écran et assises d'attente.
+		_add_box("Reception counter body", Vector3(-6.2, 0.62, 4.65), Vector3(2.8, 1.2, 0.85), Color("#343E49"))
+		_add_box("Reception counter top", Vector3(-6.2, 1.27, 4.65), Vector3(2.95, 0.12, 0.95), WOOD_MAT)
+		_add_box("Reception front accent", Vector3(-6.2, 0.72, 5.09), Vector3(1.45, 0.42, 0.035), GOLD_MAT)
+		_add_box("Reception monitor", Vector3(-6.2, 1.68, 4.38), Vector3(0.82, 0.58, 0.08), DARK_MAT)
+		_add_box("Reception screen", Vector3(-6.2, 1.69, 4.33), Vector3(0.7, 0.44, 0.025), GLASS_MAT)
+		_add_chair(Vector3(-4.2, 0, 3.75))
+		_add_chair(Vector3(-4.2, 0, 5.35))
+		_add_interaction("Accueil • recevoir un visiteur", Vector3(-4.55, 0, 4.65), "reception", Vector3(-4.9, 0, 4.65), -PI / 2.0)
 	if int(office_inventory.get("meeting_table", 0)) > 0:
 		_add_box("Meeting table", Vector3(5.2, 0.82, 1.0), Vector3(3.2, 0.16, 1.55), WOOD_MAT)
 		_add_box("Meeting table leg left", Vector3(3.85, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
@@ -841,6 +851,9 @@ func interact() -> String:
 	if kind == "board":
 		action_state = "reviewing"
 		return "Tu consultes le planning et les échéances de l’entreprise. Appuie sur INTERAGIR pour repartir."
+	if kind == "reception":
+		action_state = "reviewing"
+		return "Tu prends place à l’accueil pour recevoir un visiteur et consulter les demandes entrantes. Appuie sur INTERAGIR pour reprendre tes déplacements."
 	if kind == "property":
 		if property_inside:
 			_exit_personal_house()
