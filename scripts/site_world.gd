@@ -37,7 +37,9 @@ var delivery_elapsed := 0.0
 var project_title_label: Label3D
 var project_stage_label: Label3D
 var project_progress_fill: MeshInstance3D
+var project_crew_label: Label3D
 var project_phase_visuals: Array[Node3D] = []
+var project_staff_actors: Array[Node3D] = []
 const DELIVERY_DURATION := 6.0
 const DAY_CYCLE_SECONDS := 240.0
 
@@ -281,7 +283,7 @@ func set_inventory_snapshot(cement_count: int) -> void:
 	cement_stock_count = maxi(cement_count, 0)
 
 
-func set_project_snapshot(title: String, phase_index: int, progress_percent: int, contract_amount: int, client_name: String, received_amount: int, certified_amount: int) -> void:
+func set_project_snapshot(title: String, phase_index: int, progress_percent: int, contract_amount: int, client_name: String, received_amount: int, certified_amount: int, assigned_staff_names: Array = [], assigned_equipment_names: Array = []) -> void:
 	var phase_names := ["Installation et terrassements", "Gros œuvre et structure", "Second œuvre et réseaux", "Finitions et réception", "Réception terminée"]
 	var safe_phase := clampi(phase_index, 0, PROJECT_STAGE_NAMES.size() - 1)
 	if project_title_label != null:
@@ -292,8 +294,32 @@ func set_project_snapshot(title: String, phase_index: int, progress_percent: int
 		var fill_ratio := clampf(float(progress_percent) / 100.0, 0.02, 1.0)
 		project_progress_fill.scale.z = fill_ratio
 		project_progress_fill.position.z = -0.72 + 0.85 * (1.0 - fill_ratio)
+	var active_visual_index := mini(safe_phase, project_phase_visuals.size() - 1)
+	var phase_progress := 1.0 if safe_phase >= 4 else clampf((float(progress_percent) - float(safe_phase) * 25.0) / 25.0, 0.08, 1.0)
 	for i in range(project_phase_visuals.size()):
-		project_phase_visuals[i].visible = i == mini(safe_phase, project_phase_visuals.size() - 1)
+		var stage_visual := project_phase_visuals[i]
+		stage_visual.visible = i <= active_visual_index
+		var visual_scale := 1.0 if i < active_visual_index else lerpf(0.55, 1.0, phase_progress)
+		stage_visual.scale = Vector3.ONE * visual_scale
+	if project_crew_label != null:
+		var crew_count := mini(assigned_staff_names.size(), 6)
+		var crew_text := "ÉQUIPE : " + str(crew_count) + " salarié(s)"
+		if crew_count > 0:
+			crew_text += "\\n" + ", ".join(PackedStringArray(assigned_staff_names.slice(0, crew_count)))
+		if not assigned_equipment_names.is_empty():
+			crew_text += "\\nENGINS : " + ", ".join(PackedStringArray(assigned_equipment_names.slice(0, 3)))
+		project_crew_label.text = crew_text
+	for actor in project_staff_actors:
+		if is_instance_valid(actor):
+			actor.queue_free()
+	project_staff_actors.clear()
+	var crew_positions := [Vector3(-1.0, 0, 2.2), Vector3(2.0, 0, 1.2), Vector3(4.2, 0, -1.2), Vector3(6.0, 0, 2.4), Vector3(1.0, 0, -3.2), Vector3(7.0, 0, -2.0)]
+	for crew_index in range(mini(assigned_staff_names.size(), crew_positions.size())):
+		var staff_name := str(assigned_staff_names[crew_index])
+		var actor := _create_person("Équipe • " + staff_name, Color("#A56F50"), Color("#E7A52B") if crew_index % 2 == 0 else Color("#365B76"), crew_positions[crew_index], 0.78)
+		project_staff_actors.append(actor)
+		var route: Array[Vector3] = [crew_positions[crew_index], crew_positions[crew_index] + Vector3(1.2, 0, 0.8), crew_positions[crew_index] + Vector3(-0.8, 0, 1.1)]
+		workers.append({"actor": actor, "points": route, "target": 1, "speed": 0.55 + float(crew_index % 3) * 0.12, "offset": float(crew_index) * 1.3, "task": "patrol"})
 	if status_label != null:
 		status_label.text = "CHANTIER : " + title.left(28) + " • " + str(clampi(progress_percent, 0, 100)) + " %"
 
@@ -338,6 +364,14 @@ func _build_project_stage_visuals() -> void:
 	project_stage_label.position = Vector3(0.12, 1.45, -0.72)
 	project_stage_label.rotation.y = PI * 0.5
 	board.add_child(project_stage_label)
+	project_crew_label = Label3D.new()
+	project_crew_label.text = "ÉQUIPE : en attente\\nENGINS : en attente"
+	project_crew_label.font_size = 14
+	project_crew_label.pixel_size = 0.007
+	project_crew_label.modulate = Color("#D9E1E5")
+	project_crew_label.position = Vector3(0.12, 0.35, -0.72)
+	project_crew_label.rotation.y = PI * 0.5
+	board.add_child(project_crew_label)
 	var progress_backing := MeshInstance3D.new()
 	var progress_backing_mesh := BoxMesh.new()
 	progress_backing_mesh.size = Vector3(0.10, 0.14, 1.8)
