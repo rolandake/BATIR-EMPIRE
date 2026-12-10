@@ -1018,7 +1018,7 @@ func _build_purchased_rooms() -> void:
 		{"id":"room_meeting","title":"SALLE DE RÉUNION","x":11.0,"z":3.35,"color":Color("#D8D3C8"),"kind":"meeting"},
 		{"id":"room_archive","title":"ARCHIVES","x":15.0,"z":3.35,"color":Color("#D5D0C5"),"kind":"archive"}
 	]
-	var positions := [Vector2(11.0,-3.35), Vector2(15.0,-3.35), Vector2(11.0,3.35), Vector2(15.0,3.35)]
+	var install_index := 0
 	for room in room_defs:
 		if int(office_inventory.get(str(room["id"]), 0)) <= 0:
 			continue
@@ -1038,6 +1038,13 @@ func _build_purchased_rooms() -> void:
 		label.position = center + Vector3(0, 1.9, -2.65)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(label)
+		# Les meubles sont regroupés pour jouer une courte séquence de livraison/installation.
+		# Leurs transformations globales sont conservées lors du regroupement.
+		var furniture_group := Node3D.new()
+		furniture_group.name = "Furniture installation • " + room_name
+		furniture_group.position = center
+		add_child(furniture_group)
+		var first_furniture_child := get_child_count()
 		match str(room["kind"]):
 			"admin":
 				for dx in [-0.9, 0.9]:
@@ -1055,6 +1062,23 @@ func _build_purchased_rooms() -> void:
 			"archive":
 				for dz in [-1.8, -0.4, 1.0]:
 					_add_cabinet(center + Vector3(0, 0, dz))
+		var new_furniture: Array[Node] = []
+		for child_index in range(first_furniture_child, get_child_count()):
+			new_furniture.append(get_child(child_index))
+		for furniture_node in new_furniture:
+			var saved_transform := furniture_node.global_transform
+			remove_child(furniture_node)
+			furniture_group.add_child(furniture_node)
+			furniture_node.global_transform = saved_transform
+		furniture_group.scale = Vector3(0.82, 0.82, 0.82)
+		furniture_group.position = center + Vector3(0, -0.22, 0)
+		var install_tween := create_tween()
+		install_tween.tween_interval(float(install_index) * 0.42)
+		install_tween.set_trans(Tween.TRANS_BACK)
+		install_tween.set_ease(Tween.EASE_OUT)
+		install_tween.tween_property(furniture_group, "scale", Vector3.ONE, 0.62)
+		install_tween.parallel().tween_property(furniture_group, "position", center, 0.62)
+		install_index += 1
 
 
 func _build_expansion_construction_site() -> void:
