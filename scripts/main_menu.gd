@@ -1,5 +1,111 @@
 extends Control
 
+class MarketPreview extends Control:
+	var market_type := "Bâtiment"
+	var seed_value := 0
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 154)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		if w < 20.0:
+			return
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#9CB8C8"))
+		draw_rect(Rect2(0, h * 0.58, w, h * 0.42), Color("#89958A"))
+		# Horizon, distant city and clouds.
+		draw_circle(Vector2(w * 0.82, h * 0.19), h * 0.09, Color("#F4D58A"))
+		for i in range(4):
+			var bx := w * (0.04 + float(i) * 0.13)
+			var bh := h * (0.16 + float((i + seed_value) % 3) * 0.06)
+			draw_rect(Rect2(bx, h * 0.58 - bh, w * 0.09, bh), Color("#71818A"))
+			for wy in range(2):
+				for wx in range(2):
+					draw_rect(Rect2(bx + w * (0.018 + float(wx) * 0.04), h * 0.58 - bh + h * (0.035 + float(wy) * 0.055), w * 0.018, h * 0.025), Color("#D7D5BD"))
+		if market_type == "Voirie":
+			_draw_road(w, h)
+		elif market_type == "Assainissement":
+			_draw_drainage(w, h)
+		elif market_type == "Logement":
+			_draw_housing(w, h)
+		elif market_type == "Santé":
+			_draw_health(w, h)
+		elif market_type == "Équipement marchand":
+			_draw_market_hall(w, h)
+		elif market_type == "Réhabilitation":
+			_draw_renovation(w, h)
+		else:
+			_draw_building(w, h)
+		# Foreground safety barrier and site sign.
+		draw_rect(Rect2(w * 0.04, h * 0.82, w * 0.92, h * 0.035), Color("#E8E2D2"))
+		for i in range(9):
+			var px := w * (0.06 + float(i) * 0.105)
+			draw_line(Vector2(px, h * 0.82), Vector2(px + w * 0.025, h * 0.855), Color("#E5A13A"), 3.0)
+		draw_rect(Rect2(w * 0.73, h * 0.67, w * 0.21, h * 0.12), Color("#25313A"))
+		draw_rect(Rect2(w * 0.75, h * 0.69, w * 0.17, h * 0.025), Color("#F2A900"))
+		draw_rect(Rect2(w * 0.75, h * 0.735, w * 0.12, h * 0.012), Color("#DCE3E8"))
+
+	func _draw_building(w: float, h: float) -> void:
+		var x := w * 0.34
+		var y := h * 0.20
+		draw_rect(Rect2(x + 5, y + 6, w * 0.31, h * 0.52), Color("#58636B"))
+		draw_rect(Rect2(x, y, w * 0.31, h * 0.52), Color("#D5D0C3"))
+		draw_rect(Rect2(x - 5, y - 5, w * 0.31 + 10, h * 0.045), Color("#6F777B"))
+		for floor in range(3):
+			for col in range(3):
+				draw_rect(Rect2(x + w * (0.035 + float(col) * 0.09), y + h * (0.07 + float(floor) * 0.14), w * 0.055, h * 0.085), Color("#547A8B"))
+		draw_rect(Rect2(x + w * 0.12, y + h * 0.39, w * 0.07, h * 0.13), Color("#6B5748"))
+
+	func _draw_road(w: float, h: float) -> void:
+		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.15, h), Vector2(w * 0.43, h * 0.57), Vector2(w * 0.75, h * 0.57), Vector2(w, h)]), Color("#4A5157"))
+		for i in range(4):
+			var x := w * (0.43 + float(i) * 0.15)
+			draw_line(Vector2(x, h * 0.77), Vector2(x + w * 0.045, h * 0.77), Color("#F3E7B5"), 3.0)
+		draw_rect(Rect2(w * 0.21, h * 0.56, w * 0.16, h * 0.08), Color("#B8A68A"))
+
+	func _draw_drainage(w: float, h: float) -> void:
+		draw_rect(Rect2(w * 0.17, h * 0.61, w * 0.66, h * 0.16), Color("#737B7D"))
+		draw_rect(Rect2(w * 0.20, h * 0.65, w * 0.60, h * 0.10), Color("#526D79"))
+		for i in range(8):
+			var x := w * (0.23 + float(i) * 0.075)
+			draw_line(Vector2(x, h * 0.64), Vector2(x, h * 0.77), Color("#C8C8BE"), 2.0)
+		draw_rect(Rect2(w * 0.11, h * 0.55, w * 0.78, h * 0.035), Color("#BFC3BC"))
+
+	func _draw_housing(w: float, h: float) -> void:
+		for i in range(3):
+			var x := w * (0.22 + float(i) * 0.20)
+			var y := h * (0.36 + float(i % 2) * 0.03)
+			draw_rect(Rect2(x, y, w * 0.15, h * 0.35), Color("#D9D1C0"))
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 5, y), Vector2(x + w * 0.075, y - h * 0.12), Vector2(x + w * 0.155, y)]), Color("#8A5E4A"))
+			for floor in range(2):
+				draw_rect(Rect2(x + w * 0.025, y + h * (0.07 + float(floor) * 0.12), w * 0.035, h * 0.07), Color("#557C8C"))
+				draw_rect(Rect2(x + w * 0.09, y + h * (0.07 + float(floor) * 0.12), w * 0.035, h * 0.07), Color("#557C8C"))
+
+	func _draw_health(w: float, h: float) -> void:
+		_draw_building(w, h)
+		draw_rect(Rect2(w * 0.46, h * 0.08, w * 0.08, h * 0.20), Color("#F5F5EE"))
+		draw_rect(Rect2(w * 0.485, h * 0.11, w * 0.03, h * 0.14), Color("#D34D4D"))
+		draw_rect(Rect2(w * 0.43, h * 0.16, w * 0.14, h * 0.04), Color("#D34D4D"))
+
+	func _draw_market_hall(w: float, h: float) -> void:
+		draw_rect(Rect2(w * 0.23, h * 0.38, w * 0.56, h * 0.34), Color("#B8B5A8"))
+		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.18, h * 0.39), Vector2(w * 0.50, h * 0.13), Vector2(w * 0.84, h * 0.39)]), Color("#53636D"))
+		for i in range(5):
+			var x := w * (0.28 + float(i) * 0.105)
+			draw_rect(Rect2(x, h * 0.42, w * 0.025, h * 0.30), Color("#68747A"))
+		draw_rect(Rect2(w * 0.28, h * 0.54, w * 0.44, h * 0.17), Color("#687C80"))
+
+	func _draw_renovation(w: float, h: float) -> void:
+		_draw_building(w, h)
+		for i in range(3):
+			var x := w * (0.30 + float(i) * 0.13)
+			draw_rect(Rect2(x, h * 0.12, w * 0.025, h * 0.10), Color("#E5A13A"))
+			draw_line(Vector2(x, h * 0.12), Vector2(x + w * 0.10, h * 0.12), Color("#E5A13A"), 3.0)
+
+
 const BG := Color("#171A20")
 const PANEL := Color("#222832")
 const ACCENT := Color("#F2A900")
@@ -2084,6 +2190,11 @@ func _show_tenders() -> void:
 		var details := VBoxContainer.new()
 		details.add_theme_constant_override("separation", 7)
 		card.add_child(details)
+		var illustration := MarketPreview.new()
+		illustration.market_type = str(tender.get("lot", "Bâtiment"))
+		illustration.seed_value = int(str(tender.get("id", "0")).hash() % 3)
+		details.add_child(illustration)
+		_add_label(details, "VISUEL DU TYPE D'OUVRAGE À RÉALISER", 10, TEXT_MUTED)
 		_add_label(details, str(tender.get("reference", "CONSULTATION")) + " • " + ("MARCHÉ PUBLIC" if bool(tender.get("is_public", false)) else "MARCHÉ PRIVÉ"), 12, ACCENT)
 		_add_label(details, str(tender["title"]), 18)
 		_add_label(details, str(tender["client"]) + " • " + str(tender.get("location", "Kandora")), 13, TEXT_MUTED)
