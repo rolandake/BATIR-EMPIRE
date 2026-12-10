@@ -1110,7 +1110,7 @@ func _create_client_contract(case_item: Dictionary) -> void:
 		return
 	var advance_payment := int(round(float(contract_amount) * 0.10))
 	projects.append({
-		"id": "client_" + case_id, "title": str(case_item.get("subject", "Projet client")),
+		"id": "client_" + case_id, "title": str(case_item.get("subject", "Projet client")), "client": str(case_item.get("contact", "Client")),
 		"contract_amount": contract_amount, "phase": 0, "expenses": 0,
 		"advance_received": advance_payment, "revenue_certified": advance_payment,
 		"revenue_received": advance_payment,
@@ -3467,7 +3467,7 @@ func _submit_tender() -> void:
 		reputation = mini(reputation + 5, 100)
 		var advance_payment := int(round(float(bid_amount) * 0.10))
 		projects.append({
-			"id": tender_id, "title": str(selected_tender["title"]), "contract_amount": bid_amount,
+			"id": tender_id, "title": str(selected_tender["title"]), "client": str(selected_tender.get("client", "Client public")), "contract_amount": bid_amount,
 			"phase": 0, "expenses": 0, "advance_received": advance_payment,
 			"revenue_certified": advance_payment, "revenue_received": advance_payment,
 			"payment_ledger": [{"label": "Avance de démarrage", "amount": advance_payment, "certified_day": game_day, "due_day": game_day, "paid_day": game_day, "status": "paid"}],
