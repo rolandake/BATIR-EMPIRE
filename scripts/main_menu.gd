@@ -43,6 +43,7 @@ var city_social_contacts: Array[String] = []
 var personal_assets: Array = []
 var personal_asset_ledger: Array = []
 var personal_cash_balance := 0
+var personal_inventory: Dictionary = {"provisions": 0}
 var personal_distribution_total := 0
 var narrative_effects: Dictionary = {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0}
 
@@ -657,6 +658,8 @@ func _apply_city_purchase(action_id: String, amount: int) -> void:
 			else:
 				personal_assets.append({"id":"used_car","name":"Voiture d'occasion fiable","kind":"Véhicule","price":amount,"status":"Possédé","purchase_day":game_day})
 		if success:
+			if action_id == "grocery":
+				personal_inventory["provisions"] = int(personal_inventory.get("provisions", 0)) + 1
 			var purchase_name := "Voiture d'occasion" if action_id == "used_car" else ("Provisions - Épicerie du Centre" if action_id == "grocery" else "Café Kandora")
 			personal_asset_ledger.append({"day":game_day,"type":"personal_purchase","amount":amount,"item":purchase_name})
 			_save_game()
@@ -1201,6 +1204,7 @@ func _show_personal_assets() -> void:
 	_add_label(layout, "Ce que tu construis pour toi", 28)
 	_add_label(layout, "Les bénéfices encaissés peuvent être distribués comme dividendes. L'argent personnel est séparé de la trésorerie de l'entreprise.", 14, TEXT_MUTED)
 	_add_label(layout, "Compte personnel : " + _format_money(personal_cash_balance), 22, ACCENT)
+	_add_label(layout, "Réserves personnelles : provisions × " + str(int(personal_inventory.get("provisions", 0))), 15)
 	_add_label(layout, "Trésorerie entreprise : " + _format_money(cash_balance), 16)
 	_add_label(layout, "Dette bancaire : " + _format_money(debt), 14)
 	_add_label(layout, "Résultat encaissé cumulé : " + _format_money(profit), 15, Color("#79C99A") if profit > 0 else Color("#FF9B83"))
@@ -1700,6 +1704,7 @@ func _save_game() -> void:
 	config.set_value("game", "personal_assets", personal_assets)
 	config.set_value("game", "personal_asset_ledger", personal_asset_ledger)
 	config.set_value("game", "personal_cash_balance", personal_cash_balance)
+	config.set_value("game", "personal_inventory", personal_inventory)
 	config.set_value("game", "personal_distribution_total", personal_distribution_total)
 	config.set_value("game", "relationships", relationships)
 	config.set_value("game", "relationship_notes", relationship_notes)
@@ -1736,6 +1741,7 @@ func _load_game() -> void:
 	personal_assets = config.get_value("game", "personal_assets", [])
 	personal_asset_ledger = config.get_value("game", "personal_asset_ledger", [])
 	personal_cash_balance = int(config.get_value("game", "personal_cash_balance", 0))
+	personal_inventory = config.get_value("game", "personal_inventory", {"provisions": 0})
 	personal_distribution_total = int(config.get_value("game", "personal_distribution_total", 0))
 	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
