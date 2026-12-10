@@ -134,7 +134,7 @@ func _process(delta: float) -> void:
 					actor.position.y = 0.0
 					actor.rotation.y = sin(elapsed * 0.35 + float(worker["offset"])) * 0.04
 				else:
-					_animate_work_pose(actor, elapsed + float(worker["offset"]))
+					_animate_employee_role_pose(actor, elapsed + float(worker["offset"]), str(worker.get("role", "")))
 			staff[i] = worker
 			continue
 		if actor == engaged_worker:
@@ -675,7 +675,7 @@ func _build_office() -> void:
 		var actor := _create_person(str(employee.get("name", "Salarié")), skin_tones[i % skin_tones.size()], clothing[i % clothing.size()], position, 0.9)
 		staff.append({"actor":actor,"points":[position],"speed":0.0,"offset":float(i)*1.7,"work_position":position,"working":equipped,"role":role,"waiting_for_equipment":not equipped})
 		if equipped:
-			_animate_work_pose(actor, float(i))
+			_animate_employee_role_pose(actor, float(i), role)
 
 
 func _build_camera() -> void:
@@ -1020,6 +1020,29 @@ func _animate_meeting_pose(actor: Node3D, time_value: float) -> void:
 		var gesture := sin(time_value * 2.1) * 0.06
 		limbs[0].rotation.x = 0.85 + gesture
 		limbs[1].rotation.x = 0.85 - gesture
+	actor.position.y = 0.0
+
+func _animate_employee_role_pose(actor: Node3D, time_value: float, role: String) -> void:
+	var normalized_role := role.to_lower()
+	var limbs: Array = actor.get_meta("limbs", [])
+	if limbs.size() != 4:
+		return
+	if normalized_role.contains("travaux") or normalized_role.contains("chef"):
+		# Le conducteur consulte et désigne les plans ; le chef d'équipe donne des consignes.
+		limbs[0].rotation.x = 0.48 + sin(time_value * 1.8) * 0.10
+		limbs[1].rotation.x = 0.62 + sin(time_value * 1.2 + 1.0) * 0.12
+		limbs[2].rotation.x = 0.0
+		limbs[3].rotation.x = 0.0
+	elif normalized_role.contains("achat"):
+		# Le responsable achats alterne consultation et prise de notes.
+		limbs[0].rotation.x = 0.58 + sin(time_value * 2.0) * 0.08
+		limbs[1].rotation.x = 0.78 + sin(time_value * 4.0) * 0.12
+		limbs[2].rotation.x = 0.0
+		limbs[3].rotation.x = 0.0
+	else:
+		# Études, comptabilité et administration : travail régulier au clavier.
+		_animate_work_pose(actor, time_value)
+		return
 	actor.position.y = 0.0
 
 func _animate_work_pose(actor: Node3D, time_value: float) -> void:
