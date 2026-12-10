@@ -2198,11 +2198,34 @@ func _generate_market_batch() -> void:
 		var qualification := "Entreprise BTP, références similaires, personnel d'encadrement et moyens matériels adaptés."
 		if budget >= 50000000:
 			qualification = "Expérience confirmée sur au moins deux opérations similaires, conducteur de travaux qualifié, équipe dédiée et capacité financière démontrée."
+		var dqe_items: Array[String] = []
+		match str(work["lot"]):
+			"Voirie":
+				dqe_items = ["Installation et signalisation provisoire — forfait — 8 %", "Déblais, remblais et mise en forme — m³ — 18 %", "Couche de fondation et compactage — m³ — 22 %", "Revêtement de chaussée — m² — 28 %", "Caniveaux et ouvrages de drainage — ml — 16 %", "Signalisation horizontale et verticale — forfait — 8 %"]
+			"Assainissement":
+				dqe_items = ["Installation et implantation — forfait — 8 %", "Fouilles en tranchée — m³ — 20 %", "Béton de propreté et radier — m³ — 15 %", "Caniveaux / dalots en béton armé — ml — 32 %", "Regards et raccordements — u — 15 %", "Remblaiement et remise en état — forfait — 10 %"]
+			"Logement":
+				dqe_items = ["Installation et terrassements — forfait — 10 %", "Fondations et dallage — m² — 16 %", "Élévation et chaînages — m² — 24 %", "Charpente et couverture — m² — 14 %", "Plomberie et électricité — forfait — 14 %", "Menuiseries et finitions — forfait — 22 %"]
+			"Réhabilitation":
+				dqe_items = ["Installation et protections — forfait — 8 %", "Dépose et démolition contrôlée — forfait — 12 %", "Réparations structurelles et maçonnerie — forfait — 22 %", "Étanchéité et couverture — m² — 18 %", "Réseaux et menuiseries — forfait — 18 %", "Revêtements et peinture — m² — 22 %"]
+			"Santé":
+				dqe_items = ["Installation et terrassements — forfait — 8 %", "Fondations et structure BA — m³ — 22 %", "Maçonnerie et cloisonnement — m² — 16 %", "Plomberie et équipements sanitaires — forfait — 14 %", "Électricité et courants faibles — forfait — 14 %", "Revêtements, peinture et aménagements — forfait — 26 %"]
+			"Équipement marchand":
+				dqe_items = ["Installation et terrassements — forfait — 8 %", "Fondations et dallage — m² — 18 %", "Charpente métallique — kg — 24 %", "Couverture et évacuation EP — m² — 16 %", "Réseaux et blocs sanitaires — forfait — 16 %", "Électricité et aménagements des étals — forfait — 18 %"]
+			_:
+				dqe_items = ["Installation et études — forfait — 8 %", "Terrassements et fondations — forfait — 16 %", "Structure et maçonnerie — forfait — 28 %", "Étanchéité et couverture — m² — 12 %", "Lots techniques et réseaux — forfait — 16 %", "Menuiseries et finitions — forfait — 20 %"]
+		var dqe_text := "DÉTAIL QUANTITATIF ESTIMATIF — estimation de consultation\\n"
+		for item in dqe_items:
+			var item_parts := item.split(" — ")
+			var share := float(str(item_parts[2]).replace("%", "")) / 100.0
+			var estimated_amount := int(round(float(budget) * share))
+			dqe_text += str(item_parts[0]) + " | Unité : " + str(item_parts[1]) + " | Estimation : " + _format_money(estimated_amount) + "\\n"
+		dqe_text += "TOTAL ESTIMATIF : " + _format_money(budget) + ". Quantités détaillées et métrés définitifs à vérifier par le candidat."
 		var documents := {
 			"avis": "Référence : " + reference + "\nAutorité contractante : " + client + "\nObjet : " + str(work["title"]) + "\nLieu d'exécution : " + location + "\nBudget prévisionnel : " + _format_money(budget) + "\nDurée indicative : " + duration + "\nDate limite de remise : J+" + str(deadline_days) + "\nProcédure : " + ("Appel d'offres ouvert" if is_public else "Consultation privée sur invitation") + ".",
 			"rc": "RÈGLEMENT DE CONSULTATION\n1. Les offres sont évaluées sur la conformité administrative, la capacité technique et le prix.\n2. Le candidat fournit une lettre de soumission, les informations légales de l'entreprise et les références demandées.\n3. L'offre technique décrit la méthodologie, le planning, l'équipe et les moyens matériels.\n4. L'offre financière comprend le devis quantitatif et estimatif et le bordereau des prix.\n5. Une offre incomplète ou déposée hors délai peut être rejetée.",
 			"cctp": "CAHIER DES PRESCRIPTIONS TECHNIQUES\nConsistance : " + str(work["scope"]) + "\nExigences : respect des plans et normes applicables, contrôle des matériaux, traçabilité des essais, sécurité du personnel, protection des riverains et nettoyage du site.\nL'entreprise devra soumettre un planning d'exécution et faire valider les matériaux avant mise en œuvre.",
-			"dqe": "DÉTAIL QUANTITATIF ESTIMATIF — estimation de consultation\nInstallation et études : 8 %\nTerrassements et préparation : 14 %\nGros œuvre / travaux principaux : 42 %\nLots techniques et réseaux : 18 %\nFinitions et aménagements : 13 %\nEssais, repli et réception : 5 %\nTotal estimatif : " + _format_money(budget) + ". Les quantités détaillées sont à vérifier par le candidat lors de sa propre étude.",
+			"dqe": dqe_text,
 			"bpu": "BORDEREAU DES PRIX UNITAIRES\nLe candidat renseigne ses prix unitaires hors taxes pour chaque poste du DQE. Les prix doivent intégrer fournitures, main-d'œuvre, matériel, transport, frais de chantier, assurances et sujétions. Les prix sont fermes pour la durée contractuelle simulée.",
 			"admin": "PIÈCES ADMINISTRATIVES À FOURNIR\n• Lettre de soumission signée.\n• Présentation et identification de l'entreprise.\n• Attestation fiscale et sociale (simulation).\n• Déclaration sur l'honneur et absence d'exclusion.\n• Références et attestations de bonne exécution.\n• Liste du personnel clé et CV.\n• Liste du matériel disponible ou mobilisable."
 		}
