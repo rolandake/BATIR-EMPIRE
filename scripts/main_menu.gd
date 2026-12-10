@@ -807,6 +807,7 @@ func _office_catalog() -> Array:
 	return [
 		{"id":"desk","name":"Bureau professionnel","price":85000},
 		{"id":"reception","name":"Comptoir d’accueil professionnel","price":320000},
+		{"id":"ceo_office","name":"Bureau privé du dirigeant (cloison vitrée, mobilier et poste informatique)","price":1250000},
 		{"id":"chair","name":"Chaise de bureau","price":35000},
 		{"id":"computer","name":"Ordinateur complet","price":250000},
 		{"id":"meeting_table","name":"Table de réunion","price":180000},
