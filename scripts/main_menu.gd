@@ -275,6 +275,7 @@ var market_refresh_day := 0
 var reputation := 50
 var game_day := 1
 var current_site_node: Node3D
+var current_site_project_index := -1
 var current_city_node: Node3D
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
@@ -1709,6 +1710,11 @@ func _apply_city_purchase(action_id: String, amount: int) -> void:
 
 
 func _show_site_3d() -> void:
+	current_site_project_index = -1
+	for i in range(projects.size()):
+		if int(projects[i].get("phase", 0)) < PROJECT_PHASES.size():
+			current_site_project_index = i
+			break
 	_clear_screen()
 	var viewport_container := SubViewportContainer.new()
 	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1725,6 +1731,11 @@ func _show_site_3d() -> void:
 	current_site_node = site
 	site.call("set_inventory_snapshot", int(inventory.get("cement", 0)))
 	sub_viewport.add_child(site)
+	if current_site_project_index >= 0 and current_site_project_index < projects.size():
+		var displayed_project: Dictionary = projects[current_site_project_index]
+		var displayed_phase := int(displayed_project.get("phase", 0))
+		var displayed_progress := 100 if displayed_phase >= PROJECT_PHASES.size() else mini(displayed_phase * 25 + int(round(float(mini(int(displayed_project.get("phase_work_progress", 0)), 28)) / 28.0 * 25.0)), 99)
+		site.call("set_project_snapshot", str(displayed_project.get("title", "Chantier")), displayed_phase, displayed_progress, int(displayed_project.get("contract_amount", 0)), str(displayed_project.get("client", "Client")))
 
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1776,12 +1787,14 @@ func _show_site_3d() -> void:
 
 
 func _apply_site_decision(choice_id: String) -> void:
-	var project_index := -1
-	for i in range(projects.size()):
-		var candidate_project: Dictionary = projects[i]
-		if str(candidate_project.get("status", "")) == "En cours" and int(candidate_project.get("phase", 0)) < PROJECT_PHASES.size():
-			project_index = i
-			break
+	var project_index := current_site_project_index
+	if project_index < 0 or project_index >= projects.size() or int(projects[project_index].get("phase", 0)) >= PROJECT_PHASES.size():
+		project_index = -1
+		for i in range(projects.size()):
+			var candidate_project: Dictionary = projects[i]
+			if str(candidate_project.get("status", "")) == "En cours" and int(candidate_project.get("phase", 0)) < PROJECT_PHASES.size():
+				project_index = i
+				break
 	if project_index < 0:
 		current_site_node.call("set_decision_feedback", "Aucun marche actif associe a ce chantier. Decroche un marche pour appliquer cette decision.")
 		return
@@ -3632,6 +3645,14 @@ func _show_projects() -> void:
 			_add_button(details, "OUVRIR LE CHANTIER", Callable(self, "_open_project").bind(i))
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
+func _show_project_site_3d(project_index: int) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		_show_projects()
+		return
+	current_site_project_index = project_index
+	_show_site_3d()
+
+
 func _open_project(project_index: int) -> void:
 	if project_index < 0 or project_index >= projects.size():
 		_show_projects()
@@ -3646,6 +3667,7 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, "CHANTIER • TABLEAU DE BORD", 13, ACCENT)
 	_add_label(layout, str(project.get("title", "Chantier")), 27)
 	_add_label(layout, "Montant du marché : " + _format_money(contract_amount), 16, ACCENT)
+	_add_button(layout, "VISITER CE CHANTIER EN 3D", Callable(self, "_show_project_site_3d").bind(project_index), true)
 	var overall_progress := 100 if phase_index >= PROJECT_PHASES.size() else mini(phase_index * 25 + int(round(float(mini(int(project.get("phase_work_progress", 0)), 28)) / 28.0 * 25.0)), 99)
 	_add_label(layout, "Avancement physique estimé : " + str(overall_progress) + " %", 18)
 	var overall_bar := ProgressBar.new()
