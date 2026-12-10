@@ -382,6 +382,10 @@ const CANDIDATE_TEMPLATES := [
 
 var CANDIDATES: Array = []
 var recruitment_candidate_ids: Array[String] = []
+var open_positions: Array = []
+var incoming_cases: Array = []
+var next_case_number := 1
+var position_role_select: OptionButton
 
 const EQUIPMENT := [
 	{"id": "excavator", "name": "Pelle hydraulique", "weekly_cost": 180000, "fuel_weekly": 85000, "productivity": 3},
@@ -398,7 +402,6 @@ var loan_select: OptionButton
 func _ready() -> void:
 	randomize()
 	_show_main_menu()
-
 func _clear_screen() -> void:
 	for child in get_children():
 		child.queue_free()
@@ -563,6 +566,8 @@ func _reset_new_game() -> void:
 	CANDIDATES.clear()
 	recruitment_candidate_ids.clear()
 	_generate_recruitment_batch()
+	_initialize_open_positions()
+	_seed_initial_correspondence()
 	tender_history.clear()
 	projects.clear()
 	inventory.clear()
@@ -753,6 +758,393 @@ func _show_validation_error(message: String) -> void:
 	add_child(dialog)
 	dialog.popup_centered()
 
+
+func _initialize_open_positions() -> void:
+	open_positions.clear()
+	for template in CANDIDATE_TEMPLATES:
+		open_positions.append({"id": "poste_" + str(template.get("id", "role")), "role": str(template.get("role", "Collaborateur")), "slots": 1})
+	_ensure_candidates_for_open_positions()
+
+
+func _ensure_candidates_for_open_positions() -> void:
+	for position in open_positions:
+		var role := str(position.get("role", ""))
+		var required_candidates := maxi(int(position.get("slots", 1)) * 2, 2)
+		var available := 0
+		for candidate in CANDIDATES:
+			if str(candidate.get("role", "")) == role:
+				available += 1
+		while available < required_candidates:
+			if not _create_candidate_for_role(role):
+				break
+			available += 1
+
+
+func _create_candidate_for_role(role: String) -> bool:
+	for template in CANDIDATE_TEMPLATES:
+		if str(template.get("role", "")) != role:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var candidate: Dictionary = template.duplicate(true)
+		var first_names := ["Kouadio", "Nadia", "Ibrahim", "Clarisse", "Serge", "Mariam", "Armand", "Grâce", "Boris", "Aminata", "Landry", "Ruth"]
+		var last_names := ["Kouassi", "Traoré", "N’Guessan", "Diallo", "Koné", "Yao", "Bamba", "Ouattara", "Koffi", "Touré", "N’Dri", "Coulibaly"]
+		candidate["id"] = "cand_poste_" + str(rng.randi())
+		candidate["name"] = first_names[rng.randi_range(0, first_names.size() - 1)] + " " + last_names[rng.randi_range(0, last_names.size() - 1)]
+		candidate["salary"] = int(round(float(candidate.get("salary", 180000)) * rng.randf_range(0.90, 1.15) / 5000.0)) * 5000
+		candidate["availability"] = ["Disponible immédiatement", "Disponible sous 2 semaines", "Disponible sous 1 mois"][rng.randi_range(0, 2)]
+		candidate["email"] = "candidat." + str(rng.randi_range(1000, 9999)) + "@candidats.kandora"
+		candidate["reference"] = "Référence professionnelle vérifiable sur demande"
+		CANDIDATES.append(candidate)
+		recruitment_candidate_ids.append(str(candidate["id"]))
+		return true
+	return false
+
+
+func _create_open_position() -> void:
+	if position_role_select == null or position_role_select.item_count == 0:
+		_show_recruitment()
+		return
+	var role := position_role_select.get_item_text(position_role_select.selected)
+	var position_id := "poste_" + str(next_case_number) + "_" + str(open_positions.size() + 1)
+	open_positions.append({"id": position_id, "role": role, "slots": 1})
+	_ensure_candidates_for_open_positions()
+	_save_game()
+	_show_recruitment()
+
+
+func _seed_initial_correspondence() -> void:
+	incoming_cases.clear()
+	next_case_number = 1
+	_add_incoming_case("client_project", "Visite au siège", "Mme Bamba", "Construction d'un immeuble de bureaux R+3", "La cliente souhaite obtenir une étude technique et un devis pour un immeuble de bureaux avec rez-de-chaussée commercial, trois niveaux et stationnements.", 35000000, "Bureau d'études", "Haute")
+	_add_incoming_case("client_question", "Appel téléphonique", "Société Horizon", "Demande de renseignements sur nos prestations", "Le responsable souhaite connaître nos domaines d'intervention, nos délais habituels et les modalités d'une première rencontre.", 0, "Administration", "Normale")
+	_add_incoming_case("ministry", "Courrier officiel reçu au siège", "Ministère des Infrastructures de Kandora", "Demande de présentation des références de l'entreprise", "Le ministère sollicite une présentation de l'entreprise, de ses moyens humains et de ses références avant une éventuelle consultation.", 0, "Administration", "Haute")
+
+
+func _add_incoming_case(case_type: String, source: String, contact: String, subject: String, details: String, budget: int, department: String, priority: String) -> void:
+	var case_id := "DOS-" + str(next_case_number).pad_zeros(4)
+	next_case_number += 1
+	incoming_cases.append({
+		"id": case_id, "type": case_type, "source": source, "contact": contact,
+		"subject": subject, "details": details, "budget": budget, "department": department,
+		"priority": priority, "created_day": game_day, "status": "À qualifier",
+		"assigned_staff_id": "", "due_day": 0, "requires_ceo": case_type == "client_project" or case_type == "ministry",
+		"response": "", "quote_amount": 0
+	})
+
+
+func _find_case_index(case_id: String) -> int:
+	for index in range(incoming_cases.size()):
+		if str(incoming_cases[index].get("id", "")) == case_id:
+			return index
+	return -1
+
+
+func _staff_member_for_department(department: String) -> Dictionary:
+	for staff_id in hired_candidates:
+		var employee := _find_candidate(staff_id)
+		if employee.is_empty():
+			continue
+		var role := str(employee.get("role", "")).to_lower()
+		var matches := false
+		match department:
+			"Bureau d'études":
+				matches = role.contains("études") or role.contains("ingénieur")
+			"Administration":
+				matches = role.contains("administr") or role.contains("secrét")
+			"Comptabilité":
+				matches = role.contains("compt") or role.contains("financ")
+			"Production":
+				matches = role.contains("travaux") or role.contains("maçon") or role.contains("chef")
+			"Achats":
+				matches = role.contains("achats") or role.contains("approvisionnement")
+			_:
+				matches = role.contains("administr")
+		if matches:
+			return employee
+	return {}
+
+
+func _escalate_case_to_ceo(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	case_item["status"] = "Sur le bureau du PDG"
+	case_item["requires_ceo"] = true
+	case_item["due_day"] = 0
+	incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _route_case_to_department(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	var employee := _staff_member_for_department(str(case_item.get("department", "Administration")))
+	if employee.is_empty():
+		_escalate_case_to_ceo(case_id)
+		return
+	case_item["assigned_staff_id"] = str(employee.get("id", ""))
+	case_item["due_day"] = game_day + 7
+	if str(case_item.get("type", "")) == "client_project":
+		case_item["status"] = "Étude en cours • " + str(employee.get("name", "Bureau d'études"))
+	elif str(case_item.get("type", "")) == "ministry":
+		case_item["status"] = "Examen administratif • " + str(employee.get("name", "Secrétariat"))
+	else:
+		case_item["status"] = "En traitement • " + str(employee.get("name", "Responsable"))
+	incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _show_correspondence_center() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "SIÈGE SOCIAL • ACCUEIL & COURRIER", 13, ACCENT)
+	_add_label(layout, "Registre des demandes et des appels", 28)
+	_add_label(layout, "La concierge accueille les visiteurs, répond au standard, enregistre les courriers et transmet chaque dossier au service compétent. Les demandes sensibles remontent à ton bureau.", 14, TEXT_MUTED)
+	var pending := 0
+	var ceo_pending := 0
+	for case_item in incoming_cases:
+		var status := str(case_item.get("status", ""))
+		if not status.contains("clôturé") and not status.contains("refusé") and not status.contains("signé"):
+			pending += 1
+		if status.contains("bureau du PDG") or status.contains("validation PDG"):
+			ceo_pending += 1
+	_add_label(layout, "DOSSIERS OUVERTS : " + str(pending) + "  •  SUR TON BUREAU : " + str(ceo_pending), 15, ACCENT)
+	for case_item in incoming_cases:
+		var card := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = PANEL
+		style.set_corner_radius_all(12)
+		style.content_margin_left = 14
+		style.content_margin_right = 14
+		style.content_margin_top = 12
+		style.content_margin_bottom = 12
+		card.add_theme_stylebox_override("panel", style)
+		layout.add_child(card)
+		var details := VBoxContainer.new()
+		details.add_theme_constant_override("separation", 6)
+		card.add_child(details)
+		_add_label(details, str(case_item.get("id", "")) + " • " + str(case_item.get("subject", "Dossier")), 17)
+		_add_label(details, str(case_item.get("source", "")) + " • " + str(case_item.get("contact", "")), 13, TEXT_MUTED)
+		_add_label(details, "Service : " + str(case_item.get("department", "Direction")) + " • Priorité : " + str(case_item.get("priority", "Normale")), 12, TEXT_MUTED)
+		_add_label(details, "État : " + str(case_item.get("status", "")), 13, ACCENT)
+		var case_id := str(case_item.get("id", ""))
+		var status := str(case_item.get("status", ""))
+		if status == "À qualifier":
+			_add_button(details, "TRANSMETTRE AU SERVICE COMPÉTENT", Callable(self, "_route_case_to_department").bind(case_id), true)
+			_add_button(details, "DÉPOSER SUR MON BUREAU", Callable(self, "_escalate_case_to_ceo").bind(case_id))
+		elif status.contains("bureau du PDG") or status.contains("validation PDG"):
+			_add_button(details, "OUVRIR LE DOSSIER SUR MON BUREAU", Callable(self, "_show_ceo_case").bind(case_id))
+		else:
+			_add_button(details, "CONSULTER LE SUIVI DU DOSSIER", Callable(self, "_show_case_details").bind(case_id), true)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+
+func _show_case_details(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		_show_correspondence_center()
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "SUIVI DU DOSSIER • " + case_id, 13, ACCENT)
+	_add_label(layout, str(case_item.get("subject", "Demande")), 26)
+	_add_label(layout, str(case_item.get("source", "")) + " • " + str(case_item.get("contact", "")), 14, TEXT_MUTED)
+	_add_label(layout, str(case_item.get("details", "")), 16)
+	_add_label(layout, "Service : " + str(case_item.get("department", "")) + " • État : " + str(case_item.get("status", "")), 14, ACCENT)
+	if not str(case_item.get("response", "")).is_empty():
+		_add_label(layout, "Compte rendu : " + str(case_item.get("response", "")), 14)
+	_add_button(layout, "RETOUR AU REGISTRE", _show_correspondence_center, true)
+
+
+func _show_ceo_case(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		_show_correspondence_center()
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "BUREAU DU PRÉSIDENT-DIRECTEUR GÉNÉRAL", 13, ACCENT)
+	_add_label(layout, str(case_item.get("subject", "Dossier")), 27)
+	_add_label(layout, str(case_item.get("source", "")) + " • " + str(case_item.get("contact", "")), 14, TEXT_MUTED)
+	_add_label(layout, str(case_item.get("details", "")), 16)
+	if int(case_item.get("budget", 0)) > 0:
+		_add_label(layout, "Budget annoncé par le client : " + _format_money(int(case_item.get("budget", 0))), 16, ACCENT)
+	var status := str(case_item.get("status", ""))
+	_add_label(layout, "État : " + status, 14, ACCENT)
+	if str(case_item.get("type", "")) == "client_project":
+		if status.begins_with("Étude prête"):
+			_add_label(layout, "Estimation du bureau d'études : " + _format_money(int(case_item.get("quote_amount", 0))), 18, ACCENT)
+			_add_button(layout, "ENVOYER LE DEVIS AU CLIENT", Callable(self, "_send_client_quote").bind(case_id))
+			_add_button(layout, "DEMANDER UNE RÉVISION DE L'ÉTUDE", Callable(self, "_request_case_revision").bind(case_id), true)
+		else:
+			_add_button(layout, "CONFIER L'ÉTUDE AU BUREAU D'ÉTUDES", Callable(self, "_commission_client_study").bind(case_id))
+		_add_button(layout, "DÉCLINER LA DEMANDE DU CLIENT", Callable(self, "_decline_case").bind(case_id), true)
+	else:
+		_add_button(layout, "RÉPONDRE OFFICIELLEMENT ET CLÔTURER", Callable(self, "_resolve_ceo_case").bind(case_id, "Réponse officielle envoyée"))
+		_add_button(layout, "DEMANDER DES COMPLÉMENTS", Callable(self, "_request_case_information").bind(case_id), true)
+		_add_button(layout, "CONFIER AU SERVICE COMPÉTENT", Callable(self, "_route_case_to_department").bind(case_id), true)
+	_add_button(layout, "RETOUR AU REGISTRE", _show_correspondence_center, true)
+
+
+func _commission_client_study(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		_show_correspondence_center()
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	var engineer := _staff_member_for_department("Bureau d'études")
+	if engineer.is_empty():
+		case_item["status"] = "Sur le bureau du PDG • aucun ingénieur disponible"
+		case_item["response"] = "Aucun ingénieur d'études n'est actuellement recruté. Le PDG doit recruter ou traiter l'étude autrement."
+		incoming_cases[index] = case_item
+		_save_game()
+		_show_ceo_case(case_id)
+		return
+	case_item["assigned_staff_id"] = str(engineer.get("id", ""))
+	case_item["status"] = "Étude en cours • " + str(engineer.get("name", "Ingénieur"))
+	case_item["due_day"] = game_day + 7
+	incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _request_case_revision(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index >= 0:
+		var case_item: Dictionary = incoming_cases[index]
+		case_item["status"] = "Révision de l'étude demandée"
+		case_item["due_day"] = game_day + 7
+		incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _send_client_quote(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		_show_correspondence_center()
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	case_item["status"] = "Devis transmis au client"
+	case_item["due_day"] = game_day + 7
+	case_item["response"] = "Le devis a été transmis. Le client doit confirmer s'il souhaite engager l'entreprise."
+	incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _create_client_contract(case_item: Dictionary) -> void:
+	var case_id := str(case_item.get("id", ""))
+	for project in projects:
+		if str(project.get("id", "")) == "client_" + case_id:
+			return
+	var contract_amount := int(case_item.get("quote_amount", case_item.get("budget", 0)))
+	if contract_amount <= 0:
+		return
+	var advance_payment := int(round(float(contract_amount) * 0.10))
+	projects.append({
+		"id": "client_" + case_id, "title": str(case_item.get("subject", "Projet client")),
+		"contract_amount": contract_amount, "phase": 0, "expenses": 0,
+		"advance_received": advance_payment, "revenue_certified": advance_payment,
+		"revenue_received": advance_payment,
+		"payment_ledger": [{"label": "Avance de démarrage client", "amount": advance_payment, "certified_day": game_day, "due_day": game_day, "paid_day": game_day, "status": "paid"}],
+		"status": "En préparation", "planned_days": 120, "elapsed_days": 0, "penalty_paid_days": 0,
+		"penalties_paid": 0, "assigned_staff": [], "assigned_equipment": [], "broken_equipment": [],
+		"phase_work_progress": 0, "operating_ledger": [], "site_diary": []
+	})
+	cash_balance += advance_payment
+	reputation = mini(reputation + 4, 100)
+
+
+func _process_incoming_cases() -> void:
+	for index in range(incoming_cases.size()):
+		var case_item: Dictionary = incoming_cases[index]
+		var due_day := int(case_item.get("due_day", 0))
+		if due_day <= 0 or due_day > game_day:
+			continue
+		var status := str(case_item.get("status", ""))
+		var case_type := str(case_item.get("type", ""))
+		if status.begins_with("Étude en cours") or status == "Révision de l'étude demandée":
+			var budget := int(case_item.get("budget", 0))
+			var estimate := int(round(float(budget) * randf_range(0.94, 1.10) / 50000.0)) * 50000
+			case_item["quote_amount"] = estimate
+			case_item["status"] = "Étude prête • sur le bureau du PDG"
+			case_item["response"] = "Le bureau d'études a terminé l'analyse technique et transmis une estimation. La direction doit valider le devis."
+			case_item["due_day"] = 0
+		elif status == "Devis transmis au client":
+			var acceptance_chance := clampf(0.52 + float(reputation) * 0.003, 0.52, 0.84)
+			if randf() <= acceptance_chance:
+				case_item["status"] = "Contrat signé • chantier créé"
+				case_item["response"] = "Le client accepte le devis. Le contrat est enregistré et l'avance de démarrage est créditée."
+				_create_client_contract(case_item)
+			else:
+				case_item["status"] = "Devis refusé par le client"
+				case_item["response"] = "Le client a choisi une autre proposition ou reporte son projet. Aucun chantier n'est créé."
+		elif case_type == "ministry" or bool(case_item.get("requires_ceo", false)):
+			case_item["status"] = "Sur le bureau du PDG"
+		else:
+			case_item["status"] = "Clôturé • réponse envoyée"
+			case_item["response"] = "Le service compétent a traité la demande et transmis une réponse au correspondant."
+		incoming_cases[index] = case_item
+	_save_game()
+
+
+func _generate_periodic_incoming_case() -> void:
+	if game_day < 22 or game_day % 28 >= 7 or randf() > 0.55:
+		return
+	var choices := [
+		{"type":"client_question","source":"Appel au standard","contact":"Entreprise Nouvelle Route","subject":"Demande de rendez-vous commercial","details":"Un responsable souhaite rencontrer la direction pour présenter un projet de réhabilitation.", "budget":0, "department":"Administration", "priority":"Normale"},
+		{"type":"ministry","source":"Courrier administratif","contact":"Direction des marchés publics","subject":"Transmission d'une note d'information","details":"Une note officielle demande à l'entreprise de confirmer ses coordonnées et ses domaines de compétence.", "budget":0, "department":"Administration", "priority":"Haute"},
+		{"type":"client_project","source":"Visite spontanée au siège","contact":"M. Kouassi","subject":"Projet de construction d'un immeuble résidentiel","details":"Le client souhaite une étude de faisabilité, un devis estimatif et un calendrier prévisionnel.", "budget":48000000, "department":"Bureau d'études", "priority":"Haute"}
+	]
+	var chosen: Dictionary = choices[randi_range(0, choices.size() - 1)]
+	_add_incoming_case(str(chosen["type"]), str(chosen["source"]), str(chosen["contact"]), str(chosen["subject"]), str(chosen["details"]), int(chosen["budget"]), str(chosen["department"]), str(chosen["priority"]))
+
+
+func _resolve_ceo_case(case_id: String, response: String) -> void:
+	var index := _find_case_index(case_id)
+	if index >= 0:
+		var case_item: Dictionary = incoming_cases[index]
+		case_item["status"] = "Clôturé • réponse de la direction"
+		case_item["response"] = response
+		incoming_cases[index] = case_item
+		reputation = mini(reputation + 2, 100)
+	_save_game()
+	_show_correspondence_center()
+
+
+func _request_case_information(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index >= 0:
+		var case_item: Dictionary = incoming_cases[index]
+		case_item["status"] = "En attente de compléments"
+		case_item["response"] = "La direction a demandé des précisions avant de se prononcer."
+		case_item["due_day"] = 0
+		incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _decline_case(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index >= 0:
+		var case_item: Dictionary = incoming_cases[index]
+		case_item["status"] = "Demande déclinée par la direction"
+		case_item["response"] = "La direction a décidé de ne pas donner suite à cette demande."
+		incoming_cases[index] = case_item
+		reputation = maxi(reputation - 1, 0)
+	_save_game()
+	_show_correspondence_center()
+
+
 func _show_dashboard() -> void:
 	if office_property.is_empty():
 		_show_office_market()
@@ -797,10 +1189,10 @@ func _show_company_dashboard() -> void:
 	_add_button(layout, "MES RELATIONS & MON RÉSEAU", _show_relationships, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard)
 	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_site_3d, true)
-	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
-	_add_label(layout, "Structurer ton entreprise", 22)
+	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
 	_add_button(layout, "CONSULTER LES CV / RECRUTER", _show_recruitment)
+	_add_button(layout, "ACCUEIL • APPELS • COURRIERS • CLIENTS (" + str(incoming_cases.size()) + ")", _show_correspondence_center, true)
 	_add_button(layout, "RAPPORTS DES RESPONSABLES", _show_staff_reports, true)
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "GÉRER MES CHANTIERS (" + str(projects.size()) + ")", _show_projects)
@@ -1200,7 +1592,6 @@ func _show_city_3d() -> void:
 	overlay.add_child(interact)
 
 
-
 func _apply_city_social(contact_name: String) -> void:
 	if city_social_contacts.has(contact_name):
 		return
@@ -1597,8 +1988,7 @@ func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -
 		speech.text = message
 		speaker.text = "ÉCHANGE AU SIÈGE"
 		dialogue_panel.visible = true
-		button.visible = false
-		hint.text = "Dialogue affiché à l’écran. Ferme la fenêtre pour reprendre."
+		button.visible = false		hint.text = "Dialogue affiché à l’écran. Ferme la fenêtre pour reprendre."
 	)
 	close_button.pressed.connect(func():
 		dialogue_panel.visible = false
@@ -1998,7 +2388,6 @@ func _schedule_choice_consequence(option: Dictionary) -> void:
 		event["description"] = "Idriss reste prudent après vos premiers échanges. Il propose une collaboration limitée pour vérifier si vous pouvez travailler ensemble en confiance."
 	event["resolved"] = false
 	deferred_events.append(event)
-
 func _process_deferred_story_events() -> bool:
 	for index in range(deferred_events.size()):
 		var event: Dictionary = deferred_events[index]
@@ -2066,6 +2455,8 @@ func _advance_calendar_week() -> void:
 	_process_monthly_company_finances()
 	_process_personal_construction_events()
 	_process_client_payments()
+	_process_incoming_cases()
+	_generate_periodic_incoming_case()
 	if _process_deferred_story_events():
 		return
 	_save_game()
@@ -2276,6 +2667,20 @@ func _show_recruitment() -> void:
 	_add_label(layout, "RESSOURCES HUMAINES • RECRUTEMENT", 13, ACCENT)
 	_add_label(layout, "Candidatures et CV professionnels", 28)
 	_add_label(layout, "Consulte chaque curriculum vitæ avant de prendre ta décision. Les expériences, formations, compétences et prétentions salariales sont détaillées.", 14, TEXT_MUTED)
+	_add_label(layout, "POSTES À POURVOIR", 13, ACCENT)
+	for position in open_positions:
+		var role_name := str(position.get("role", "Poste"))
+		var candidate_count := 0
+		for profile in CANDIDATES:
+			if str(profile.get("role", "")) == role_name:
+				candidate_count += 1
+		_add_label(layout, role_name + " • " + str(position.get("slots", 1)) + " poste(s) • " + str(candidate_count) + " CV reçu(s)", 13, TEXT_MUTED)
+	position_role_select = OptionButton.new()
+	position_role_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for template in CANDIDATE_TEMPLATES:
+		position_role_select.add_item(str(template.get("role", "Collaborateur")))
+	layout.add_child(position_role_select)
+	_add_button(layout, "CRÉER UN POSTE ET RECEVOIR DES CANDIDATURES", _create_open_position, true)
 	_add_label(layout, "EFFECTIF : " + str(hired_candidates.size()) + " salarié(s)  •  MASSE SALARIALE : " + _format_money(_calculate_payroll()) + " / mois", 15, ACCENT)
 	for candidate_id in recruitment_candidate_ids:
 		var candidate := _find_candidate(candidate_id)
@@ -2397,8 +2802,7 @@ func _generate_recruitment_batch() -> void:
 	var first_names := ["Yao", "Aïcha", "Marc", "Fatou", "Ibrahim", "Clarisse", "Serge", "Mariam", "Kouamé", "Grâce", "Armand", "Nadia", "Boris", "Estelle", "Oumar", "Prisca", "Jean", "Aminata", "Landry", "Ruth"]
 	var last_names := ["Kouassi", "Traoré", "N’Guessan", "Diallo", "Koné", "Yao", "Bamba", "Ouattara", "Koffi", "Touré", "N’Dri", "Coulibaly", "Amani", "Kouadio", "Soro", "Gnahoré", "Diabaté", "Assi"]
 	var districts := ["Centre-ville", "Quartier administratif", "Résidentiel Nord", "Zone artisanale", "Riviera", "Plateau", "Cocody", "Marcory"]
-	var availability_options := ["Disponible immédiatement", "Disponible sous 2 semaines", "Disponible sous 1 mois", "Préavis de 6 semaines"]
-	var batch_size := rng.randi_range(5, 7)
+	var availability_options := ["Disponible immédiatement", "Disponible sous 2 semaines", "Disponible sous 1 mois", "Préavis de 6 semaines"]	var batch_size := rng.randi_range(5, 7)
 	var role_indices: Array[int] = []
 	for i in range(CANDIDATE_TEMPLATES.size()):
 		role_indices.append(i)
@@ -2437,6 +2841,7 @@ func _refresh_recruitment_pool() -> void:
 			retained.append(candidate)
 	CANDIDATES = retained
 	_generate_recruitment_batch()
+	_ensure_candidates_for_open_positions()
 	_save_game()
 	_show_recruitment()
 
@@ -2531,13 +2936,16 @@ func _save_game() -> void:
 	config.set_value("game", "last_interest_day", last_interest_day)
 	config.set_value("game", "salary_arrears", salary_arrears)
 	config.set_value("game", "candidate_pool", CANDIDATES)
+	config.set_value("game", "open_positions", open_positions)
+	config.set_value("game", "incoming_cases", incoming_cases)
+	config.set_value("game", "next_case_number", next_case_number)
 	config.set_value("game", "recruitment_candidate_ids", recruitment_candidate_ids)
 	config.set_value("game", "tender_history", tender_history)
 	config.set_value("game", "market_opportunities", market_opportunities)
 	config.set_value("game", "market_refresh_day", market_refresh_day)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 11)
+	config.set_value("game", "save_version", 12)
 	config.set_value("game", "city_social_contacts", city_social_contacts)
 	config.set_value("game", "personal_assets", personal_assets)
 	config.set_value("game", "personal_asset_ledger", personal_asset_ledger)
@@ -2619,6 +3027,9 @@ func _load_game() -> void:
 	for candidate_id in config.get_value("game", "hired_candidates", []):
 		hired_candidates.append(str(candidate_id))
 	CANDIDATES = config.get_value("game", "candidate_pool", [])
+	open_positions = config.get_value("game", "open_positions", [])
+	incoming_cases = config.get_value("game", "incoming_cases", [])
+	next_case_number = int(config.get_value("game", "next_case_number", incoming_cases.size() + 1))
 	recruitment_candidate_ids.clear()
 	for candidate_id in config.get_value("game", "recruitment_candidate_ids", []):
 		recruitment_candidate_ids.append(str(candidate_id))
@@ -2631,6 +3042,12 @@ func _load_game() -> void:
 					CANDIDATES.append(template.duplicate(true))
 					break
 		_generate_recruitment_batch()
+	if open_positions.is_empty():
+		_initialize_open_positions()
+	else:
+		_ensure_candidates_for_open_positions()
+	if incoming_cases.is_empty():
+		_seed_initial_correspondence()
 	tender_history = config.get_value("game", "tender_history", [])
 	market_opportunities = config.get_value("game", "market_opportunities", [])
 	market_refresh_day = int(config.get_value("game", "market_refresh_day", 0))
@@ -2798,7 +3215,6 @@ func _show_tenders() -> void:
 func _refresh_market() -> void:
 	_generate_market_batch()
 	_show_tenders()
-
 
 func _has_tender_result(tender_id: String) -> bool:
 	for result in tender_history:
@@ -3197,8 +3613,7 @@ func _open_project(project_index: int) -> void:
 			var action_line := "Jour " + str(action.get("day", 0)) + " • " + str(action.get("type", "Action"))
 			if int(action.get("amount", 0)) > 0:
 				action_line += " • Frais " + _format_money(int(action.get("amount", 0)))
-			if not str(action.get("payment", "")).is_empty():
-				action_line += " • " + str(action.get("payment", ""))
+			if not str(action.get("payment", "")).is_empty():				action_line += " • " + str(action.get("payment", ""))
 			_add_label(layout, action_line, 12, TEXT_MUTED)
 	_add_label(layout, "Trésorerie disponible : " + _format_money(cash_balance), 16, ACCENT)
 	var planned_days := int(project.get("planned_days", 120))
@@ -3431,6 +3846,8 @@ func _advance_project_days(project_index: int) -> void:
 		project["penalty_paid_days"] = int(delay_days / 7) * 7
 	projects[project_index] = project
 	_process_client_payments()
+	_process_incoming_cases()
+	_generate_periodic_incoming_case()
 	if _process_deferred_story_events():
 		_save_game()
 		return
@@ -3597,8 +4014,7 @@ func _advance_project(project_index: int) -> void:
 	if phase_index == PROJECT_PHASES.size() - 1:
 		# Une retenue de garantie de 5 % est libérée 30 jours après réception.
 		guarantee = int(round(float(contract_amount) * 0.05))
-		payment = maxi(contract_amount - int(project.get("revenue_certified", 0)) - guarantee, 0)
-	var payment_ledger: Array = project.get("payment_ledger", [])
+		payment = maxi(contract_amount - int(project.get("revenue_certified", 0)) - guarantee, 0)	var payment_ledger: Array = project.get("payment_ledger", [])
 	if payment > 0:
 		payment_ledger.append({
 			"label": "Situation " + str(phase_index + 1) + " — " + str(phase.get("name", "Travaux")),
@@ -3632,4 +4048,3 @@ func _advance_project(project_index: int) -> void:
 	projects[project_index] = project
 	_save_game()
 	_open_project(project_index)
-
