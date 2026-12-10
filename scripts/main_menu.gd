@@ -180,6 +180,7 @@ var loan_repaid := 0
 var loan_repayment_ledger: Array = []
 var hired_candidates: Array[String] = []
 var office_property := ""
+var office_expansion_level := 0
 var office_equipment: Dictionary = {}
 var ceo_monthly_salary := 200000
 var bank_interest_rate := 0.02
@@ -474,6 +475,7 @@ func _reset_new_game() -> void:
 	cash_balance = starting_cash
 	hired_candidates.clear()
 	office_property = ""
+	office_expansion_level = 0
 	office_equipment.clear()
 	CANDIDATES.clear()
 	recruitment_candidate_ids.clear()
@@ -786,6 +788,11 @@ func _show_office_market() -> void:
 		_add_button(layout, "ACHETER LE LOCAL • 6,5 M", _buy_office)
 	else:
 		_add_label(layout, "Local : " + ("Propriété de l’entreprise" if office_property == "owned" else "Location en cours"), 15, Color("#79C99A"))
+		_add_label(layout, "Surface : " + ("local agrandi • capacité jusqu’à 12 postes" if office_expansion_level > 0 else "local standard • capacité jusqu’à 6 postes"), 13, TEXT_MUTED)
+		if office_expansion_level == 0:
+			_add_label(layout, "EXTENSION DU SIÈGE", 13, ACCENT)
+			_add_label(layout, "Agrandis les locaux pour installer davantage de postes, organiser les services et accueillir une équipe plus importante.", 13, TEXT_MUTED)
+			_add_button(layout, "ACHETER L’EXTENSION • 2,5 M", _buy_office_expansion)
 		_add_label(layout, "ÉQUIPEMENT ACTUEL", 13, ACCENT)
 		for item in _office_catalog():
 			var item_id := str(item["id"])
@@ -845,6 +852,20 @@ func _buy_office() -> void:
 	_show_office_market()
 
 
+func _buy_office_expansion() -> void:
+	if office_property.is_empty() or office_expansion_level > 0:
+		return
+	var price := 2500000
+	if cash_balance < price:
+		_show_validation_error("Trésorerie insuffisante pour financer l’extension du siège (2,5 M).")
+		return
+	cash_balance -= price
+	office_expansion_level = 1
+	purchase_ledger.append({"day":game_day,"item":"Extension des locaux du siège","amount":price})
+	_save_game()
+	_show_office_market()
+
+
 func _purchase_office_item(item_id: String) -> void:
 	if office_property.is_empty():
 		_show_validation_error("Tu dois d’abord acheter ou louer un local.")
@@ -879,6 +900,7 @@ func _show_office_3d() -> void:
 	office.call("set_company_name", company_name)
 	office.call("set_personal_assets", personal_assets)
 	office.call("set_office_inventory", office_equipment)
+	office.call("set_office_expansion_level", office_expansion_level)
 	var active_staff: Array = []
 	for staff_id in hired_candidates:
 		var employee := _find_candidate(staff_id)
@@ -2362,6 +2384,7 @@ func _save_game() -> void:
 	config.set_value("game", "loan_repayment_ledger", loan_repayment_ledger)
 	config.set_value("game", "hired_candidates", hired_candidates)
 	config.set_value("game", "office_property", office_property)
+	config.set_value("game", "office_expansion_level", office_expansion_level)
 	config.set_value("game", "office_equipment", office_equipment)
 	config.set_value("game", "ceo_monthly_salary", ceo_monthly_salary)
 	config.set_value("game", "bank_loan_ledger", bank_loan_ledger)
@@ -2444,6 +2467,7 @@ func _load_game() -> void:
 	loan_repaid = int(config.get_value("game", "loan_repaid", maxi(loan_amount - debt, 0)))
 	loan_repayment_ledger = config.get_value("game", "loan_repayment_ledger", [])
 	office_property = str(config.get_value("game", "office_property", ""))
+	office_expansion_level = int(config.get_value("game", "office_expansion_level", 0))
 	office_equipment = config.get_value("game", "office_equipment", {})
 	ceo_monthly_salary = int(config.get_value("game", "ceo_monthly_salary", 200000))
 	bank_loan_ledger = config.get_value("game", "bank_loan_ledger", [])
