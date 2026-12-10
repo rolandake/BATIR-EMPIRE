@@ -2261,10 +2261,22 @@ func _show_projects() -> void:
 			var details := VBoxContainer.new()
 			details.add_theme_constant_override("separation", 7)
 			card.add_child(details)
-			var progress := int(project.get("phase", 0)) * 25
+			var phase_index := int(project.get("phase", 0))
+			var progress := 100 if phase_index >= PROJECT_PHASES.size() else mini(phase_index * 25 + int(round(float(mini(int(project.get("phase_work_progress", 0)), 28)) / 28.0 * 25.0)), 99)
+			var planned_days := int(project.get("planned_days", 120))
+			var elapsed_days := int(project.get("elapsed_days", 0))
+			var delay := maxi(elapsed_days - planned_days, 0)
 			_add_label(details, str(project.get("title", "Chantier")), 18)
 			_add_label(details, str(project.get("status", "En préparation")) + " • " + str(progress) + " %", 14, ACCENT)
-			_add_label(details, "Marché : " + _format_money(int(project.get("contract_amount", 0))), 13)
+			var progress_bar := ProgressBar.new()
+			progress_bar.min_value = 0
+			progress_bar.max_value = 100
+			progress_bar.value = progress
+			progress_bar.show_percentage = false
+			progress_bar.custom_minimum_size = Vector2(0, 10)
+			details.add_child(progress_bar)
+			_add_label(details, "Marché : " + _format_money(int(project.get("contract_amount", 0))) + " • Dépenses : " + _format_money(int(project.get("expenses", 0))), 12)
+			_add_label(details, "Délai : " + str(elapsed_days) + " / " + str(planned_days) + " jours • " + ("Retard : " + str(delay) + " j" if delay > 0 else "Dans le délai"), 12, Color("#FF9B83") if delay > 0 else TEXT_MUTED)
 			_add_button(details, "OUVRIR LE CHANTIER", Callable(self, "_open_project").bind(i))
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
@@ -2282,7 +2294,15 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, "CHANTIER • TABLEAU DE BORD", 13, ACCENT)
 	_add_label(layout, str(project.get("title", "Chantier")), 27)
 	_add_label(layout, "Montant du marché : " + _format_money(contract_amount), 16, ACCENT)
-	_add_label(layout, "Avancement physique : " + str(phase_index * 25) + " %", 18)
+	var overall_progress := 100 if phase_index >= PROJECT_PHASES.size() else mini(phase_index * 25 + int(round(float(mini(int(project.get("phase_work_progress", 0)), 28)) / 28.0 * 25.0)), 99)
+	_add_label(layout, "Avancement physique estimé : " + str(overall_progress) + " %", 18)
+	var overall_bar := ProgressBar.new()
+	overall_bar.min_value = 0
+	overall_bar.max_value = 100
+	overall_bar.value = overall_progress
+	overall_bar.show_percentage = true
+	overall_bar.custom_minimum_size = Vector2(0, 18)
+	layout.add_child(overall_bar)
 	if phase_index < PROJECT_PHASES.size():
 		var current_productivity_bonus := _calculate_productivity_bonus(project)
 		_add_label(layout, "Production de la phase : " + str(int(project.get("phase_work_progress", 0))) + " / 28 jours productifs", 14, ACCENT)
@@ -2327,6 +2347,15 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, "Retard : " + str(delay_days) + " jour(s) • Pénalités déjà payées : " + _format_money(int(project.get("penalties_paid", 0))), 13, Color("#FF9B83") if delay_days > 0 else TEXT_MUTED)
 	_add_button(layout, "SIMULER 7 JOURS DE TRAVAUX", Callable(self, "_advance_project_days").bind(project_index))
 	_add_label(layout, "Chaque semaine simulée ajoute 7 jours de base, plus le bonus de productivité de l’équipe et des engins affectés. Une phase demande 28 jours productifs.", 12, TEXT_MUTED)
+	_add_label(layout, "JOURNAL DE CHANTIER", 13, ACCENT)
+	var site_diary: Array = project.get("site_diary", [])
+	if site_diary.is_empty():
+		_add_label(layout, "Aucune activité enregistrée. Simule une semaine de travaux pour créer le premier compte rendu.", 12, TEXT_MUTED)
+	else:
+		for diary_index in range(maxi(site_diary.size() - 8, 0), site_diary.size()):
+			var diary_entry: Dictionary = site_diary[diary_index]
+			_add_label(layout, "JOUR " + str(diary_entry.get("day", 0)) + " • " + str(diary_entry.get("title", "Compte rendu")), 12, ACCENT)
+			_add_label(layout, str(diary_entry.get("description", "")), 12, TEXT_MUTED)
 	_add_label(layout, "ÉQUIPE AFFECTÉE", 13, ACCENT)
 	var assigned_staff: Array = project.get("assigned_staff", [])
 	if assigned_staff.is_empty():
@@ -2451,6 +2480,14 @@ func _assign_equipment(project_index: int, equipment_id: String) -> void:
 	_open_project(project_index)
 
 
+func _append_site_diary(project: Dictionary, day: int, title: String, description: String) -> void:
+	var diary: Array = project.get("site_diary", [])
+	diary.append({"day": day, "title": title, "description": description})
+	while diary.size() > 30:
+		diary.pop_front()
+	project["site_diary"] = diary
+
+
 func _advance_project_days(project_index: int) -> void:
 	if project_index < 0 or project_index >= projects.size():
 		_show_projects()
@@ -2507,8 +2544,15 @@ func _advance_project_days(project_index: int) -> void:
 	project["broken_equipment"] = broken_equipment
 	var productivity_bonus := _calculate_productivity_bonus(project)
 	project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 7 + productivity_bonus
+	var phase_index_for_diary := int(project.get("phase", 0))
+	var phase_name_for_diary := str(PROJECT_PHASES[phase_index_for_diary].get("name", "Travaux")) if phase_index_for_diary < PROJECT_PHASES.size() else "Réception"
+	var weekly_description := "Activité : " + phase_name_for_diary + ". Production cumulée de la phase : " + str(int(project.get("phase_work_progress", 0))) + " / 28 jours productifs. "
+	weekly_description += "Équipe : " + str(assigned_staff.size()) + " salarié(s), engins : " + str(assigned_equipment.size()) + ". "
+	weekly_description += "Charges de la semaine : " + _format_money(weekly_operating_cost) + " (salaires " + _format_money(weekly_payroll) + ", location " + _format_money(weekly_equipment) + ", carburant " + _format_money(weekly_fuel) + ")."
+	_append_site_diary(project, game_day, "Compte rendu hebdomadaire", weekly_description)
 	if not new_breakdowns.is_empty():
 		operating_ledger.append({"day": game_day, "payroll": 0, "equipment": 0, "total": 0, "event": "Panne : " + ", ".join(new_breakdowns)})
+		_append_site_diary(project, game_day, "Incident matériel", "Panne(s) constatée(s) : " + ", ".join(new_breakdowns) + ". Prévoir une réparation avant de poursuivre normalement.")
 	var delay_days := maxi(int(project["elapsed_days"]) - int(project.get("planned_days", 120)), 0)
 	var penalty_days := int(project.get("penalty_paid_days", 0))
 	var new_penalty_weeks := int(delay_days / 7) - int(penalty_days / 7)
@@ -2685,6 +2729,7 @@ func _advance_project(project_index: int) -> void:
 	project["expense_ledger"] = expense_ledger
 	project["phase"] = phase_index + 1
 	project["phase_work_progress"] = 0
+	_append_site_diary(project, game_day, "Phase réceptionnée", "La phase « " + str(phase.get("name", "Travaux")) + " » est validée. Dépenses réelles engagées : " + _format_money(actual_phase_cost) + ".")
 	var payment := int(float(contract_amount) * 0.20)
 	var guarantee := 0
 	if phase_index == PROJECT_PHASES.size() - 1:
