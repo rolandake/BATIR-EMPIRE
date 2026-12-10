@@ -1741,7 +1741,19 @@ func _show_site_3d() -> void:
 		var displayed_project: Dictionary = projects[current_site_project_index]
 		var displayed_phase := int(displayed_project.get("phase", 0))
 		var displayed_progress := 100 if displayed_phase >= PROJECT_PHASES.size() else mini(displayed_phase * 25 + int(round(float(mini(int(displayed_project.get("phase_work_progress", 0)), 28)) / 28.0 * 25.0)), 99)
-		site.call("set_project_snapshot", str(displayed_project.get("title", "Chantier")), displayed_phase, displayed_progress, int(displayed_project.get("contract_amount", 0)), str(displayed_project.get("client", "Client")), int(displayed_project.get("revenue_received", 0)), int(displayed_project.get("revenue_certified", displayed_project.get("revenue_received", 0))))
+		var site_crew_names: Array[String] = []
+		for staff_id in displayed_project.get("assigned_staff", []):
+			for candidate in CANDIDATES:
+				if str(candidate.get("id", "")) == str(staff_id):
+					site_crew_names.append(str(candidate.get("name", "Salarié")))
+					break
+		var site_equipment_names: Array[String] = []
+		for equipment_id in displayed_project.get("assigned_equipment", []):
+			for equipment in EQUIPMENT:
+				if str(equipment.get("id", "")) == str(equipment_id):
+					site_equipment_names.append(str(equipment.get("name", equipment_id)))
+					break
+		site.call("set_project_snapshot", str(displayed_project.get("title", "Chantier")), displayed_phase, displayed_progress, int(displayed_project.get("contract_amount", 0)), str(displayed_project.get("client", "Client")), int(displayed_project.get("revenue_received", 0)), int(displayed_project.get("revenue_certified", displayed_project.get("revenue_received", 0))), site_crew_names, site_equipment_names)
 
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
