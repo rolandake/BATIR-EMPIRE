@@ -619,6 +619,25 @@ func _build_office() -> void:
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
+	# Finitions architecturales et éclairage intégré du siège.
+	_add_box("Ceiling soffit", Vector3(0, 4.05, 0), Vector3(18, 0.18, 14), Color("#C7CDD0"))
+	_add_box("Ceiling perimeter trim front", Vector3(0, 3.88, 6.72), Vector3(18, 0.12, 0.16), Color("#89949A"))
+	_add_box("Ceiling perimeter trim rear", Vector3(0, 3.88, -6.72), Vector3(18, 0.12, 0.16), Color("#89949A"))
+	for light_index in range(4):
+		var light_x := -6.0 + float(light_index) * 4.0
+		_add_box("Recessed ceiling light %d" % light_index, Vector3(light_x, 3.91, -0.4), Vector3(1.35, 0.045, 0.34), Color("#F7E9C8"))
+		var office_light := OmniLight3D.new()
+		office_light.name = "Warm office ceiling light %d" % light_index
+		office_light.position = Vector3(light_x, 3.65, -0.4)
+		office_light.light_color = Color("#FFE6BF")
+		office_light.light_energy = 0.7
+		office_light.omni_range = 8.0
+		office_light.shadow_enabled = light_index == 1
+		add_child(office_light)
+	_add_box("Main circulation floor inlay", Vector3(0.0, 0.012, 0.8), Vector3(1.35, 0.025, 10.5), Color("#B9B2A7"))
+	_add_box("Meeting room privacy band", Vector3(2.12, 1.55, -3.0), Vector3(0.035, 0.42, 6.9), Color("#D7E1E4"))
+	_add_box("Office entrance feature panel", Vector3(-8.78, 2.0, 4.7), Vector3(0.10, 2.9, 3.2), DARK_MAT)
+	_add_box("Entrance feature orange accent", Vector3(-8.70, 2.0, 3.12), Vector3(0.06, 2.9, 0.10), GOLD_MAT)
 
 	var desk_positions := [Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5), Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0), Vector3(5.0, 0, 1.0)]
 	if office_expansion_level > 0:
