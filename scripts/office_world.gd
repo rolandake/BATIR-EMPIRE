@@ -111,7 +111,9 @@ func _process(delta: float) -> void:
 			continue
 		if bool(worker.get("working", false)):
 			var work_position: Vector3 = worker.get("work_position", actor.position)
-			var should_take_break := int(office_inventory.get("canteen", 0)) > 0 and fposmod(elapsed + float(worker["offset"]), 150.0) >= 95.0 and fposmod(elapsed + float(worker["offset"]), 150.0) < 120.0
+			var staff_clock := elapsed + float(worker["offset"]) + float(i) * 28.0
+			var break_phase := fposmod(staff_clock, 150.0)
+			var should_take_break := int(office_inventory.get("canteen", 0)) > 0 and break_phase >= 95.0 and break_phase < 120.0
 			var break_seats := [Vector3(4.0,0,3.9),Vector3(6.4,0,3.9),Vector3(4.0,0,6.1),Vector3(6.4,0,6.1)]
 			var break_position: Vector3 = break_seats[i % break_seats.size()]
 			var target_position: Vector3 = break_position if should_take_break else work_position
