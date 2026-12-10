@@ -451,7 +451,6 @@ func _build_live_building_stages() -> void:
 func _update_live_building_stages(phase_index: int, progress_percent: int) -> void:
 	# Phase 0: installation/terrassement. Phase 1: structure already visible.
 	# Phase 2: walls, phase 3: windows and networks, phase 4: final facade.
-	var stage_progress := clampf(float(progress_percent) / 100.0, 0.0, 1.0)
 	for i in range(live_building_stages.size()):
 		var stage := live_building_stages[i]
 		var required_phase := i + 2
@@ -459,7 +458,9 @@ func _update_live_building_stages(phase_index: int, progress_percent: int) -> vo
 		if stage.visible:
 			var local_progress := 1.0
 			if phase_index == required_phase:
-				local_progress = clampf(stage_progress * 4.0 - float(required_phase - 1), 0.18, 1.0)
+				local_progress = clampf((float(progress_percent) - float(required_phase) * 25.0) / 25.0, 0.18, 1.0)
+			if phase_index >= 4:
+				local_progress = 1.0
 			stage.scale = Vector3(1.0, local_progress, 1.0)
 			stage.position.y = 2.0 * (1.0 - local_progress)
 
