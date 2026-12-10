@@ -7,14 +7,15 @@ config/description="Simulation entrepreneuriale et stratégie dans le secteur du
 run/main_scene="res://scenes/main_menu.tscn"
 
 [display]
+; Android : paysage verrouillé pour conserver la disposition 16:9.
 window/handheld/orientation=0
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
-; Expand the 2D viewport to match modern Android aspect ratios without letterboxing.
-window/stretch/aspect="expand"
+; Keep a stable 16:9 canvas; letterbox only the excess area on wider screens.
+window/stretch/aspect="keep"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
