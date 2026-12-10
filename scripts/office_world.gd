@@ -111,8 +111,30 @@ func _process(delta: float) -> void:
 			continue
 		if bool(worker.get("working", false)):
 			var work_position: Vector3 = worker.get("work_position", actor.position)
-			actor.position = work_position
-			_animate_work_pose(actor, elapsed + float(worker["offset"]))
+			var should_take_break := int(office_inventory.get("canteen", 0)) > 0 and fposmod(elapsed + float(worker["offset"]), 150.0) >= 95.0 and fposmod(elapsed + float(worker["offset"]), 150.0) < 120.0
+			var break_seats := [Vector3(4.0,0,3.9),Vector3(6.4,0,3.9),Vector3(4.0,0,6.1),Vector3(6.4,0,6.1)]
+			var break_position: Vector3 = break_seats[i % break_seats.size()]
+			var target_position: Vector3 = break_position if should_take_break else work_position
+			if bool(worker.get("break_mode", false)) != should_take_break:
+				worker["break_mode"] = should_take_break
+				if not should_take_break:
+					_apply_sitting_pose(actor, false)
+			var distance_to_target := actor.position.distance_to(target_position)
+			if distance_to_target > 0.14:
+				var direction_to_target := target_position - actor.position
+				direction_to_target.y = 0.0
+				actor.position = actor.position.move_toward(target_position, delta * 1.15)
+				if direction_to_target.length() > 0.08:
+					actor.rotation.y = lerp_angle(actor.rotation.y, atan2(direction_to_target.x, direction_to_target.z), minf(delta * 4.0, 1.0))
+				_animate_person(actor, elapsed * 3.0 + float(worker["offset"]), 0.35)
+			else:
+				actor.position = target_position
+				if should_take_break:
+					_apply_sitting_pose(actor, true)
+					_animate_person(actor, elapsed + float(worker["offset"]), 0.06)
+				else:
+					_animate_work_pose(actor, elapsed + float(worker["offset"]))
+			staff[i] = worker
 			continue
 		if actor == engaged_worker:
 			var toward_player := player.global_position - actor.global_position
