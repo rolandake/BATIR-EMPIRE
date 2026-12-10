@@ -37,3 +37,4 @@
 
 ## Release rule
 Changes are developed on feature branches from `develop`, reviewed and compiled before any merge to `main`. Mainline merges require explicit owner approval.
+- Accueil du siège vivant : concierge animée, arrivée de visiteurs, appels entrants et courrier officiel reliés au registre des dossiers.
