@@ -33,6 +33,8 @@ var personal_car_door_open := false
 var personal_car: Node3D
 var personal_car_wheels: Array[Node3D] = []
 var driving_speed := 0.0
+var office_inventory: Dictionary = {}
+var hired_staff_data: Array = []
 
 func _ready() -> void:
 	_build_environment()
@@ -48,6 +50,12 @@ func set_company_name(value: String) -> void:
 
 func set_personal_assets(value: Array) -> void:
 	owned_personal_assets = value.duplicate(true)
+
+func set_office_inventory(value: Dictionary) -> void:
+	office_inventory = value.duplicate(true)
+
+func set_hired_staff(value: Array) -> void:
+	hired_staff_data = value.duplicate(true)
 
 func set_move_direction(direction: Vector2) -> void:
 	move_direction = direction.normalized()
@@ -539,6 +547,7 @@ func _create_city_car(position: Vector3, paint: Color, speed: float) -> void:
 	city_traffic.append({"actor": car, "speed": speed})
 
 func _build_office() -> void:
+	# Le local loué ou acheté est livré vide : seules les acquisitions du joueur sont visibles.
 	_add_box("Floor", Vector3(0, -0.18, 0), Vector3(18, 0.35, 14), FLOOR_MAT)
 	_add_box("Back wall", Vector3(0, 2.0, -7.0), Vector3(18, 4.2, 0.25), WALL_MAT)
 	_add_box("Left wall", Vector3(-9.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
@@ -546,25 +555,42 @@ func _build_office() -> void:
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
-	_add_box("Reception counter", Vector3(-5.6, 0.65, 4.8), Vector3(3.2, 1.3, 0.85), WOOD_MAT)
-	_add_box("Reception top", Vector3(-5.6, 1.34, 4.8), Vector3(3.35, 0.12, 0.95), DARK_MAT)
-	_add_desk(Vector3(-4.6, 0, -2.0), true)
-	_add_desk(Vector3(-0.8, 0, -2.0), false)
-	_add_desk(Vector3(5.0, 0, -4.5), true)
-	_add_meeting_table(Vector3(5.2, 0, 1.0))
-	_add_cabinet(Vector3(-7.3, 0, -5.3))
-	_add_cabinet(Vector3(0.0, 0, -6.1))
-	_add_whiteboard(Vector3(7.8, 0, -2.0))
-	_add_plant(Vector3(-7.5, 0, 5.7))
-	_add_plant(Vector3(7.2, 0, 5.6))
+
+	var desk_positions := [Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5), Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0)]
+	var desk_count := int(office_inventory.get("desk", 0))
+	var chair_count := int(office_inventory.get("chair", 0))
+	var computer_count := int(office_inventory.get("computer", 0))
+	for i in range(mini(desk_count, desk_positions.size())):
+		_add_desk_structure(desk_positions[i])
+	for i in range(mini(chair_count, desk_positions.size() + 4)):
+		var chair_pos: Vector3 = desk_positions[i % desk_positions.size()] + Vector3(0, 0, 1.05)
+		_add_chair(chair_pos)
+	for i in range(mini(computer_count, desk_count)):
+		_add_computer(desk_positions[i])
+		_add_interaction("Poste informatique", desk_positions[i] + Vector3(0, 0, -0.45), "desk", desk_positions[i] + Vector3(0, 0, 0.85), 0.0)
+
+	if int(office_inventory.get("meeting_table", 0)) > 0:
+		_add_box("Meeting table", Vector3(5.2, 0.82, 1.0), Vector3(3.2, 0.16, 1.55), WOOD_MAT)
+		_add_box("Meeting table leg left", Vector3(3.85, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
+		_add_box("Meeting table leg right", Vector3(6.55, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
+		_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "meeting", Vector3(5.2, 0, 2.75), 0.0)
+	for i in range(mini(int(office_inventory.get("filing_cabinet", 0)), 4)):
+		_add_cabinet(Vector3(-7.3 + float(i % 2) * 1.4, 0, -5.3 + float(i / 2) * 1.3))
+	if int(office_inventory.get("whiteboard", 0)) > 0:
+		_add_whiteboard(Vector3(7.8, 0, -2.0))
+		_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "board", Vector3(6.6, 0, -2.0), PI / 2.0)
+	for i in range(mini(int(office_inventory.get("plant", 0)), 4)):
+		_add_plant(Vector3(-7.5 + float(i % 2) * 14.7, 0, 5.7 - float(i / 2) * 1.8))
+
 	player = _create_person("Dirigeant", PLAYER_MAT, Color("#252D38"), Vector3(-2.0, 0, 3.0), 1.0)
-	_add_staff("Conducteur de travaux", Color("#D0A16D"), Color("#314E66"), Vector3(-2.5, 0, -1.0), [Vector3(-2.5, 0, -1.0), Vector3(-0.8, 0, 1.0), Vector3(0.8, 0, -1.0)], 0.8, 0.0)
-	_add_staff("Assistante", Color("#8D5E42"), Color("#7A4055"), Vector3(-5.0, 0, 3.0), [Vector3(-5.0, 0, 3.0), Vector3(-3.2, 0, 1.8), Vector3(-5.0, 0, 3.0)], 0.55, 2.0)
-	_add_staff("Ingénieure", Color("#A66F4D"), Color("#496B53"), Vector3(5.0, 0, -3.0), [Vector3(5.0, 0, -3.0), Vector3(5.5, 0, 0.0), Vector3(6.5, 0, -3.0)], 0.65, 4.0)
-	_add_interaction("Ordinateur de direction", Vector3(-4.6, 0, -0.45), "desk", Vector3(-4.6, 0, -0.95), 0.0)
-	_add_interaction("Poste de travail", Vector3(-0.8, 0, -0.45), "desk", Vector3(-0.8, 0, -0.95), 0.0)
-	_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "meeting", Vector3(5.2, 0, 2.75), 0.0)
-	_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "board", Vector3(6.6, 0, -2.0), PI / 2.0)
+	var staff_positions := [Vector3(-2.5, 0, -1.0), Vector3(-5.0, 0, 3.0), Vector3(5.0, 0, -3.0), Vector3(0.0, 0, 1.5), Vector3(6.0, 0, 2.5), Vector3(-6.0, 0, -3.0)]
+	var skin_tones := [Color("#D0A16D"), Color("#8D5E42"), Color("#A66F4D"), Color("#C68E68")]
+	var clothing := [Color("#314E66"), Color("#7A4055"), Color("#496B53"), Color("#3E4658")]
+	for i in range(hired_staff_data.size()):
+		var employee: Dictionary = hired_staff_data[i]
+		var position: Vector3 = staff_positions[i % staff_positions.size()]
+		var route: Array[Vector3] = [position, position + Vector3(0.7, 0, 0.6), position + Vector3(-0.4, 0, 0.8)]
+		_add_staff(str(employee.get("name", "Salarié")) + " • " + str(employee.get("role", "Collaborateur")), skin_tones[i % skin_tones.size()], clothing[i % clothing.size()], position, route, 0.45 + float(i % 3) * 0.08, float(i) * 1.7)
 
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
@@ -766,16 +792,16 @@ func _add_box(label: String, position: Vector3, dimensions: Vector3, color: Colo
 	add_child(mesh_instance)
 	return mesh_instance
 
-func _add_desk(position: Vector3, with_screen: bool) -> void:
+func _add_desk_structure(position: Vector3) -> void:
 	_add_box("Desk top", position + Vector3(0, 0.78, 0), Vector3(2.2, 0.14, 1.15), WOOD_MAT)
 	for x in [-0.9, 0.9]:
 		for z in [-0.42, 0.42]:
 			_add_box("Desk leg", position + Vector3(x, 0.36, z), Vector3(0.09, 0.72, 0.09), DARK_MAT)
-	_add_chair(position + Vector3(0, 0, 1.05))
-	if with_screen:
-		_add_box("Computer monitor", position + Vector3(0, 1.18, -0.22), Vector3(0.95, 0.65, 0.08), DARK_MAT)
-		_add_box("Monitor screen", position + Vector3(0, 1.19, -0.17), Vector3(0.82, 0.51, 0.025), GLASS_MAT)
-		_add_box("Keyboard", position + Vector3(0, 0.89, 0.32), Vector3(0.75, 0.035, 0.24), Color("#252A30"))
+
+func _add_computer(position: Vector3) -> void:
+	_add_box("Computer monitor", position + Vector3(0, 1.18, -0.22), Vector3(0.95, 0.65, 0.08), DARK_MAT)
+	_add_box("Monitor screen", position + Vector3(0, 1.19, -0.17), Vector3(0.82, 0.51, 0.025), GLASS_MAT)
+	_add_box("Keyboard", position + Vector3(0, 0.89, 0.32), Vector3(0.75, 0.035, 0.24), Color("#252A30"))
 
 func _add_chair(position: Vector3) -> void:
 	_add_box("Chair seat", position + Vector3(0, 0.55, 0), Vector3(0.72, 0.16, 0.7), DARK_MAT)
