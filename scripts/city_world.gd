@@ -37,20 +37,34 @@ var traffic_vehicles: Array[Dictionary] = []
 func _ready() -> void:
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#91AFC1")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#E7E8E4")
-	env.ambient_light_energy = 0.9
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#263F59")
+	sky_material.sky_horizon_color = Color("#C8D1D2")
+	sky_material.ground_bottom_color = Color("#343A3E")
+	sky_material.ground_horizon_color = Color("#A8B0AE")
+	sky_material.use_debanding = true
+	sky.sky_material = sky_material
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.82
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.08
 	env.glow_enabled = true
+	env.glow_intensity = 0.18
+	env.glow_strength = 0.45
 	city_environment = env
 	world.environment = city_environment
 	add_child(world)
 	city_sun = DirectionalLight3D.new()
 	city_sun.rotation_degrees = Vector3(-48, -32, 0)
-	city_sun.light_energy = 1.3
+	city_sun.light_energy = 1.18
+	city_sun.light_color = Color("#FFF1DD")
 	city_sun.shadow_enabled = true
+	city_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	city_sun.directional_shadow_max_distance = 70.0
+	city_sun.angular_distance = 0.45
 	add_child(city_sun)
 	_build_city()
 	player = _person("Joueur", Color("#C68E68"), Color("#263C50"))
@@ -1048,5 +1062,6 @@ func _cylinder(pos: Vector3,radius: float,height: float,color: Color) -> void:
 func _mat(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.roughness = 0.72
+	m.roughness = 0.62
+	m.metallic = 0.035
 	return m
