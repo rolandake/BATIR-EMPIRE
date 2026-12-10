@@ -1710,11 +1710,12 @@ func _apply_city_purchase(action_id: String, amount: int) -> void:
 
 
 func _show_site_3d() -> void:
-	current_site_project_index = -1
-	for i in range(projects.size()):
-		if int(projects[i].get("phase", 0)) < PROJECT_PHASES.size():
-			current_site_project_index = i
-			break
+	if current_site_project_index < 0 or current_site_project_index >= projects.size() or int(projects[current_site_project_index].get("phase", 0)) >= PROJECT_PHASES.size():
+		current_site_project_index = -1
+		for i in range(projects.size()):
+			if int(projects[i].get("phase", 0)) < PROJECT_PHASES.size():
+				current_site_project_index = i
+				break
 	_clear_screen()
 	var viewport_container := SubViewportContainer.new()
 	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
