@@ -587,9 +587,24 @@ func _build_office() -> void:
 	_add_box("Floor", Vector3(0, -0.18, 0), Vector3(18, 0.35, 14), FLOOR_MAT)
 	_add_box("Back wall", Vector3(0, 2.0, -7.0), Vector3(18, 4.2, 0.25), WALL_MAT)
 	_add_box("Left wall", Vector3(-9.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
-	_add_box("Right half wall", Vector3(9.0, 1.2, 0), Vector3(0.25, 2.4, 14), WALL_MAT)
 	if office_expansion_level > 0:
-		_add_box("Expansion floor", Vector3(13.0, -0.18, 0), Vector3(8.0, 0.35, 14), FLOOR_MAT)
+		# Le mur séparatif conserve deux retours, mais laisse un passage central réellement ouvert.
+		_add_box("Passage extension - retour nord", Vector3(9.0, 2.0, -4.6), Vector3(0.25, 4.2, 4.8), WALL_MAT)
+		_add_box("Passage extension - retour sud", Vector3(9.0, 2.0, 4.6), Vector3(0.25, 4.2, 4.8), WALL_MAT)
+		_add_box("Linteau passage extension", Vector3(9.0, 4.0, 0), Vector3(0.28, 0.28, 4.25), DARK_MAT)
+		_add_box("Seuil passage extension", Vector3(9.0, 0.015, 0), Vector3(0.75, 0.035, 4.0), GOLD_MAT)
+		var passage_sign := Label3D.new()
+		passage_sign.text = "EXTENSION"
+		passage_sign.font_size = 30
+		passage_sign.pixel_size = 0.006
+		passage_sign.modulate = GOLD_MAT
+		passage_sign.position = Vector3(9.0, 3.55, -0.02)
+		passage_sign.rotation.y = PI * 0.5
+		passage_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(passage_sign)
+	else:
+		_add_box("Right half wall", Vector3(9.0, 1.2, 0), Vector3(0.25, 2.4, 14), WALL_MAT)
+	_add_box("Expansion floor", Vector3(13.0, -0.18, 0), Vector3(8.0, 0.35, 14), FLOOR_MAT) if office_expansion_level > 0 else null
 		_add_box("Expansion rear wall", Vector3(13.0, 2.0, -7.0), Vector3(8.0, 4.2, 0.25), WALL_MAT)
 		_add_box("Expansion outer wall", Vector3(17.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
 		_add_box("Expansion glass frontage", Vector3(16.84, 2.3, 2.4), Vector3(0.06, 2.2, 5.0), GLASS_MAT)
