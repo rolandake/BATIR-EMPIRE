@@ -281,13 +281,13 @@ func set_inventory_snapshot(cement_count: int) -> void:
 	cement_stock_count = maxi(cement_count, 0)
 
 
-func set_project_snapshot(title: String, phase_index: int, progress_percent: int, contract_amount: int, client_name: String) -> void:
+func set_project_snapshot(title: String, phase_index: int, progress_percent: int, contract_amount: int, client_name: String, received_amount: int, certified_amount: int) -> void:
 	var phase_names := ["Installation et terrassements", "Gros œuvre et structure", "Second œuvre et réseaux", "Finitions et réception", "Réception terminée"]
 	var safe_phase := clampi(phase_index, 0, PROJECT_STAGE_NAMES.size() - 1)
 	if project_title_label != null:
 		project_title_label.text = title.left(34)
 	if project_stage_label != null:
-		project_stage_label.text = phase_names[safe_phase] + " • " + str(clampi(progress_percent, 0, 100)) + " %\n" + client_name.left(34) + " • Marché " + _format_site_money(contract_amount)
+		project_stage_label.text = phase_names[safe_phase] + " • " + str(clampi(progress_percent, 0, 100)) + " %\n" + client_name.left(34) + "\nEncaissé " + _format_site_money(received_amount) + " / Certifié " + _format_site_money(certified_amount) + "\nMarché " + _format_site_money(contract_amount)
 	if project_progress_fill != null:
 		var fill_ratio := clampf(float(progress_percent) / 100.0, 0.02, 1.0)
 		project_progress_fill.scale.z = fill_ratio
