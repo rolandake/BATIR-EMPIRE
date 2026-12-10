@@ -1019,13 +1019,21 @@ func interact() -> String:
 		visitor_counter += 1
 		var visitor_names := ["Mme Bamba", "M. Kouassi", "Mme N’Guessan", "M. Traoré", "Mme Koné"]
 		var visitor_name: String = str(visitor_names[(visitor_counter - 1) % visitor_names.size()])
+		var visitor_projects := [
+			{"subject":"Construction d’un immeuble résidentiel R+4","details":"Le client présente un programme de logements avec parking, réseaux, cages d’escalier et finitions. Il attend une étude de faisabilité, un devis détaillé et un planning.","budget":48000000},
+			{"subject":"Construction d’un entrepôt logistique","details":"Le projet comprend un dallage industriel, une charpente métallique, des quais de livraison et une aire de manœuvre pour poids lourds.","budget":72000000},
+			{"subject":"Extension d’un groupe scolaire","details":"Le client souhaite ajouter quatre salles de classe, rénover les sanitaires, mettre aux normes les installations électriques et reprendre la cour.","budget":26500000},
+			{"subject":"Construction d’un ensemble de 12 logements","details":"Le programme comprend douze logements, les VRD, une clôture, l’assainissement et des espaces communs. Le promoteur souhaite comparer les offres techniques et financières.","budget":89500000},
+			{"subject":"Réhabilitation d’un marché couvert","details":"Les travaux concernent la couverture, la réorganisation des étals, le drainage des eaux pluviales et la sécurisation des installations électriques.","budget":38500000}
+		]
+		var visitor_project: Dictionary = visitor_projects[(visitor_counter - 1) % visitor_projects.size()]
 		var project_case := {
 			"type": "client_project",
 			"source": "Visite au siège • reçu par la concierge",
 			"contact": visitor_name,
-			"subject": "Proposition d’un projet de construction",
-			"details": "Le client est venu au siège présenter un projet. Il demande une étude technique, un devis estimatif et un calendrier prévisionnel. La direction doit décider de la suite à donner.",
-			"budget": 35000000 + visitor_counter * 2500000,
+			"subject": str(visitor_project["subject"]),
+			"details": str(visitor_project["details"]),
+			"budget": int(visitor_project["budget"]),
 			"department": "Bureau d'études",
 			"priority": "Haute"
 		}
