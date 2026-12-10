@@ -5,7 +5,7 @@ class MarketPreview extends Control:
 	var seed_value := 0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(0, 154)
+		custom_minimum_size = Vector2(0, 218)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -40,6 +40,7 @@ class MarketPreview extends Control:
 		else:
 			_draw_building(w, h)
 		_draw_construction_context(w, h)
+		_draw_site_workers(w, h)
 		# Foreground safety barrier and site sign.
 		draw_rect(Rect2(w * 0.04, h * 0.82, w * 0.92, h * 0.035), Color("#E8E2D2"))
 		for i in range(9):
@@ -125,6 +126,28 @@ class MarketPreview extends Control:
 		draw_rect(Rect2(w * 0.56, h * 0.655, w * 0.065, h * 0.045), Color("#8BA7B4"))
 		draw_circle(Vector2(w * 0.56, h * 0.77), h * 0.035, Color("#30363B"))
 		draw_circle(Vector2(w * 0.64, h * 0.77), h * 0.035, Color("#30363B"))
+
+	func _draw_site_workers(w: float, h: float) -> void:
+		# Small high-visibility silhouettes make the illustration read as an active worksite.
+		for worker in range(2):
+			var px := w * (0.37 + float(worker) * 0.13)
+			var py := h * 0.68
+			var jacket := Color("#E9A52F") if worker == 0 else Color("#D96D3D")
+			draw_circle(Vector2(px, py - h * 0.105), h * 0.022, Color("#B9825B"))
+			draw_arc(Vector2(px, py - h * 0.105), h * 0.026, PI, TAU, 16, Color("#F2C34D"), 3.0)
+			draw_rect(Rect2(px - w * 0.012, py - h * 0.075, w * 0.024, h * 0.075), jacket)
+			draw_line(Vector2(px - w * 0.006, py), Vector2(px - w * 0.012, py + h * 0.045), Color("#30383C"), 2.0)
+			draw_line(Vector2(px + w * 0.006, py), Vector2(px + w * 0.014, py + h * 0.045), Color("#30383C"), 2.0)
+			draw_line(Vector2(px - w * 0.012, py - h * 0.06), Vector2(px - w * 0.03, py - h * 0.015), jacket, 3.0)
+			draw_line(Vector2(px + w * 0.012, py - h * 0.06), Vector2(px + w * 0.03, py - h * 0.02), jacket, 3.0)
+		# Excavator silhouette for earthworks and drainage contracts.
+		if market_type == "Voirie" or market_type == "Assainissement":
+			draw_rect(Rect2(w * 0.70, h * 0.66, w * 0.13, h * 0.075), Color("#D8A02F"))
+			draw_rect(Rect2(w * 0.735, h * 0.61, w * 0.055, h * 0.055), Color("#8299A2"))
+			draw_circle(Vector2(w * 0.73, h * 0.75), h * 0.035, Color("#30363B"))
+			draw_circle(Vector2(w * 0.81, h * 0.75), h * 0.035, Color("#30363B"))
+			draw_line(Vector2(w * 0.76, h * 0.62), Vector2(w * 0.84, h * 0.48), Color("#D8A02F"), 5.0)
+			draw_line(Vector2(w * 0.84, h * 0.48), Vector2(w * 0.89, h * 0.56), Color("#D8A02F"), 4.0)
 
 	func _draw_renovation(w: float, h: float) -> void:
 		_draw_building(w, h)
