@@ -563,7 +563,7 @@ func _build_office() -> void:
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
 
-	var desk_positions := [Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5), Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0)]
+	var desk_positions := [Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5), Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0), Vector3(5.0, 0, 1.0)]
 	var desk_count := int(office_inventory.get("desk", 0))
 	var chair_count := int(office_inventory.get("chair", 0))
 	var computer_count := int(office_inventory.get("computer", 0))
@@ -623,7 +623,7 @@ func _build_office() -> void:
 		var role_lower := role.to_lower()
 		var needs_computer := role_lower.contains("études") or role_lower.contains("ingénieur") or role_lower.contains("administr") or role_lower.contains("comptab") or role_lower.contains("achat")
 		var preferred_index := -1
-		for j in range(workstations.size()):
+		for j in range(mini(workstations.size(), mini(desk_total, chair_total))):
 			var station_role := str(workstations[j]["role"]).to_lower()
 			if (station_role in role_lower or role_lower in station_role) and not occupied_stations.has(j):
 				preferred_index = j
@@ -632,7 +632,7 @@ func _build_office() -> void:
 		if preferred_index >= 0:
 			chosen_index = preferred_index
 		else:
-			for j in range(workstations.size()):
+			for j in range(mini(workstations.size(), mini(desk_total, chair_total))):
 				if not occupied_stations.has(j):
 					chosen_index = j
 					break
