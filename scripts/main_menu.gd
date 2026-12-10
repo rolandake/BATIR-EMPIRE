@@ -3223,7 +3223,7 @@ func _advance_project_days(project_index: int) -> void:
 	project["operating_ledger"] = operating_ledger
 	game_day += 7
 	_charge_office_rent_if_due()
-	_pay_ceo_monthly_salary()
+	_process_monthly_company_finances()
 	project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 7
 	var new_breakdowns: Array[String] = []
 	var equipment_wear: Dictionary = project.get("equipment_wear", {})
@@ -3244,6 +3244,7 @@ func _advance_project_days(project_index: int) -> void:
 	project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 7 + productivity_bonus
 	var phase_index_for_diary := int(project.get("phase", 0))
 	var phase_name_for_diary := str(PROJECT_PHASES[phase_index_for_diary].get("name", "Travaux")) if phase_index_for_diary < PROJECT_PHASES.size() else "Réception"
+	var assigned_staff: Array = project.get("assigned_staff", [])
 	var weekly_description := "Activité : " + phase_name_for_diary + ". Production cumulée de la phase : " + str(int(project.get("phase_work_progress", 0))) + " / 28 jours productifs. "
 	weekly_description += "Équipe : " + str(assigned_staff.size()) + " salarié(s), engins : " + str(assigned_equipment.size()) + ". "
 	weekly_description += "Charges de la semaine : " + _format_money(weekly_operating_cost) + " (salaires " + _format_money(weekly_payroll) + ", location " + _format_money(weekly_equipment) + ", carburant " + _format_money(weekly_fuel) + ")."
