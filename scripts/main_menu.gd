@@ -2214,12 +2214,12 @@ func _generate_market_batch() -> void:
 				dqe_items = ["Installation et terrassements — forfait — 8 %", "Fondations et dallage — m² — 18 %", "Charpente métallique — kg — 24 %", "Couverture et évacuation EP — m² — 16 %", "Réseaux et blocs sanitaires — forfait — 16 %", "Électricité et aménagements des étals — forfait — 18 %"]
 			_:
 				dqe_items = ["Installation et études — forfait — 8 %", "Terrassements et fondations — forfait — 16 %", "Structure et maçonnerie — forfait — 28 %", "Étanchéité et couverture — m² — 12 %", "Lots techniques et réseaux — forfait — 16 %", "Menuiseries et finitions — forfait — 20 %"]
-		var dqe_text := "DÉTAIL QUANTITATIF ESTIMATIF — estimation de consultation\\n"
+		var dqe_text := "DÉTAIL QUANTITATIF ESTIMATIF — estimation de consultation\n"
 		for item in dqe_items:
 			var item_parts := item.split(" — ")
 			var share := float(str(item_parts[2]).replace("%", "")) / 100.0
 			var estimated_amount := int(round(float(budget) * share))
-			dqe_text += str(item_parts[0]) + " | Unité : " + str(item_parts[1]) + " | Estimation : " + _format_money(estimated_amount) + "\\n"
+			dqe_text += str(item_parts[0]) + " | Unité : " + str(item_parts[1]) + " | Estimation : " + _format_money(estimated_amount) + "\n"
 		dqe_text += "TOTAL ESTIMATIF : " + _format_money(budget) + ". Quantités détaillées et métrés définitifs à vérifier par le candidat."
 		var documents := {
 			"avis": "Référence : " + reference + "\nAutorité contractante : " + client + "\nObjet : " + str(work["title"]) + "\nLieu d'exécution : " + location + "\nBudget prévisionnel : " + _format_money(budget) + "\nDurée indicative : " + duration + "\nDate limite de remise : J+" + str(deadline_days) + "\nProcédure : " + ("Appel d'offres ouvert" if is_public else "Consultation privée sur invitation") + ".",
