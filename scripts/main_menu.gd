@@ -163,6 +163,9 @@ class MarketPreview extends Control:
 		# Glass partitions frame three visible work areas.
 		draw_rect(Rect2(w * 0.36, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
 		draw_rect(Rect2(w * 0.64, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
+		if market_type == "Officeroom_admin" or market_type == "Officeroom_studies" or market_type == "Officeroom_meeting" or market_type == "Officeroom_archive":
+			_draw_dedicated_room(w, h, market_type)
+			return
 		if market_type == "OfficeRenovation":
 			# Chantier d’extension : poteaux, échafaudage, matériaux et silhouettes d’ouvriers.
 			for x in [w * 0.40, w * 0.58, w * 0.76]:
@@ -195,6 +198,34 @@ class MarketPreview extends Control:
 		draw_rect(Rect2(w * 0.465, h * 0.72, w * 0.03, h * 0.09), Color("#9A7552"))
 		draw_circle(Vector2(w * 0.54, h * 0.48), h * 0.025, Color("#B77F5C"))
 		draw_rect(Rect2(w * 0.525, h * 0.50, w * 0.03, h * 0.09), Color("#D99B3F"))
+
+	func _draw_dedicated_room(w: float, h: float, room_type: String) -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#DCE3E1"))
+		draw_rect(Rect2(w * 0.06, h * 0.08, w * 0.88, h * 0.82), Color("#B99B79"))
+		draw_rect(Rect2(w * 0.09, h * 0.11, w * 0.82, h * 0.76), Color("#E8E4D9"))
+		draw_rect(Rect2(w * 0.09, h * 0.11, w * 0.82, h * 0.035), Color("#557F91"))
+		if room_type == "Officeroom_admin":
+			for i in range(3):
+				var x := w * (0.18 + float(i) * 0.24)
+				draw_rect(Rect2(x, h * 0.30, w * 0.17, h * 0.11), Color("#956A48"))
+				draw_rect(Rect2(x + w * 0.055, h * 0.23, w * 0.06, h * 0.06), Color("#303B44"))
+				draw_circle(Vector2(x + w * 0.085, h * 0.50), h * 0.05, Color("#59656A"))
+		elif room_type == "Officeroom_studies":
+			draw_rect(Rect2(w * 0.16, h * 0.28, w * 0.30, h * 0.15), Color("#956A48"))
+			draw_rect(Rect2(w * 0.54, h * 0.28, w * 0.30, h * 0.15), Color("#956A48"))
+			for x in [w * 0.23, w * 0.61]:
+				draw_rect(Rect2(x, h * 0.21, w * 0.09, h * 0.06), Color("#303B44"))
+			draw_rect(Rect2(w * 0.39, h * 0.58, w * 0.22, h * 0.07), Color("#D6D8D4"))
+		elif room_type == "Officeroom_meeting":
+			draw_rect(Rect2(w * 0.29, h * 0.28, w * 0.42, h * 0.34), Color("#A9784F"))
+			for i in range(6):
+				var angle := TAU * float(i) / 6.0
+				draw_circle(Vector2(w * 0.50 + cos(angle) * w * 0.25, h * 0.45 + sin(angle) * h * 0.27), h * 0.04, Color("#69777A"))
+		else:
+			for i in range(4):
+				draw_rect(Rect2(w * 0.17, h * (0.22 + float(i) * 0.14), w * 0.66, h * 0.08), Color("#6C7780"))
+				draw_rect(Rect2(w * 0.19, h * (0.235 + float(i) * 0.14), w * 0.62, h * 0.025), Color("#C5C9C6"))
+		draw_circle(Vector2(w * 0.82, h * 0.72), h * 0.055, Color("#5D805F"))
 
 	func _draw_renovation(w: float, h: float) -> void:
 		_draw_building(w, h)
@@ -862,6 +893,8 @@ func _show_office_market() -> void:
 			var item_id := str(item["id"])
 			_add_office_market_preview(layout, "Office" + item_id, _office_catalog().find(item))
 			var count := int(office_equipment.get(item_id, 0))
+			if bool(item.get("room", false)) and office_expansion_level == 0:
+				_add_label(layout, "Nécessite l’extension du siège livrée.", 12, Color("#E5A13A"))
 			_add_label(layout, str(item["name"]) + " • " + str(count) + " possédé(s) • " + _format_money(int(item["price"])), 14)
 			_add_button(layout, "ACHETER : " + str(item["name"]), Callable(self, "_purchase_office_item").bind(item_id))
 		_add_button(layout, "ENTRER DANS MON SIÈGE", _show_office_3d, true)
@@ -882,7 +915,11 @@ func _office_catalog() -> Array:
 		{"id":"canteen","name":"Réfectoire équipé (tables, chaises, point d’eau)","price":650000},
 		{"id":"workstation_pro","name":"Poste informatique professionnel","price":480000},
 		{"id":"printer","name":"Imprimante multifonction","price":175000},
-		{"id":"server","name":"Serveur et réseau interne","price":950000}
+		{"id":"server","name":"Serveur et réseau interne","price":950000},
+		{"id":"room_admin","name":"Local dédié • Administration","price":850000,"room":true},
+		{"id":"room_studies","name":"Local dédié • Bureau d’études","price":1250000,"room":true},
+		{"id":"room_meeting","name":"Local dédié • Salle de réunion","price":1100000,"room":true},
+		{"id":"room_archive","name":"Local dédié • Archives et documentation","price":600000,"room":true}
 	]
 
 
@@ -948,6 +985,9 @@ func _purchase_office_item(item_id: String) -> void:
 	for item in _office_catalog():
 		if str(item["id"]) != item_id:
 			continue
+		if bool(item.get("room", false)) and (office_expansion_level == 0 or office_expansion_under_construction):
+			_show_validation_error("Cette pièce nécessite une extension du siège terminée.")
+			return
 		var price := int(item["price"])
 		if cash_balance < price:
 			_show_validation_error("Trésorerie insuffisante pour acheter cet équipement.")
