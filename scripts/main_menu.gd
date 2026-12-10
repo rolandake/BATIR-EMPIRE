@@ -39,6 +39,7 @@ class MarketPreview extends Control:
 			_draw_renovation(w, h)
 		else:
 			_draw_building(w, h)
+		_draw_construction_context(w, h)
 		# Foreground safety barrier and site sign.
 		draw_rect(Rect2(w * 0.04, h * 0.82, w * 0.92, h * 0.035), Color("#E8E2D2"))
 		for i in range(9):
@@ -97,6 +98,33 @@ class MarketPreview extends Control:
 			var x := w * (0.28 + float(i) * 0.105)
 			draw_rect(Rect2(x, h * 0.42, w * 0.025, h * 0.30), Color("#68747A"))
 		draw_rect(Rect2(w * 0.28, h * 0.54, w * 0.44, h * 0.17), Color("#687C80"))
+
+	func _draw_construction_context(w: float, h: float) -> void:
+		# Crane, scaffold and stored materials give each tender a recognizable project-site perspective.
+		if market_type != "Voirie" and market_type != "Assainissement":
+			var crane_x := w * (0.76 if seed_value % 2 == 0 else 0.18)
+			var crane_color := Color("#D99A32")
+			draw_rect(Rect2(crane_x, h * 0.16, w * 0.018, h * 0.53), crane_color)
+			draw_rect(Rect2(crane_x - w * 0.12, h * 0.16, w * 0.25, h * 0.018), crane_color)
+			draw_line(Vector2(crane_x, h * 0.18), Vector2(crane_x - w * 0.09, h * 0.28), crane_color, 2.0)
+			draw_line(Vector2(crane_x, h * 0.18), Vector2(crane_x + w * 0.09, h * 0.28), crane_color, 2.0)
+			draw_line(Vector2(crane_x + w * 0.10, h * 0.17), Vector2(crane_x + w * 0.10, h * 0.38), Color("#414B52"), 2.0)
+			draw_rect(Rect2(crane_x + w * 0.075, h * 0.37, w * 0.05, h * 0.035), Color("#C98B31"))
+			# Visible scaffold bays along one facade.
+			var scaffold_x := w * 0.25
+			for level in range(3):
+				var sy := h * (0.29 + float(level) * 0.105)
+				draw_line(Vector2(scaffold_x, sy), Vector2(scaffold_x + w * 0.15, sy), Color("#59666B"), 2.0)
+				draw_line(Vector2(scaffold_x + w * 0.025, sy), Vector2(scaffold_x + w * 0.025, sy + h * 0.105), Color("#59666B"), 2.0)
+				draw_line(Vector2(scaffold_x + w * 0.13, sy), Vector2(scaffold_x + w * 0.13, sy + h * 0.105), Color("#59666B"), 2.0)
+		# Material pallets and a small site vehicle.
+		draw_rect(Rect2(w * 0.12, h * 0.70, w * 0.12, h * 0.055), Color("#B88B57"))
+		for pallet in range(4):
+			draw_rect(Rect2(w * (0.13 + float(pallet) * 0.025), h * 0.665, w * 0.022, h * 0.035), Color("#D1B17B"))
+		draw_rect(Rect2(w * 0.53, h * 0.69, w * 0.14, h * 0.075), Color("#D7A13A"))
+		draw_rect(Rect2(w * 0.56, h * 0.655, w * 0.065, h * 0.045), Color("#8BA7B4"))
+		draw_circle(Vector2(w * 0.56, h * 0.77), h * 0.035, Color("#30363B"))
+		draw_circle(Vector2(w * 0.64, h * 0.77), h * 0.035, Color("#30363B"))
 
 	func _draw_renovation(w: float, h: float) -> void:
 		_draw_building(w, h)
