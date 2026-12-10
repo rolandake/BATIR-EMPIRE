@@ -17,7 +17,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Import project and parse resources
-        run: godot --headless --editor --path . --quit
-      - name: Launch main scene headlessly
-        run: godot --headless --path . --quit-after 3
+      - name: Import project and fail on script errors
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:" godot-import.log; then
+            echo "Godot import reported script errors."
+            exit 1
+          fi
+      - name: Launch main scene and fail on script errors
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 5 2>&1 | tee godot-runtime.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:" godot-runtime.log; then
+            echo "Godot runtime reported script errors."
+            exit 1
+          fi
