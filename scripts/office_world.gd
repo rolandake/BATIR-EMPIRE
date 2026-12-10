@@ -631,6 +631,10 @@ func _build_office() -> void:
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
+	# Signalétique intérieure : les espaces restent lisibles même lorsque le bureau est équipé.
+	_add_office_wall_sign("DIRECTION & ADMINISTRATION", Vector3(-5.45, 3.18, -6.82), 4.8, GOLD_MAT)
+	_add_office_wall_sign("ÉTUDES & TECHNIQUE", Vector3(-0.65, 3.18, -6.82), 3.7, Color("#78AFC2"))
+	_add_office_wall_sign("RÉUNIONS & PROJETS", Vector3(5.45, 3.18, -6.82), 4.5, Color("#91B99A"))
 	# Finitions architecturales et éclairage intégré du siège.
 	_add_box("Ceiling soffit", Vector3(0, 4.05, 0), Vector3(18, 0.18, 14), Color("#C7CDD0"))
 	_add_box("Ceiling perimeter trim front", Vector3(0, 3.88, 6.72), Vector3(18, 0.12, 0.16), Color("#89949A"))
@@ -992,6 +996,20 @@ func _surface_material(color: Color, roughness: float, metallic: float, transpar
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	return material
+
+func _add_office_wall_sign(label_text: String, position: Vector3, width: float, accent: Color) -> void:
+	_add_box("Department sign backing " + label_text, position, Vector3(width, 0.58, 0.12), DARK_MAT)
+	_add_box("Department sign accent " + label_text, position + Vector3(-width * 0.5 + 0.07, 0, 0.075), Vector3(0.10, 0.42, 0.035), accent)
+	var sign_label := Label3D.new()
+	sign_label.name = "Department sign lettering " + label_text
+	sign_label.text = label_text
+	sign_label.font_size = 22
+	sign_label.pixel_size = 0.006
+	sign_label.modulate = Color("#F5F2EA")
+	sign_label.position = position + Vector3(0.08, 0, 0.085)
+	sign_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sign_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(sign_label)
 
 func _add_box(label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
