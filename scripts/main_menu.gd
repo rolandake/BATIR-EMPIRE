@@ -2214,19 +2214,42 @@ func _generate_market_batch() -> void:
 				dqe_items = ["Installation et terrassements — forfait — 8 %", "Fondations et dallage — m² — 18 %", "Charpente métallique — kg — 24 %", "Couverture et évacuation EP — m² — 16 %", "Réseaux et blocs sanitaires — forfait — 16 %", "Électricité et aménagements des étals — forfait — 18 %"]
 			_:
 				dqe_items = ["Installation et études — forfait — 8 %", "Terrassements et fondations — forfait — 16 %", "Structure et maçonnerie — forfait — 28 %", "Étanchéité et couverture — m² — 12 %", "Lots techniques et réseaux — forfait — 16 %", "Menuiseries et finitions — forfait — 20 %"]
-		var dqe_text := "DÉTAIL QUANTITATIF ESTIMATIF — estimation de consultation\n"
+		var dqe_text := "DÉTAIL QUANTITATIF ESTIMATIF (DQE) — montants indicatifs HT\n"
+		var bpu_text := "BORDEREAU DES PRIX UNITAIRES (BPU) — prix indicatifs HT\n"
+		dqe_text += "N° | Désignation | Unité | Qté | PU HT | Montant HT\n"
+		bpu_text += "N° | Désignation | Unité | Prix unitaire HT\n"
+		var dqe_total := 0
+		var line_number := 1
 		for item in dqe_items:
 			var item_parts := item.split(" — ")
+			var designation := str(item_parts[0])
+			var unit := str(item_parts[1])
 			var share := float(str(item_parts[2]).replace("%", "")) / 100.0
 			var estimated_amount := int(round(float(budget) * share))
-			dqe_text += str(item_parts[0]) + " | Unité : " + str(item_parts[1]) + " | Estimation : " + _format_money(estimated_amount) + "\n"
-		dqe_text += "TOTAL ESTIMATIF : " + _format_money(budget) + ". Quantités détaillées et métrés définitifs à vérifier par le candidat."
+			var reference_rate := 1
+			match unit:
+				"m³": reference_rate = 18000
+				"m²": reference_rate = 12000
+				"ml": reference_rate = 25000
+				"kg": reference_rate = 1200
+				"u": reference_rate = 85000
+				_: reference_rate = maxi(estimated_amount, 1)
+			var quantity := maxi(1, int(round(float(estimated_amount) / float(reference_rate))))
+			var unit_price := maxi(1, int(round(float(estimated_amount) / float(quantity))))
+			var line_total := quantity * unit_price
+			dqe_total += line_total
+			dqe_text += str(line_number).pad_zeros(2) + " | " + designation + " | " + unit + " | " + str(quantity) + " | " + _format_money(unit_price) + " | " + _format_money(line_total) + "\n"
+			bpu_text += str(line_number).pad_zeros(2) + " | " + designation + " | " + unit + " | " + _format_money(unit_price) + "\n"
+			line_number += 1
+		dqe_text += "TOTAL DQE INDICATIF HT : " + _format_money(dqe_total) + "\n"
+		dqe_text += "Budget prévisionnel de la consultation : " + _format_money(budget) + ". Quantités simulées pour le jeu ; métrés définitifs à vérifier par le candidat."
+		bpu_text += "Les prix unitaires sont des bases indicatives de simulation. Le candidat peut proposer ses propres prix dans son offre."
 		var documents := {
 			"avis": "Référence : " + reference + "\nAutorité contractante : " + client + "\nObjet : " + str(work["title"]) + "\nLieu d'exécution : " + location + "\nBudget prévisionnel : " + _format_money(budget) + "\nDurée indicative : " + duration + "\nDate limite de remise : J+" + str(deadline_days) + "\nProcédure : " + ("Appel d'offres ouvert" if is_public else "Consultation privée sur invitation") + ".",
 			"rc": "RÈGLEMENT DE CONSULTATION\n1. Les offres sont évaluées sur la conformité administrative, la capacité technique et le prix.\n2. Le candidat fournit une lettre de soumission, les informations légales de l'entreprise et les références demandées.\n3. L'offre technique décrit la méthodologie, le planning, l'équipe et les moyens matériels.\n4. L'offre financière comprend le devis quantitatif et estimatif et le bordereau des prix.\n5. Une offre incomplète ou déposée hors délai peut être rejetée.",
 			"cctp": "CAHIER DES PRESCRIPTIONS TECHNIQUES\nConsistance : " + str(work["scope"]) + "\nExigences : respect des plans et normes applicables, contrôle des matériaux, traçabilité des essais, sécurité du personnel, protection des riverains et nettoyage du site.\nL'entreprise devra soumettre un planning d'exécution et faire valider les matériaux avant mise en œuvre.",
 			"dqe": dqe_text,
-			"bpu": "BORDEREAU DES PRIX UNITAIRES\nLe candidat renseigne ses prix unitaires hors taxes pour chaque poste du DQE. Les prix doivent intégrer fournitures, main-d'œuvre, matériel, transport, frais de chantier, assurances et sujétions. Les prix sont fermes pour la durée contractuelle simulée.",
+			"bpu": bpu_text,
 			"admin": "PIÈCES ADMINISTRATIVES À FOURNIR\n• Lettre de soumission signée.\n• Présentation et identification de l'entreprise.\n• Attestation fiscale et sociale (simulation).\n• Déclaration sur l'honneur et absence d'exclusion.\n• Références et attestations de bonne exécution.\n• Liste du personnel clé et CV.\n• Liste du matériel disponible ou mobilisable."
 		}
 		market_opportunities.append({
