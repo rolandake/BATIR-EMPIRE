@@ -751,6 +751,19 @@ func _show_staff_reports() -> void:
 				report = "Rapport achats : état des stocks, demandes de prix et disponibilité des fournisseurs."
 			elif role.to_lower().contains("maçon") or role.to_lower().contains("chef"):
 				report = "Rapport production : avancement des travaux, besoins en matériaux et sécurité des équipes."
+			var assigned_reports: Array[String] = []
+			for project in projects:
+				var assigned_staff: Array = project.get("assigned_staff", [])
+				if not assigned_staff.has(staff_id):
+					continue
+				var phase_index := int(project.get("phase", 0))
+				var phase_name := "Réception terminée" if phase_index >= PROJECT_PHASES.size() else str(PROJECT_PHASES[phase_index]["name"])
+				var progress := int(project.get("phase_work_progress", 0))
+				assigned_reports.append(str(project.get("title", "Chantier")) + " • " + phase_name + " • progression " + str(progress) + " j")
+			if assigned_reports.is_empty():
+				report += "\nAucun chantier ne lui est actuellement affecté."
+			else:
+				report += "\nAffectations réelles : " + " | ".join(assigned_reports)
 			_add_label(layout, str(employee.get("name", "Salarié")) + " • " + role, 15, ACCENT)
 			_add_label(layout, report, 13, TEXT_MUTED)
 			_add_label(layout, "Salaire mensuel : " + _format_money(int(employee.get("salary", 0))), 12)
