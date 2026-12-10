@@ -1790,6 +1790,7 @@ func _advance_calendar_week() -> void:
 		_show_finances()
 		return
 	game_day += 7
+	_charge_office_rent_if_due()
 	_process_personal_construction_events()
 	_process_client_payments()
 	if _process_deferred_story_events():
@@ -1797,6 +1798,21 @@ func _advance_calendar_week() -> void:
 	_save_game()
 	_show_finances()
 
+
+func _charge_office_rent_if_due() -> void:
+	if office_property != "rented":
+		return
+	if game_day > 1 and game_day % 30 < 7:
+		var monthly_rent := 150000
+		if cash_balance >= monthly_rent:
+			cash_balance -= monthly_rent
+			purchase_ledger.append({"day":game_day,"item":"Loyer mensuel du siège","amount":monthly_rent})
+		else:
+			var warning := AcceptDialog.new()
+			warning.title = "Loyer impayé"
+			warning.dialog_text = "La trésorerie ne permet pas de régler le loyer de 150 k. Le propriétaire peut résilier le bail si la situation persiste."
+			add_child(warning)
+			warning.popup_centered()
 
 func _total_client_receivables() -> int:
 	var total := 0
@@ -3043,6 +3059,7 @@ func _advance_project_days(project_index: int) -> void:
 	operating_ledger.append({"day": game_day + 7, "payroll": weekly_payroll, "equipment": weekly_equipment, "fuel": weekly_fuel, "total": weekly_operating_cost})
 	project["operating_ledger"] = operating_ledger
 	game_day += 7
+	_charge_office_rent_if_due()
 	project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 7
 	var new_breakdowns: Array[String] = []
 	var equipment_wear: Dictionary = project.get("equipment_wear", {})
