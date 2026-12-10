@@ -109,6 +109,11 @@ func _process(delta: float) -> void:
 		if meeting_active:
 			_animate_meeting_pose(actor, elapsed + float(worker["offset"]))
 			continue
+		if bool(worker.get("working", false)):
+			var work_position: Vector3 = worker.get("work_position", actor.position)
+			actor.position = work_position
+			_animate_work_pose(actor, elapsed + float(worker["offset"]))
+			continue
 		if actor == engaged_worker:
 			var toward_player := player.global_position - actor.global_position
 			toward_player.y = 0.0
@@ -585,14 +590,35 @@ func _build_office() -> void:
 		_add_plant(Vector3(-7.5 + float(i % 2) * 14.7, 0, 5.7 - float(i / 2) * 1.8))
 
 	player = _create_person("Dirigeant", PLAYER_MAT, Color("#252D38"), Vector3(-2.0, 0, 3.0), 1.0)
-	var staff_positions := [Vector3(-2.5, 0, -1.0), Vector3(-5.0, 0, 3.0), Vector3(5.0, 0, -3.0), Vector3(0.0, 0, 1.5), Vector3(6.0, 0, 2.5), Vector3(-6.0, 0, -3.0)]
+	# Chaque salarié occupe un poste métier identifiable ; pas de déambulation aléatoire.
+	var workstations := [
+		{"role":"Conducteur de travaux","position":Vector3(-4.6,0,-2.0),"equipment":"desk"},
+		{"role":"Ingénieure études de prix","position":Vector3(-0.8,0,-2.0),"equipment":"computer"},
+		{"role":"Chef d’équipe maçonnerie","position":Vector3(5.0,0,-4.5),"equipment":"desk"},
+		{"role":"Assistante administrative","position":Vector3(-4.6,0,1.0),"equipment":"computer"},
+		{"role":"Comptable","position":Vector3(0.0,0,3.0),"equipment":"computer"},
+		{"role":"Responsable achats","position":Vector3(5.0,0,1.0),"equipment":"computer"}
+	]
 	var skin_tones := [Color("#D0A16D"), Color("#8D5E42"), Color("#A66F4D"), Color("#C68E68")]
 	var clothing := [Color("#314E66"), Color("#7A4055"), Color("#496B53"), Color("#3E4658")]
+	var role_usage: Dictionary = {}
 	for i in range(hired_staff_data.size()):
 		var employee: Dictionary = hired_staff_data[i]
-		var position: Vector3 = staff_positions[i % staff_positions.size()]
-		var route: Array[Vector3] = [position, position + Vector3(0.7, 0, 0.6), position + Vector3(-0.4, 0, 0.8)]
-		_add_staff(str(employee.get("name", "Salarié")) + " • " + str(employee.get("role", "Collaborateur")), skin_tones[i % skin_tones.size()], clothing[i % clothing.size()], position, route, 0.45 + float(i % 3) * 0.08, float(i) * 1.7)
+		var role := str(employee.get("role", "Collaborateur"))
+		var workstation_index := i % workstations.size()
+		for j in range(workstations.size()):
+			if str(workstations[j]["role"]).to_lower() in role.to_lower() or role.to_lower() in str(workstations[j]["role"]).to_lower():
+				workstation_index = j
+				break
+		var station: Dictionary = workstations[workstation_index]
+		var position: Vector3 = station["position"]
+		var equipped := int(office_inventory.get(str(station["equipment"]), 0)) > int(role_usage.get(str(station["equipment"]), 0))
+		role_usage[str(station["equipment"])] = int(role_usage.get(str(station["equipment"]), 0)) + 1
+		var actor := _create_person(str(employee.get("name", "Salarié")), skin_tones[i % skin_tones.size()], clothing[i % clothing.size()], position, 0.9)
+		staff.append({"actor":actor,"points":[position],"speed":0.0,"offset":float(i)*1.7,"work_position":position,"working":equipped,"role":role})
+		if equipped and str(station["equipment"]) == "computer":
+			_animate_work_pose(actor, float(i))
+
 
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
