@@ -181,6 +181,9 @@ var loan_repayment_ledger: Array = []
 var hired_candidates: Array[String] = []
 var office_property := ""
 var office_equipment: Dictionary = {}
+var ceo_monthly_salary := 200000
+var bank_interest_rate := 0.02
+var bank_loan_ledger: Array = []
 var tender_history: Array = []
 var market_opportunities: Array = []
 var market_refresh_day := 0
@@ -706,6 +709,7 @@ func _show_company_dashboard() -> void:
 	_add_button(layout, "CONSULTER LES MARCHÉS", _show_tenders, true)
 	_add_button(layout, "GÉRER MES CHANTIERS (" + str(projects.size()) + ")", _show_projects)
 	_add_button(layout, "FOURNISSEURS & STOCK", _show_suppliers, true)
+	_add_button(layout, "BANQUE & FINANCEMENT", _show_bank, true)
 	_add_button(layout, "FINANCES DE L’ENTREPRISE", _show_finances)
 	_add_button(layout, "SAUVEGARDER LA PARTIE", _save_and_confirm, true)
 	_add_button(layout, "RETOUR AU MENU", _show_main_menu, true)
@@ -1421,6 +1425,65 @@ func _add_office_direction_button(parent: Control, caption: String, office: Node
 	button.button_up.connect(Callable(office, "set_move_direction").bind(Vector2.ZERO))
 	parent.add_child(button)
 
+func _show_bank() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "BANQUE • FINANCEMENT DE L’ENTREPRISE", 13, ACCENT)
+	_add_label(layout, "Espace bancaire", 28)
+	_add_label(layout, "Trésorerie : " + _format_money(cash_balance) + " • Dette : " + _format_money(debt), 16)
+	_add_label(layout, "La banque finance les entreprises selon leur capacité de remboursement. Un prêt augmente la trésorerie et crée une dette avec intérêts.", 13, TEXT_MUTED)
+	_add_label(layout, "OFFRES DE CRÉDIT", 14, ACCENT)
+	for amount in [500000, 1000000, 2500000, 5000000]:
+		var requested := int(amount)
+		var interest := int(round(float(requested) * bank_interest_rate))
+		_add_button(layout, "EMPRUNTER " + _format_money(requested) + " • intérêts initiaux " + _format_money(interest), Callable(self, "_request_bank_loan").bind(requested))
+	_add_label(layout, "Taux : 2 % par période de 30 jours. Les intérêts sont ajoutés à la dette à chaque échéance mensuelle. Le crédit doit être remboursé même si l’activité ralentit.", 12, TEXT_MUTED)
+	if debt > 0:
+		_add_label(layout, "REMBOURSER LE PRÊT", 14, ACCENT)
+		_add_button(layout, "REMBOURSER 10 % DE LA DETTE", _repay_bank_ten_percent)
+	_add_label(layout, "HISTORIQUE BANCAIRE", 14, ACCENT)
+	if bank_loan_ledger.is_empty():
+		_add_label(layout, "Aucune opération bancaire.", 12, TEXT_MUTED)
+	else:
+		for entry in bank_loan_ledger:
+			_add_label(layout, "Jour " + str(entry.get("day", 0)) + " • " + str(entry.get("type", "Opération")) + " • " + _format_money(int(entry.get("amount", 0))), 12)
+	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+
+func _request_bank_loan(amount: int) -> void:
+	if amount <= 0:
+		return
+	var protected_reserve := maxi(_calculate_payroll() * 2 + ceo_monthly_salary * 2, 500000)
+	if debt > cash_balance + amount or cash_balance - _estimate_four_week_operating_cost() < -amount:
+		_show_bank()
+		return
+	var projected_debt := debt + amount
+	var monthly_service := int(round(float(projected_debt) * bank_interest_rate))
+	if cash_balance + amount - protected_reserve < monthly_service:
+		_show_bank()
+		return
+	cash_balance += amount
+	debt += amount
+	loan_amount += amount
+	bank_loan_ledger.append({"day":game_day,"type":"Prêt accordé","amount":amount,"debt":debt})
+	_save_game()
+	_show_bank()
+
+
+func _repay_bank_ten_percent() -> void:
+	var amount := mini(debt, maxi(int(round(float(debt) * 0.1)), 1000))
+	if amount <= 0 or cash_balance < amount:
+		_show_bank()
+		return
+	cash_balance -= amount
+	debt -= amount
+	loan_repaid += amount
+	loan_repayment_ledger.append({"day":game_day,"amount":amount})
+	bank_loan_ledger.append({"day":game_day,"type":"Remboursement","amount":amount,"debt":debt})
+	_save_game()
+	_show_bank()
+
+
 func _show_finances() -> void:
 	_clear_screen()
 	var layout := _make_layout()
@@ -1791,12 +1854,24 @@ func _advance_calendar_week() -> void:
 		return
 	game_day += 7
 	_charge_office_rent_if_due()
+	_pay_ceo_monthly_salary()
 	_process_personal_construction_events()
 	_process_client_payments()
 	if _process_deferred_story_events():
 		return
 	_save_game()
 	_show_finances()
+
+
+func _pay_ceo_monthly_salary() -> void:
+	if game_day <= 1 or game_day % 30 >= 7:
+		return
+	if cash_balance < ceo_monthly_salary:
+		return
+	cash_balance -= ceo_monthly_salary
+	personal_cash_balance += ceo_monthly_salary
+	bank_loan_ledger.append({"day":game_day,"type":"Rémunération mensuelle du PDG","amount":ceo_monthly_salary})
+	_save_game()
 
 
 func _charge_office_rent_if_due() -> void:
@@ -2209,6 +2284,8 @@ func _save_game() -> void:
 	config.set_value("game", "hired_candidates", hired_candidates)
 	config.set_value("game", "office_property", office_property)
 	config.set_value("game", "office_equipment", office_equipment)
+	config.set_value("game", "ceo_monthly_salary", ceo_monthly_salary)
+	config.set_value("game", "bank_loan_ledger", bank_loan_ledger)
 	config.set_value("game", "candidate_pool", CANDIDATES)
 	config.set_value("game", "recruitment_candidate_ids", recruitment_candidate_ids)
 	config.set_value("game", "tender_history", tender_history)
@@ -2286,6 +2363,8 @@ func _load_game() -> void:
 	loan_repayment_ledger = config.get_value("game", "loan_repayment_ledger", [])
 	office_property = str(config.get_value("game", "office_property", ""))
 	office_equipment = config.get_value("game", "office_equipment", {})
+	ceo_monthly_salary = int(config.get_value("game", "ceo_monthly_salary", 200000))
+	bank_loan_ledger = config.get_value("game", "bank_loan_ledger", [])
 	hired_candidates.clear()
 	for candidate_id in config.get_value("game", "hired_candidates", []):
 		hired_candidates.append(str(candidate_id))
@@ -3060,6 +3139,7 @@ func _advance_project_days(project_index: int) -> void:
 	project["operating_ledger"] = operating_ledger
 	game_day += 7
 	_charge_office_rent_if_due()
+	_pay_ceo_monthly_salary()
 	project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 7
 	var new_breakdowns: Array[String] = []
 	var equipment_wear: Dictionary = project.get("equipment_wear", {})
