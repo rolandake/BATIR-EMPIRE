@@ -227,7 +227,7 @@ func _build_site() -> void:
 	# Site sign and project board
 	_add_box("Panneau chantier", Vector3(-12.0, 1.8, -8.0), Vector3(0.18, 3.6, 2.8), STEEL)
 	_add_box("Panneau signalétique", Vector3(-11.85, 2.45, -8.0), Vector3(0.08, 1.4, 2.3), GOLD)
-	_add_box("Tableau de suivi", Vector3(12.0, 1.6, 7.0), Vector3(0.16, 2.8, 2.5), Color("#E8E9E3"))
+	# Le panneau de suivi dynamique du marché est construit après les éléments de base.
 	# People at work
 	player = _create_person("Dirigeant", SKIN, Color("#263746"), Vector3(-1.0, 0, 9.2), 1.0)
 	_add_worker("Chef de chantier", Color("#B77B54"), Color("#F0A323"), Vector3(1.0, 0, 3.0), [Vector3(1.0, 0, 3.0), Vector3(5.0, 0, 3.0), Vector3(5.0, 0, 5.0), Vector3(1.0, 0, 3.0)], 1.0, 0.0)
