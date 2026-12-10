@@ -76,10 +76,58 @@ const TENDERS := [
 ]
 
 const CANDIDATES := [
-	{"id": "koffi", "name": "Yao Koffi", "role": "Conducteur de travaux", "skill": "Planification de chantier • 4 ans d’expérience", "salary": 280000},
-	{"id": "aicha", "name": "Aïcha Traoré", "role": "Ingénieure études de prix", "skill": "Métrés et analyse des coûts • 3 ans", "salary": 240000},
-	{"id": "marc", "name": "Marc N’Guessan", "role": "Chef d’équipe maçonnerie", "skill": "Gros œuvre et encadrement • 6 ans", "salary": 190000},
-	{"id": "fatou", "name": "Fatou Diallo", "role": "Assistante administrative", "skill": "Dossiers d’appels d’offres • 2 ans", "salary": 160000}
+	{
+		"id": "koffi", "name": "Yao Koffi", "role": "Conducteur de travaux",
+		"skill": "Planification de chantier • 4 ans d’expérience", "salary": 280000,
+		"email": "yao.koffi@candidats.kandora", "phone": "+225 07 00 14 28 36",
+		"location": "Kandora • Centre-ville", "birth": "12 mars 1995", "availability": "Disponible sous 2 semaines",
+		"profile": "Conducteur de travaux orienté terrain, habitué à organiser les équipes, suivre l’avancement et coordonner les intervenants dans le respect des délais et des règles de sécurité.",
+		"education": ["2016 – 2018 | BTS Bâtiment • Institut technique de Kandora", "2015 – 2016 | Baccalauréat série C • Lycée moderne de Nombasa"],
+		"experience": ["2022 – 2026 | Conducteur de travaux adjoint • BatiPlus Construction | Suivi quotidien de chantiers, planning d’exécution, coordination de 12 ouvriers et contrôle des approvisionnements.", "2020 – 2022 | Assistant conducteur de travaux • Entreprise SOTRAB | Attachements, comptes rendus de chantier et contrôle de conformité."],
+		"skills": ["Planification et suivi de chantier", "Lecture de plans d’exécution", "Métrés et attachements", "Coordination des équipes", "Hygiène, sécurité et qualité"],
+		"software": ["AutoCAD (lecture)", "Excel", "MS Project (notions)"],
+		"languages": ["Français : courant", "Anglais : intermédiaire"],
+		"reference": "M. Kouamé • Directeur technique (référence disponible sur demande)"
+	},
+	{
+		"id": "aicha", "name": "Aïcha Traoré", "role": "Ingénieure études de prix",
+		"skill": "Métrés et analyse des coûts • 3 ans", "salary": 240000,
+		"email": "aicha.traore@candidats.kandora", "phone": "+225 05 00 32 41 57",
+		"location": "Kandora • Quartier administratif", "birth": "7 juillet 1997", "availability": "Disponible immédiatement",
+		"profile": "Ingénieure en génie civil spécialisée dans les études de prix. Rigoureuse dans l’analyse des dossiers d’appel d’offres, le quantitatif, le chiffrage et la consultation des fournisseurs.",
+		"education": ["2018 – 2020 | Diplôme d’ingénieur Génie civil • École supérieure des travaux de Kandora", "2015 – 2018 | Licence Sciences et techniques • Université de Nombasa"],
+		"experience": ["2023 – 2026 | Ingénieure études de prix • BTP Conseil | Analyse de DQE, établissement de sous-détails de prix et préparation des offres techniques et financières.", "2022 – 2023 | Assistante métreuse • Cabinet Axes & Bâtiments | Métrés sur plans, quantitatifs et demandes de cotations."],
+		"skills": ["Métrés bâtiment et travaux publics", "DQE, BPU et sous-détails de prix", "Analyse des coûts", "Consultation fournisseurs", "Montage de dossiers d’offres"],
+		"software": ["AutoCAD", "Excel avancé", "Revit (notions)"],
+		"languages": ["Français : courant", "Anglais : professionnel"],
+		"reference": "Mme N’Dri • Responsable études • Coordonnées sur demande"
+	},
+	{
+		"id": "marc", "name": "Marc N’Guessan", "role": "Chef d’équipe maçonnerie",
+		"skill": "Gros œuvre et encadrement • 6 ans", "salary": 190000,
+		"email": "marc.nguessan@candidats.kandora", "phone": "+225 01 00 56 19 42",
+		"location": "Kandora • Zone artisanale", "birth": "21 novembre 1991", "availability": "Disponible sous 1 mois",
+		"profile": "Chef d’équipe maçon expérimenté, spécialisé dans le gros œuvre. Reconnu pour l’organisation du travail, la transmission des consignes et le contrôle de la qualité d’exécution.",
+		"education": ["2017 | Certificat de qualification professionnelle Maçonnerie • Centre de formation de Kandora", "2012 | CAP Maçonnerie • Centre des métiers du bâtiment"],
+		"experience": ["2020 – 2026 | Chef d’équipe maçonnerie • Génie Bâtir | Encadrement de 8 à 10 ouvriers, implantation, élévation, coffrage et suivi des rendements.", "2018 – 2020 | Maçon qualifié • Construction Ivoire | Travaux de fondations, dallages, élévation et finitions."],
+		"skills": ["Implantation et niveaux", "Fondations et maçonnerie", "Coffrage et ferraillage", "Lecture de plans", "Encadrement et sécurité"],
+		"software": ["Lecture de plans papier", "Niveau laser", "Outils de mesure"],
+		"languages": ["Français : courant", "Dioula : courant"],
+		"reference": "M. Yapi • Chef de chantier • Référence disponible sur demande"
+	},
+	{
+		"id": "fatou", "name": "Fatou Diallo", "role": "Assistante administrative",
+		"skill": "Dossiers d’appels d’offres • 2 ans", "salary": 160000,
+		"email": "fatou.diallo@candidats.kandora", "phone": "+225 07 00 83 25 11",
+		"location": "Kandora • Résidentiel Nord", "birth": "4 février 1999", "availability": "Disponible immédiatement",
+		"profile": "Assistante administrative organisée, avec une première expérience dans le suivi documentaire d’entreprises du BTP, la préparation de dossiers et la relation avec les fournisseurs.",
+		"education": ["2019 – 2021 | BTS Secrétariat de direction • Institut professionnel de Kandora", "2018 – 2019 | Baccalauréat série A2 • Lycée de Kandora"],
+		"experience": ["2024 – 2026 | Assistante administrative • Bâtir Services | Classement des marchés, suivi des courriers, préparation des pièces administratives et accueil.", "2023 – 2024 | Secrétaire stagiaire • Cabinet ProGestion | Saisie, archivage, réception et gestion des agendas."],
+		"skills": ["Gestion administrative", "Préparation de dossiers d’appels d’offres", "Classement et archivage", "Suivi des courriers", "Accueil et communication"],
+		"software": ["Word", "Excel", "PDF et outils bureautiques"],
+		"languages": ["Français : courant", "Anglais : notions"],
+		"reference": "Mme Koné • Responsable administrative • Référence sur demande"
+	}
 ]
 
 const EQUIPMENT := [
@@ -1588,10 +1636,10 @@ func _repay_loan(amount_control: SpinBox) -> void:
 func _show_recruitment() -> void:
 	_clear_screen()
 	var layout := _make_layout()
-	_add_label(layout, "RECRUTEMENT • CANDIDATURES", 13, ACCENT)
-	_add_label(layout, "Constitue ta première équipe", 28)
-	_add_label(layout, "Étudie les profils, compare les compétences et les salaires. Chaque recrutement augmente durablement tes charges mensuelles.", 14, TEXT_MUTED)
-	_add_label(layout, "Masse salariale engagée : " + _format_money(_calculate_payroll()) + " / mois", 17, ACCENT)
+	_add_label(layout, "RESSOURCES HUMAINES • RECRUTEMENT", 13, ACCENT)
+	_add_label(layout, "Candidatures et CV professionnels", 28)
+	_add_label(layout, "Consulte chaque curriculum vitæ avant de prendre ta décision. Les expériences, formations, compétences et prétentions salariales sont détaillées.", 14, TEXT_MUTED)
+	_add_label(layout, "EFFECTIF : " + str(hired_candidates.size()) + " salarié(s)  •  MASSE SALARIALE : " + _format_money(_calculate_payroll()) + " / mois", 15, ACCENT)
 	for candidate in CANDIDATES:
 		var card := PanelContainer.new()
 		var style := StyleBoxFlat.new()
@@ -1606,16 +1654,94 @@ func _show_recruitment() -> void:
 		var details := VBoxContainer.new()
 		details.add_theme_constant_override("separation", 7)
 		card.add_child(details)
-		_add_label(details, str(candidate["name"]), 19)
+		_add_label(details, str(candidate["name"]), 20)
 		_add_label(details, str(candidate["role"]), 15, ACCENT)
 		_add_label(details, str(candidate["skill"]), 13, TEXT_MUTED)
 		_add_label(details, "Prétention salariale : " + _format_money(int(candidate["salary"])) + " / mois", 13)
 		var candidate_id := str(candidate["id"])
+		_add_button(details, "OUVRIR LE CV COMPLET", Callable(self, "_show_candidate_cv").bind(candidate), true)
 		if hired_candidates.has(candidate_id):
-			_add_label(details, "RECRUTÉ", 13, Color("#79C99A"))
+			_add_label(details, "✓ SALARIÉ RECRUTÉ", 13, Color("#79C99A"))
 		else:
 			_add_button(details, "RECRUTER CE CANDIDAT", Callable(self, "_hire_candidate").bind(candidate))
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+
+func _show_candidate_cv(candidate: Dictionary) -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "DOSSIER DE CANDIDATURE • DOCUMENT PROFESSIONNEL", 12, ACCENT)
+	var paper := PanelContainer.new()
+	var paper_style := StyleBoxFlat.new()
+	paper_style.bg_color = Color("#F5F3EE")
+	paper_style.set_corner_radius_all(8)
+	paper_style.content_margin_left = 22
+	paper_style.content_margin_right = 22
+	paper_style.content_margin_top = 22
+	paper_style.content_margin_bottom = 22
+	paper.add_theme_stylebox_override("panel", paper_style)
+	layout.add_child(paper)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 10)
+	paper.add_child(cv)
+	var name_label := Label.new()
+	name_label.text = str(candidate.get("name", "Candidat"))
+	name_label.add_theme_font_size_override("font_size", 27)
+	name_label.add_theme_color_override("font_color", Color("#17212B"))
+	cv.add_child(name_label)
+	var role_label := Label.new()
+	role_label.text = str(candidate.get("role", "Poste recherché")).to_upper()
+	role_label.add_theme_font_size_override("font_size", 15)
+	role_label.add_theme_color_override("font_color", Color("#A66A00"))
+	cv.add_child(role_label)
+	_cv_add_section(cv, "INFORMATIONS PERSONNELLES")
+	_cv_add_text(cv, "Adresse : " + str(candidate.get("location", "Kandora")))
+	_cv_add_text(cv, "Téléphone : " + str(candidate.get("phone", "Non renseigné")) + "   |   E-mail : " + str(candidate.get("email", "Non renseigné")))
+	_cv_add_text(cv, "Date de naissance : " + str(candidate.get("birth", "Non renseignée")) + "   |   " + str(candidate.get("availability", "")))
+	_cv_add_section(cv, "PROFIL PROFESSIONNEL")
+	_cv_add_text(cv, str(candidate.get("profile", "")))
+	_cv_add_section(cv, "EXPÉRIENCES PROFESSIONNELLES")
+	for item in candidate.get("experience", []):
+		_cv_add_text(cv, "• " + str(item))
+	_cv_add_section(cv, "FORMATION ET DIPLÔMES")
+	for item in candidate.get("education", []):
+		_cv_add_text(cv, "• " + str(item))
+	_cv_add_section(cv, "COMPÉTENCES")
+	_cv_add_text(cv, " • ".join(candidate.get("skills", [])))
+	_cv_add_section(cv, "OUTILS ET LOGICIELS")
+	_cv_add_text(cv, " • ".join(candidate.get("software", [])))
+	_cv_add_section(cv, "LANGUES")
+	_cv_add_text(cv, " • ".join(candidate.get("languages", [])))
+	_cv_add_section(cv, "RÉFÉRENCES PROFESSIONNELLES")
+	_cv_add_text(cv, str(candidate.get("reference", "Sur demande")))
+	_cv_add_section(cv, "CONDITIONS")
+	_cv_add_text(cv, "Prétention salariale : " + _format_money(int(candidate.get("salary", 0))) + " / mois")
+	_cv_add_text(cv, "Disponibilité : " + str(candidate.get("availability", "À convenir")))
+	if hired_candidates.has(str(candidate.get("id", ""))):
+		_add_label(layout, "CANDIDATURE ACCEPTÉE • CE PROFIL FAIT DÉJÀ PARTIE DE TON ÉQUIPE", 13, Color("#79C99A"))
+	else:
+		_add_button(layout, "RECRUTER CE CANDIDAT • " + _format_money(int(candidate.get("salary", 0))) + " / MOIS", Callable(self, "_hire_candidate").bind(candidate))
+	_add_button(layout, "RETOUR AUX CANDIDATURES", _show_recruitment, true)
+
+
+func _cv_add_section(parent: VBoxContainer, value: String) -> void:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color("#A66A00"))
+	parent.add_child(label)
+	var line := HSeparator.new()
+	parent.add_child(line)
+
+
+func _cv_add_text(parent: VBoxContainer, value: String) -> void:
+	var label := Label.new()
+	label.text = value
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", Color("#26313B"))
+	parent.add_child(label)
+
 
 func _hire_candidate(candidate: Dictionary) -> void:
 	var candidate_id := str(candidate["id"])
