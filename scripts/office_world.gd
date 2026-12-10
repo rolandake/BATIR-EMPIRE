@@ -38,6 +38,8 @@ var office_expansion_level := 0
 var expansion_under_construction := false
 var expansion_days_remaining := 0
 var hired_staff_data: Array = []
+var construction_mixer_drum: MeshInstance3D
+var construction_hoist_load: Node3D
 
 func _ready() -> void:
 	_build_environment()
@@ -72,6 +74,10 @@ func set_move_direction(direction: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if construction_mixer_drum != null:
+		construction_mixer_drum.rotate_z(delta * 1.8)
+	if construction_hoist_load != null:
+		construction_hoist_load.position.y = 1.35 + sin(elapsed * 1.25) * 0.42
 	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
 	if player != null:
 		var direction := Vector3.ZERO
@@ -1067,6 +1073,31 @@ func _build_expansion_construction_site() -> void:
 	_add_box("Cement bags pallet", Vector3(11.0, 0.28, 3.8), Vector3(1.5, 0.5, 0.9), Color("#C8B99B"))
 	_add_box("Sand stack", Vector3(14.7, 0.32, 4.2), Vector3(1.8, 0.55, 1.3), Color("#C6A66F"))
 	_add_box("Construction tool chest", Vector3(15.8, 0.45, -3.8), Vector3(0.9, 0.8, 0.7), Color("#D79B35"))
+	# Bétonnière en rotation : le chantier reste vivant même sans interaction du joueur.
+	var mixer_base := _add_box("Concrete mixer frame", Vector3(12.0, 0.48, 4.8), Vector3(1.25, 0.72, 0.85), DARK_MAT)
+	mixer_base.rotation.z = -0.12
+	construction_mixer_drum = MeshInstance3D.new()
+	construction_mixer_drum.name = "Animated concrete mixer drum"
+	var drum_mesh := CylinderMesh.new()
+	drum_mesh.top_radius = 0.48
+	drum_mesh.bottom_radius = 0.62
+	drum_mesh.height = 0.95
+	construction_mixer_drum.mesh = drum_mesh
+	construction_mixer_drum.position = Vector3(12.0, 1.18, 4.8)
+	construction_mixer_drum.rotation.z = PI * 0.5
+	construction_mixer_drum.material_override = _material(Color("#D58B32"))
+	add_child(construction_mixer_drum)
+	# Charge suspendue qui monte et descend doucement au-dessus de la zone de travaux.
+	construction_hoist_load = Node3D.new()
+	construction_hoist_load.name = "Animated construction hoist load"
+	construction_hoist_load.position = Vector3(16.0, 1.35, -1.8)
+	add_child(construction_hoist_load)
+	_add_box("Hoist cable", Vector3(16.0, 2.65, -1.8), Vector3(0.035, 2.2, 0.035), DARK_MAT)
+	var suspended_materials := _add_box("Suspended material pallet", Vector3.ZERO, Vector3(0.95, 0.42, 0.75), Color("#C7B18D"))
+	suspended_materials.position = Vector3(0, 0, 0)
+	construction_hoist_load.add_child(suspended_materials)
+	var hoist_hook := _add_box("Hoist hook", Vector3(0, -0.28, 0), Vector3(0.12, 0.32, 0.12), GOLD_MAT)
+	construction_hoist_load.add_child(hoist_hook)
 	_add_staff("Ouvrier maçon", Color("#9A694B"), Color("#E2A12F"), Vector3(11.0, 0, 2.0), [Vector3(11.0,0,2.0), Vector3(12.3,0,3.0)], 0.8, 0.4)
 	_add_staff("Ouvrier chantier", Color("#B67C58"), Color("#D66D3B"), Vector3(14.2, 0, 1.0), [Vector3(14.2,0,1.0), Vector3(15.2,0,2.5)], 0.7, 2.1)
 
