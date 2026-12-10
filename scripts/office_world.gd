@@ -1,4 +1,5 @@
 extends Node3D
+signal reception_case_received(case_data: Dictionary)
 ## First playable 3D office slice: procedural furniture, people and continuous animation.
 
 const FLOOR_MAT := Color("#A9A49A")
@@ -40,6 +41,13 @@ var expansion_days_remaining := 0
 var hired_staff_data: Array = []
 var construction_mixer_drum: MeshInstance3D
 var construction_hoist_load: Node3D
+var receptionist: Node3D
+var waiting_visitor: Node3D
+var visitor_is_arriving := false
+var visitor_target_position := Vector3(-4.2, 0, 5.35)
+var next_visitor_arrival := 4.0
+var visitor_counter := 0
+var reception_enabled := false
 
 func _ready() -> void:
 	_build_environment()
@@ -78,6 +86,38 @@ func _process(delta: float) -> void:
 		construction_mixer_drum.rotate_z(delta * 1.8)
 	if construction_hoist_load != null:
 		construction_hoist_load.position.y = 1.35 + sin(elapsed * 1.25) * 0.42
+	if receptionist != null:
+		_animate_person(receptionist, elapsed * 1.35, 0.06)
+		var concierge_limbs: Array = receptionist.get_meta("limbs", [])
+		if concierge_limbs.size() == 4:
+			concierge_limbs[0].rotation.x = 0.22 + sin(elapsed * 1.1) * 0.08
+			concierge_limbs[1].rotation.x = 0.18 - sin(elapsed * 1.1) * 0.06
+		var concierge_head := receptionist.get_node_or_null("Head") as MeshInstance3D
+		if concierge_head != null:
+			concierge_head.rotation.y = sin(elapsed * 0.55) * 0.12
+	if waiting_visitor != null and is_instance_valid(waiting_visitor):
+		if visitor_is_arriving:
+			waiting_visitor.position = waiting_visitor.position.move_toward(visitor_target_position, delta * 1.25)
+			var arrival_direction := visitor_target_position - waiting_visitor.position
+			if arrival_direction.length() > 0.08:
+				waiting_visitor.rotation.y = atan2(arrival_direction.x, arrival_direction.z)
+				_animate_person(waiting_visitor, elapsed * 4.5, 0.42)
+			else:
+				waiting_visitor.position = visitor_target_position
+				visitor_is_arriving = false
+				waiting_visitor.rotation.y = PI
+				_apply_sitting_pose(waiting_visitor, true)
+				_add_interaction("Client en attente • présenter son projet", visitor_target_position, "visitor", Vector3(-3.2, 0, 5.35), -PI / 2.0)
+		elif waiting_visitor == engaged_worker:
+			var visitor_look := player.global_position - waiting_visitor.global_position
+			visitor_look.y = 0.0
+			if visitor_look.length() > 0.1:
+				waiting_visitor.rotation.y = lerp_angle(waiting_visitor.rotation.y, atan2(visitor_look.x, visitor_look.z), minf(delta * 4.0, 1.0))
+			_animate_meeting_pose(waiting_visitor, elapsed)
+		else:
+			_animate_person(waiting_visitor, elapsed * 1.1, 0.035)
+	elif reception_enabled and elapsed >= next_visitor_arrival:
+		_spawn_reception_visitor()
 	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
 	if player != null:
 		var direction := Vector3.ZERO
@@ -705,15 +745,31 @@ func _build_office() -> void:
 		_add_box("CEO office credenza", Vector3(-8.15, 0.75, -4.9), Vector3(0.48, 1.45, 1.45), DARK_MAT)
 		_add_interaction("Bureau du dirigeant • gérer l’entreprise", Vector3(-4.25, 0, -3.65), "ceo_office", Vector3(-4.25, 0, -3.2), PI)
 	if int(office_inventory.get("reception", 0)) > 0:
-		# Accueil visiteurs près de l'entrée, avec comptoir, écran et assises d'attente.
+		# Accueil vivant : concierge derrière le comptoir, téléphone et espace d'attente.
+		reception_enabled = true
 		_add_box("Reception counter body", Vector3(-6.2, 0.62, 4.65), Vector3(2.8, 1.2, 0.85), Color("#343E49"))
 		_add_box("Reception counter top", Vector3(-6.2, 1.27, 4.65), Vector3(2.95, 0.12, 0.95), WOOD_MAT)
 		_add_box("Reception front accent", Vector3(-6.2, 0.72, 5.09), Vector3(1.45, 0.42, 0.035), GOLD_MAT)
 		_add_box("Reception monitor", Vector3(-6.2, 1.68, 4.38), Vector3(0.82, 0.58, 0.08), DARK_MAT)
 		_add_box("Reception screen", Vector3(-6.2, 1.69, 4.33), Vector3(0.7, 0.44, 0.025), GLASS_MAT)
+		_add_box("Reception telephone base", Vector3(-7.18, 1.38, 4.42), Vector3(0.34, 0.10, 0.26), DARK_MAT)
+		_add_box("Reception telephone display", Vector3(-7.18, 1.45, 4.42), Vector3(0.19, 0.025, 0.11), GLASS_MAT)
+		_add_box("Reception telephone handset", Vector3(-7.18, 1.51, 4.34), Vector3(0.36, 0.07, 0.08), Color("#171B20"))
 		_add_chair(Vector3(-4.2, 0, 3.75))
 		_add_chair(Vector3(-4.2, 0, 5.35))
-		_add_interaction("Accueil • recevoir un visiteur", Vector3(-4.55, 0, 4.65), "reception", Vector3(-4.9, 0, 4.65), -PI / 2.0)
+		receptionist = _create_person("Concierge • Accueil", Color("#A66F4D"), Color("#34485A"), Vector3(-6.2, 0, 3.55), 0.88)
+		receptionist.rotation.y = 0.0
+		_add_interaction("Concierge • accueil et orientation", Vector3(-4.55, 0, 4.65), "reception", Vector3(-4.9, 0, 4.65), -PI / 2.0)
+		_add_interaction("Téléphone • appels entrants", Vector3(-7.15, 0, 4.65), "reception_call", Vector3(-7.5, 0, 5.45), PI)
+		var reception_sign := Label3D.new()
+		reception_sign.text = "ACCUEIL • CONCIERGERIE"
+		reception_sign.font_size = 25
+		reception_sign.pixel_size = 0.006
+		reception_sign.modulate = GOLD_MAT
+		reception_sign.position = Vector3(-6.2, 1.0, 5.14)
+		reception_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(reception_sign)
+		next_visitor_arrival = elapsed + 3.0
 	if int(office_inventory.get("meeting_table", 0)) > 0:
 		_add_box("Meeting table", Vector3(5.2, 0.82, 1.0), Vector3(3.2, 0.16, 1.55), WOOD_MAT)
 		_add_box("Meeting table leg left", Vector3(3.85, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
@@ -896,8 +952,49 @@ func interact() -> String:
 		action_state = "reviewing"
 		return "Tu consultes le planning et les échéances de l’entreprise. Appuie sur INTERAGIR pour repartir."
 	if kind == "reception":
-		action_state = "reviewing"
-		return "Tu prends place à l’accueil pour recevoir un visiteur et consulter les demandes entrantes. Appuie sur INTERAGIR pour reprendre tes déplacements."
+		action_state = "talking"
+		engaged_worker = receptionist
+		return "Concierge : Bonjour Monsieur. Je m’occupe des visiteurs et des appels. Les demandes simples sont traitées par les services ; les projets importants et les courriers officiels sont transmis à votre bureau."
+	if kind == "reception_call":
+		var call_case := {
+			"type": "client_question",
+			"source": "Appel téléphonique reçu à la conciergerie",
+			"contact": "Société Horizon BTP",
+			"subject": "Demande de renseignements sur les prestations",
+			"details": "La société appelle le siège pour connaître les prestations de l'entreprise et solliciter un rendez-vous commercial.",
+			"budget": 0,
+			"department": "Administration",
+			"priority": "Normale"
+		}
+		reception_case_received.emit(call_case)
+		action_state = "talking"
+		return "Concierge : Je viens de recevoir un appel de la Société Horizon BTP. Elle souhaite des renseignements et un rendez-vous. J’ai enregistré la demande et je la transmets à l’administration."
+	if kind == "visitor":
+		if waiting_visitor == null or visitor_is_arriving:
+			return "Le visiteur est encore en train d'arriver. La concierge va vous prévenir dès qu'il sera installé."
+		visitor_counter += 1
+		var visitor_names := ["Mme Bamba", "M. Kouassi", "Mme N’Guessan", "M. Traoré", "Mme Koné"]
+		var visitor_name := visitor_names[(visitor_counter - 1) % visitor_names.size()]
+		var project_case := {
+			"type": "client_project",
+			"source": "Visite au siège • reçu par la concierge",
+			"contact": visitor_name,
+			"subject": "Proposition d’un projet de construction",
+			"details": "Le client est venu au siège présenter un projet. Il demande une étude technique, un devis estimatif et un calendrier prévisionnel. La direction doit décider de la suite à donner.",
+			"budget": 35000000 + visitor_counter * 2500000,
+			"department": "Bureau d'études",
+			"priority": "Haute"
+		}
+		reception_case_received.emit(project_case)
+		waiting_visitor.queue_free()
+		waiting_visitor = null
+		visitor_is_arriving = false
+		for point_index in range(interaction_points.size() - 1, -1, -1):
+			if str(interaction_points[point_index].get("kind", "")) == "visitor":
+				interaction_points.remove_at(point_index)
+		next_visitor_arrival = elapsed + 35.0
+		action_state = "talking"
+		return visitor_name + " : Bonjour. Je viens vous proposer un projet de construction. Je souhaite connaître vos conditions pour l'étude et la réalisation.\n\nLa concierge a enregistré la demande et l'a transmise à votre bureau."
 	if kind == "ceo_office":
 		action_state = "reviewing"
 		return "Tu t’installes dans ton bureau de direction pour examiner les résultats, les décisions et les priorités de l’entreprise. Appuie sur INTERAGIR pour repartir."
@@ -934,6 +1031,20 @@ func interact() -> String:
 	if kind == "property_land":
 		return "Tu visites ta parcelle. La construction de ta maison sera possible dès que tu auras financé le projet."
 	return "Action effectuée."
+
+
+func _spawn_reception_visitor() -> void:
+	if not reception_enabled or (waiting_visitor != null and is_instance_valid(waiting_visitor)):
+		return
+	var visitor_skins := [Color("#8D5E42"), Color("#C68E68"), Color("#A66F4D")]
+	var visitor_clothes := [Color("#536C80"), Color("#66506F"), Color("#526A55")]
+	var index := visitor_counter % visitor_skins.size()
+	waiting_visitor = _create_person("Client en visite", visitor_skins[index], visitor_clothes[index], Vector3(-8.2, 0, 5.9), 0.90, false)
+	waiting_visitor.rotation.y = PI / 2.0
+	visitor_is_arriving = true
+	visitor_target_position = Vector3(-4.2, 0, 5.35)
+
+
 
 func _start_meeting() -> void:
 	action_state = "meeting"
