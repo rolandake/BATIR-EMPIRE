@@ -657,6 +657,7 @@ func _build_office() -> void:
 	_add_box("Meeting room privacy band", Vector3(2.12, 1.55, -3.0), Vector3(0.035, 0.42, 6.9), Color("#D7E1E4"))
 	_add_box("Office entrance feature panel", Vector3(-8.78, 2.0, 4.7), Vector3(0.10, 2.9, 3.2), DARK_MAT)
 	_add_box("Entrance feature orange accent", Vector3(-8.70, 2.0, 3.12), Vector3(0.06, 2.9, 0.10), GOLD_MAT)
+	_build_purchased_rooms()
 
 	var desk_positions := [Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5), Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0), Vector3(5.0, 0, 1.0)]
 	if office_expansion_level > 0:
@@ -999,6 +1000,55 @@ func _surface_material(color: Color, roughness: float, metallic: float, transpar
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	return material
+
+
+
+func _build_purchased_rooms() -> void:
+	if office_expansion_level <= 0:
+		return
+	var room_defs := [
+		{"id":"room_admin","title":"ADMINISTRATION","x":11.0,"z":-3.35,"color":Color("#D8D0BF"),"kind":"admin"},
+		{"id":"room_studies","title":"BUREAU D’ÉTUDES","x":15.0,"z":-3.35,"color":Color("#CBD8DD"),"kind":"studies"},
+		{"id":"room_meeting","title":"SALLE DE RÉUNION","x":11.0,"z":3.35,"color":Color("#D8D3C8"),"kind":"meeting"},
+		{"id":"room_archive","title":"ARCHIVES","x":15.0,"z":3.35,"color":Color("#D5D0C5"),"kind":"archive"}
+	]
+	var positions := [Vector2(11.0,-3.35), Vector2(15.0,-3.35), Vector2(11.0,3.35), Vector2(15.0,3.35)]
+	for room in room_defs:
+		if int(office_inventory.get(str(room["id"]), 0)) <= 0:
+			continue
+		var center := Vector3(float(room["x"]), 0, float(room["z"]))
+		var room_name := str(room["title"])
+		_add_box(room_name + " floor", center + Vector3(0, 0.025, 0), Vector3(3.7, 0.05, 6.0), room["color"])
+		# Cloisons basses vitrées : le joueur conserve la vue plongeante sur toute l’aile.
+		_add_box(room_name + " north partition", center + Vector3(0, 0.78, -3.0), Vector3(3.7, 1.55, 0.10), GLASS_MAT)
+		_add_box(room_name + " south partition", center + Vector3(0, 0.78, 3.0), Vector3(3.7, 1.55, 0.10), GLASS_MAT)
+		_add_box(room_name + " west partition", center + Vector3(-1.85, 0.78, 0), Vector3(0.10, 1.55, 6.0), GLASS_MAT)
+		_add_box(room_name + " east partition", center + Vector3(1.85, 0.78, 0), Vector3(0.10, 1.55, 6.0), GLASS_MAT)
+		var label := Label3D.new()
+		label.text = room_name
+		label.font_size = 24
+		label.pixel_size = 0.008
+		label.modulate = GOLD_MAT
+		label.position = center + Vector3(0, 1.9, -2.65)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(label)
+		match str(room["kind"]):
+			"admin":
+				for dx in [-0.9, 0.9]:
+					_add_desk_structure(center + Vector3(dx, 0, -0.5))
+					_add_computer(center + Vector3(dx, 0, -0.5))
+					_add_chair(center + Vector3(dx, 0, 0.75))
+			"studies":
+				for dx in [-0.9, 0.9]:
+					_add_desk_structure(center + Vector3(dx, 0, -0.5))
+					_add_computer(center + Vector3(dx, 0, -0.5))
+					_add_chair(center + Vector3(dx, 0, 0.75))
+				_add_whiteboard(center + Vector3(1.25, 0, -1.5))
+			"meeting":
+				_add_meeting_table(center)
+			"archive":
+				for dz in [-1.8, -0.4, 1.0]:
+					_add_cabinet(center + Vector3(0, 0, dz))
 
 
 func _build_expansion_construction_site() -> void:
