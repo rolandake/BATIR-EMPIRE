@@ -1605,8 +1605,8 @@ func _show_finances() -> void:
 		if int(project.get("phase", 0)) < PROJECT_PHASES.size():
 			has_active_project = true
 			break
-	if not has_active_project and _total_client_receivables() > 0:
-		_add_label(layout, "Des règlements clients restent attendus. Tu peux faire avancer le calendrier sans engager de nouveaux frais de chantier.", 12, TEXT_MUTED)
+	if not has_active_project:
+		_add_label(layout, "Aucun chantier actif. Tu peux faire avancer le calendrier pour gérer les échéances, la paie, les loyers, les intérêts bancaires et les règlements clients.", 12, TEXT_MUTED)
 		_add_button(layout, "AVANCER LE CALENDRIER DE 7 JOURS", _advance_calendar_week)
 	_add_label(layout, "TRÉSORERIE MULTI-CHANTIERS", 13, ACCENT)
 	_add_label(layout, "Charges d’exploitation estimées sur 4 semaines (salaires, loyers et carburant) : " + _format_money(four_week_burn), 14)
