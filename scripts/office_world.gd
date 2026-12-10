@@ -666,6 +666,30 @@ func _build_office() -> void:
 		_add_computer(desk_positions[i])
 		_add_interaction("Poste informatique", desk_positions[i] + Vector3(0, 0, -0.45), "desk", desk_positions[i] + Vector3(0, 0, 0.85), 0.0)
 
+	if int(office_inventory.get("ceo_office", 0)) > 0:
+		# Bureau fermé de direction : vitrage, entrée dégagée et mobilier dédié.
+		_add_box("CEO office glass front left", Vector3(-6.45, 1.55, -2.72), Vector3(4.3, 2.9, 0.07), GLASS_MAT)
+		_add_box("CEO office glass side", Vector3(-3.18, 1.55, -4.75), Vector3(0.07, 2.9, 4.0), GLASS_MAT)
+		_add_box("CEO office privacy band", Vector3(-6.45, 2.25, -2.66), Vector3(4.3, 0.34, 0.045), Color("#D7E1E4"))
+		_add_box("CEO office nameplate", Vector3(-6.35, 2.75, -2.61), Vector3(1.65, 0.32, 0.08), DARK_MAT)
+		var ceo_sign := Label3D.new()
+		ceo_sign.text = "DIRECTION"
+		ceo_sign.font_size = 24
+		ceo_sign.pixel_size = 0.006
+		ceo_sign.modulate = GOLD_MAT
+		ceo_sign.position = Vector3(-6.35, 2.75, -2.54)
+		ceo_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(ceo_sign)
+		_add_box("CEO executive desk", Vector3(-6.25, 0.82, -5.15), Vector3(2.5, 0.16, 1.25), WOOD_MAT)
+		_add_box("CEO desk pedestal left", Vector3(-7.15, 0.4, -5.15), Vector3(0.42, 0.78, 0.95), DARK_MAT)
+		_add_box("CEO desk pedestal right", Vector3(-5.35, 0.4, -5.15), Vector3(0.42, 0.78, 0.95), DARK_MAT)
+		_add_chair(Vector3(-6.25, 0, -3.95))
+		_add_chair(Vector3(-4.65, 0, -5.25))
+		_add_chair(Vector3(-4.65, 0, -4.05))
+		_add_box("CEO monitor", Vector3(-6.25, 1.2, -5.48), Vector3(0.92, 0.62, 0.08), DARK_MAT)
+		_add_box("CEO monitor screen", Vector3(-6.25, 1.21, -5.43), Vector3(0.8, 0.48, 0.025), GLASS_MAT)
+		_add_box("CEO office credenza", Vector3(-8.15, 0.75, -4.9), Vector3(0.48, 1.45, 1.45), DARK_MAT)
+		_add_interaction("Bureau du dirigeant • gérer l’entreprise", Vector3(-4.25, 0, -3.65), "ceo_office", Vector3(-4.25, 0, -3.2), PI)
 	if int(office_inventory.get("reception", 0)) > 0:
 		# Accueil visiteurs près de l'entrée, avec comptoir, écran et assises d'attente.
 		_add_box("Reception counter body", Vector3(-6.2, 0.62, 4.65), Vector3(2.8, 1.2, 0.85), Color("#343E49"))
@@ -682,15 +706,21 @@ func _build_office() -> void:
 		_add_box("Meeting table leg right", Vector3(6.55, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
 		_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "meeting", Vector3(5.2, 0, 2.75), 0.0)
 	for i in range(mini(int(office_inventory.get("filing_cabinet", 0)), 4)):
-		_add_cabinet(Vector3(-7.3 + float(i % 2) * 1.4, 0, -5.3 + float(i / 2) * 1.3))
+		var cabinet_position := Vector3(-7.3 + float(i % 2) * 1.4, 0, -5.3 + float(i / 2) * 1.3)
+		if int(office_inventory.get("ceo_office", 0)) > 0:
+			cabinet_position = Vector3(-7.5 + float(i % 2) * 1.35, 0, -1.35 + float(i / 2) * 1.2)
+		_add_cabinet(cabinet_position)
 	if int(office_inventory.get("whiteboard", 0)) > 0:
 		_add_whiteboard(Vector3(7.8, 0, -2.0))
 		_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "board", Vector3(6.6, 0, -2.0), PI / 2.0)
 	if int(office_inventory.get("canteen", 0)) > 0:
 		_build_canteen()
 	if int(office_inventory.get("printer", 0)) > 0:
-		_add_box("Multifunction printer", Vector3(-7.0, 0.65, -3.0), Vector3(0.8, 0.8, 0.65), Color("#D5D8DA"))
-		_add_box("Printer control panel", Vector3(-7.0, 1.08, -2.72), Vector3(0.3, 0.12, 0.04), DARK_MAT)
+		var printer_position := Vector3(-7.0, 0.65, -3.0)
+		if int(office_inventory.get("ceo_office", 0)) > 0:
+			printer_position = Vector3(-7.0, 0.65, 0.45)
+		_add_box("Multifunction printer", printer_position, Vector3(0.8, 0.8, 0.65), Color("#D5D8DA"))
+		_add_box("Printer control panel", printer_position + Vector3(0, 0.43, 0.28), Vector3(0.3, 0.12, 0.04), DARK_MAT)
 	if int(office_inventory.get("server", 0)) > 0:
 		_add_box("Network server rack", Vector3(7.5, 1.0, -5.7), Vector3(0.8, 2.0, 0.7), DARK_MAT)
 		for led in range(3):
@@ -854,6 +884,9 @@ func interact() -> String:
 	if kind == "reception":
 		action_state = "reviewing"
 		return "Tu prends place à l’accueil pour recevoir un visiteur et consulter les demandes entrantes. Appuie sur INTERAGIR pour reprendre tes déplacements."
+	if kind == "ceo_office":
+		action_state = "reviewing"
+		return "Tu t’installes dans ton bureau de direction pour examiner les résultats, les décisions et les priorités de l’entreprise. Appuie sur INTERAGIR pour repartir."
 	if kind == "property":
 		if property_inside:
 			_exit_personal_house()
