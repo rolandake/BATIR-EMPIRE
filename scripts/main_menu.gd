@@ -568,13 +568,13 @@ func _reset_new_game() -> void:
 	recruitment_candidate_ids.clear()
 	_generate_recruitment_batch()
 	_initialize_open_positions()
-	_seed_initial_correspondence()
 	tender_history.clear()
 	projects.clear()
 	inventory.clear()
 	inventory_value.clear()
 	purchase_ledger.clear()
 	game_day = 1
+	_seed_initial_correspondence()
 	reputation = 50
 
 
