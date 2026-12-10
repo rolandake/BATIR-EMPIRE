@@ -602,9 +602,7 @@ func _build_office() -> void:
 		passage_sign.rotation.y = PI * 0.5
 		passage_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(passage_sign)
-	else:
-		_add_box("Right half wall", Vector3(9.0, 1.2, 0), Vector3(0.25, 2.4, 14), WALL_MAT)
-	_add_box("Expansion floor", Vector3(13.0, -0.18, 0), Vector3(8.0, 0.35, 14), FLOOR_MAT) if office_expansion_level > 0 else null
+		_add_box("Expansion floor", Vector3(13.0, -0.18, 0), Vector3(8.0, 0.35, 14), FLOOR_MAT)
 		_add_box("Expansion rear wall", Vector3(13.0, 2.0, -7.0), Vector3(8.0, 4.2, 0.25), WALL_MAT)
 		_add_box("Expansion outer wall", Vector3(17.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
 		_add_box("Expansion glass frontage", Vector3(16.84, 2.3, 2.4), Vector3(0.06, 2.2, 5.0), GLASS_MAT)
@@ -616,6 +614,8 @@ func _build_office() -> void:
 		expansion_sign.position = Vector3(13.0, 3.4, -6.72)
 		expansion_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(expansion_sign)
+	else:
+		_add_box("Right half wall", Vector3(9.0, 1.2, 0), Vector3(0.25, 2.4, 14), WALL_MAT)
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
