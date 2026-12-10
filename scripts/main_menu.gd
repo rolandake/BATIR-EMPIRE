@@ -847,6 +847,12 @@ func _show_office_market() -> void:
 			if office_expansion_under_construction:
 				_add_office_market_preview(layout, "OfficeRenovation", office_expansion_days_remaining)
 				_add_label(layout, "CHANTIER EN COURS • " + str(office_expansion_days_remaining) + " jour(s) restant(s)", 16, Color("#E5A13A"))
+				var construction_progress := ProgressBar.new()
+				construction_progress.min_value = 0
+				construction_progress.max_value = OFFICE_EXPANSION_DURATION_DAYS
+				construction_progress.value = OFFICE_EXPANSION_DURATION_DAYS - office_expansion_days_remaining
+				construction_progress.custom_minimum_size = Vector2(0, 18)
+				layout.add_child(construction_progress)
 				_add_label(layout, "L’extension est en travaux. La nouvelle aile et ses postes seront accessibles à la livraison.", 13, TEXT_MUTED)
 			else:
 				_add_label(layout, "Agrandis les locaux pour installer davantage de postes, organiser les services et accueillir une équipe plus importante.", 13, TEXT_MUTED)
@@ -1008,6 +1014,8 @@ func _show_office_3d() -> void:
 
 	var hint := Label.new()
 	hint.text = "Trésorerie : " + _format_money(cash_balance) + "  •  Jour " + str(game_day) + "  •  Réputation " + str(reputation) + "/100"
+	if office_expansion_under_construction:
+		hint.text += "  •  Travaux du siège : " + str(office_expansion_days_remaining) + " j"
 	hint.position = Vector2(30, 62)
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color("#FFFFFF"))
