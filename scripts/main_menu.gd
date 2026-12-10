@@ -1257,7 +1257,7 @@ func _show_company_dashboard() -> void:
 	_add_button(layout, "MON PATRIMOINE PERSONNEL", _show_personal_assets, true)
 	_add_button(layout, "MES RELATIONS & MON RÉSEAU", _show_relationships, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard)
-	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_site_3d, true)
+	_add_button(layout, "VISITER UN CHANTIER EN 3D", _show_active_site_3d, true)
 	_add_label(layout, "TON PREMIER OBJECTIF", 13, ACCENT)
 	_add_label(layout, "Structurer ton entreprise", 22)
 	_add_label(layout, "Tu as créé ton entreprise. Constitue ton équipe, décroche tes premiers marchés et prépare-toi à piloter leur exécution.", 15, TEXT_MUTED)
@@ -1709,13 +1709,18 @@ func _apply_city_purchase(action_id: String, amount: int) -> void:
 					balance.text = "Compte personnel : " + _format_money(personal_cash_balance) + "  •  Achat confirmé"
 
 
+func _show_active_site_3d() -> void:
+	current_site_project_index = -1
+	for i in range(projects.size()):
+		if int(projects[i].get("phase", 0)) < PROJECT_PHASES.size():
+			current_site_project_index = i
+			break
+	_show_site_3d()
+
+
 func _show_site_3d() -> void:
-	if current_site_project_index < 0 or current_site_project_index >= projects.size() or int(projects[current_site_project_index].get("phase", 0)) >= PROJECT_PHASES.size():
+	if current_site_project_index < 0 or current_site_project_index >= projects.size():
 		current_site_project_index = -1
-		for i in range(projects.size()):
-			if int(projects[i].get("phase", 0)) < PROJECT_PHASES.size():
-				current_site_project_index = i
-				break
 	_clear_screen()
 	var viewport_container := SubViewportContainer.new()
 	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
