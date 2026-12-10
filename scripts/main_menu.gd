@@ -1003,9 +1003,12 @@ func _show_ceo_case(case_id: String) -> void:
 		if status.begins_with("Étude prête"):
 			_add_label(layout, "Estimation du bureau d'études : " + _format_money(int(case_item.get("quote_amount", 0))), 18, ACCENT)
 			_add_button(layout, "ENVOYER LE DEVIS AU CLIENT", Callable(self, "_send_client_quote").bind(case_id))
+			_add_button(layout, "PROPOSER UN GESTE COMMERCIAL DE 5 %", Callable(self, "_send_discounted_client_quote").bind(case_id), true)
 			_add_button(layout, "DEMANDER UNE RÉVISION DE L'ÉTUDE", Callable(self, "_request_case_revision").bind(case_id), true)
 		else:
 			_add_button(layout, "CONFIER L'ÉTUDE AU BUREAU D'ÉTUDES", Callable(self, "_commission_client_study").bind(case_id))
+			if status == "Sur le bureau du PDG" or status.begins_with("Sur le bureau du PDG"):
+				_add_button(layout, "PLANIFIER UNE VISITE TECHNIQUE", Callable(self, "_request_client_site_visit").bind(case_id), true)
 		_add_button(layout, "DÉCLINER LA DEMANDE DU CLIENT", Callable(self, "_decline_case").bind(case_id), true)
 	else:
 		_add_button(layout, "RÉPONDRE OFFICIELLEMENT ET CLÔTURER", Callable(self, "_resolve_ceo_case").bind(case_id, "Réponse officielle envoyée"))
@@ -1043,6 +1046,41 @@ func _request_case_revision(case_id: String) -> void:
 		case_item["status"] = "Révision de l'étude demandée"
 		case_item["due_day"] = game_day + 7
 		incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _request_client_site_visit(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		_show_correspondence_center()
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	case_item["status"] = "Visite technique planifiée"
+	case_item["due_day"] = game_day + 3
+	case_item["response"] = "La direction a demandé une visite du site pour vérifier les accès, les contraintes et les besoins avant de lancer le chiffrage."
+	incoming_cases[index] = case_item
+	_save_game()
+	_show_correspondence_center()
+
+
+func _send_discounted_client_quote(case_id: String) -> void:
+	var index := _find_case_index(case_id)
+	if index < 0:
+		_show_correspondence_center()
+		return
+	var case_item: Dictionary = incoming_cases[index]
+	var base_quote := int(case_item.get("quote_amount", 0))
+	if base_quote <= 0:
+		_show_ceo_case(case_id)
+		return
+	var discount := int(round(float(base_quote) * 0.05 / 5000.0)) * 5000
+	case_item["quote_amount"] = maxi(base_quote - discount, 0)
+	case_item["commercial_discount"] = discount
+	case_item["status"] = "Devis négocié transmis au client"
+	case_item["due_day"] = game_day + 7
+	case_item["response"] = "La direction a accordé un geste commercial de 5 % (" + _format_money(discount) + "). La marge prévisionnelle est réduite ; le client doit confirmer."
+	incoming_cases[index] = case_item
 	_save_game()
 	_show_correspondence_center()
 
@@ -1092,15 +1130,21 @@ func _process_incoming_cases() -> void:
 			continue
 		var status := str(case_item.get("status", ""))
 		var case_type := str(case_item.get("type", ""))
-		if status.begins_with("Étude en cours") or status == "Révision de l'étude demandée":
+		if status == "Visite technique planifiée":
+			case_item["status"] = "Visite effectuée • sur le bureau du PDG"
+			case_item["response"] = "La visite technique est terminée. Les contraintes d’accès, les besoins du client et les conditions du site sont consignés ; la direction peut lancer l’étude."
+			case_item["due_day"] = 0
+		elif status.begins_with("Étude en cours") or status == "Révision de l'étude demandée":
 			var budget := int(case_item.get("budget", 0))
 			var estimate := int(round(float(budget) * randf_range(0.94, 1.10) / 50000.0)) * 50000
 			case_item["quote_amount"] = estimate
 			case_item["status"] = "Étude prête • sur le bureau du PDG"
 			case_item["response"] = "Le bureau d'études a terminé l'analyse technique et transmis une estimation. La direction doit valider le devis."
 			case_item["due_day"] = 0
-		elif status == "Devis transmis au client":
+		elif status == "Devis transmis au client" or status == "Devis négocié transmis au client":
 			var acceptance_chance := clampf(0.52 + float(reputation) * 0.003, 0.52, 0.84)
+			if status == "Devis négocié transmis au client":
+				acceptance_chance = minf(acceptance_chance + 0.10, 0.90)
 			if randf() <= acceptance_chance:
 				case_item["status"] = "Contrat signé • chantier créé"
 				case_item["response"] = "Le client accepte le devis. Le contrat est enregistré et l'avance de démarrage est créditée."
@@ -1123,7 +1167,11 @@ func _generate_periodic_incoming_case() -> void:
 	var choices := [
 		{"type":"client_question","source":"Appel au standard","contact":"Entreprise Nouvelle Route","subject":"Demande de rendez-vous commercial","details":"Un responsable souhaite rencontrer la direction pour présenter un projet de réhabilitation.", "budget":0, "department":"Administration", "priority":"Normale"},
 		{"type":"ministry","source":"Courrier administratif","contact":"Direction des marchés publics","subject":"Transmission d'une note d'information","details":"Une note officielle demande à l'entreprise de confirmer ses coordonnées et ses domaines de compétence.", "budget":0, "department":"Administration", "priority":"Haute"},
-		{"type":"client_project","source":"Visite spontanée au siège","contact":"M. Kouassi","subject":"Projet de construction d'un immeuble résidentiel","details":"Le client souhaite une étude de faisabilité, un devis estimatif et un calendrier prévisionnel.", "budget":48000000, "department":"Bureau d'études", "priority":"Haute"}
+		{"type":"client_project","source":"Visite spontanée au siège","contact":"M. Kouassi","subject":"Projet de construction d'un immeuble résidentiel R+4","details":"Construction de logements avec parking, réseaux, cages d’escalier et finitions. Le client demande une étude de faisabilité, un devis détaillé et un calendrier.", "budget":48000000, "department":"Bureau d'études", "priority":"Haute"},
+		{"type":"client_project","source":"Rendez-vous commercial au siège","contact":"Mme N’Guessan • Logis Ivoire","subject":"Construction d’un entrepôt logistique","details":"Étude et réalisation d’un entrepôt avec dallage industriel, charpente métallique, quais de livraison et aire de manœuvre pour poids lourds.", "budget":72000000, "department":"Bureau d'études", "priority":"Haute"},
+		{"type":"client_project","source":"Recommandation d’un ancien client","contact":"M. Diabaté • Groupe Scolaire Les Pionniers","subject":"Extension et réhabilitation d’un établissement scolaire","details":"Ajout de quatre salles de classe, réfection des sanitaires, mise aux normes électriques et reprise de la cour.", "budget":26500000, "department":"Bureau d'études", "priority":"Normale"},
+		{"type":"client_project","source":"Appel d’un promoteur immobilier","contact":"Mme Koné • Habitat Moderne","subject":"Construction d’un ensemble de 12 logements","details":"Réalisation de douze logements, VRD, clôture, assainissement et espaces communs. Le promoteur souhaite comparer plusieurs propositions techniques et financières.", "budget":89500000, "department":"Bureau d'études", "priority":"Haute"},
+		{"type":"client_project","source":"Visite d’un représentant communal","contact":"M. Yao • Commune de Nombasa","subject":"Réhabilitation d’un marché couvert","details":"Réfection de la couverture, réorganisation des étals, drainage des eaux pluviales et sécurisation des installations électriques.", "budget":38500000, "department":"Bureau d'études", "priority":"Haute"}
 	]
 	var chosen: Dictionary = choices[randi_range(0, choices.size() - 1)]
 	_add_incoming_case(str(chosen["type"]), str(chosen["source"]), str(chosen["contact"]), str(chosen["subject"]), str(chosen["details"]), int(chosen["budget"]), str(chosen["department"]), str(chosen["priority"]))
