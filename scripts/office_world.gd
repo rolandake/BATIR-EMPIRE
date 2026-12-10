@@ -586,6 +586,17 @@ func _build_office() -> void:
 	if int(office_inventory.get("whiteboard", 0)) > 0:
 		_add_whiteboard(Vector3(7.8, 0, -2.0))
 		_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "board", Vector3(6.6, 0, -2.0), PI / 2.0)
+	if int(office_inventory.get("canteen", 0)) > 0:
+		_build_canteen()
+	if int(office_inventory.get("printer", 0)) > 0:
+		_add_box("Multifunction printer", Vector3(-7.0, 0.65, -3.0), Vector3(0.8, 0.8, 0.65), Color("#D5D8DA"))
+		_add_box("Printer control panel", Vector3(-7.0, 1.08, -2.72), Vector3(0.3, 0.12, 0.04), DARK_MAT)
+	if int(office_inventory.get("server", 0)) > 0:
+		_add_box("Network server rack", Vector3(7.5, 1.0, -5.7), Vector3(0.8, 2.0, 0.7), DARK_MAT)
+		for led in range(3):
+			_add_box("Server status light", Vector3(7.12 + float(led) * 0.12, 1.55, -5.32), Vector3(0.05, 0.05, 0.025), Color("#65C99A"))
+	if int(office_inventory.get("workstation_pro", 0)) > 0:
+		_add_box("Advanced workstation", Vector3(5.0, 0.78, -4.5), Vector3(2.2, 0.14, 1.15), Color("#394B5C"))
 	for i in range(mini(int(office_inventory.get("plant", 0)), 4)):
 		_add_plant(Vector3(-7.5 + float(i % 2) * 14.7, 0, 5.7 - float(i / 2) * 1.8))
 
@@ -819,6 +830,20 @@ func _add_box(label: String, position: Vector3, dimensions: Vector3, color: Colo
 	mesh_instance.material_override = _material(color)
 	add_child(mesh_instance)
 	return mesh_instance
+
+func _build_canteen() -> void:
+	# Petit espace de pause distinct du plateau de travail.
+	_add_box("Canteen table", Vector3(5.2, 0.78, 5.0), Vector3(3.4, 0.14, 1.6), WOOD_MAT)
+	for x in [4.0, 6.4]:
+		for z in [4.5, 5.5]:
+			_add_box("Canteen table leg", Vector3(x, 0.38, z), Vector3(0.1, 0.76, 0.1), DARK_MAT)
+	for x in [4.0, 6.4]:
+		for z in [3.9, 6.1]:
+			_add_chair(Vector3(x, 0, z))
+	_add_box("Canteen counter", Vector3(7.7, 0.95, 5.4), Vector3(1.8, 1.8, 0.75), Color("#D1D5D8"))
+	_add_box("Water dispenser", Vector3(7.7, 1.95, 5.4), Vector3(0.42, 0.45, 0.42), Color("#8EB6C5"))
+	_add_interaction("Réfectoire • prendre une pause", Vector3(5.2, 0, 6.0), "canteen", Vector3(5.2, 0, 5.0), 0.0)
+
 
 func _add_desk_structure(position: Vector3) -> void:
 	_add_box("Desk top", position + Vector3(0, 0.78, 0), Vector3(2.2, 0.14, 1.15), WOOD_MAT)
