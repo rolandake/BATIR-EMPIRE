@@ -163,6 +163,18 @@ class MarketPreview extends Control:
 		# Glass partitions frame three visible work areas.
 		draw_rect(Rect2(w * 0.36, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
 		draw_rect(Rect2(w * 0.64, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
+		if market_type == "OfficeRenovation":
+			# Chantier d’extension : poteaux, échafaudage, matériaux et silhouettes d’ouvriers.
+			for x in [w * 0.40, w * 0.58, w * 0.76]:
+				draw_rect(Rect2(x, h * 0.24, w * 0.018, h * 0.48), Color("#A7AAA7"))
+				draw_rect(Rect2(x - w * 0.035, h * 0.30, w * 0.10, h * 0.018), Color("#D99A35"))
+				draw_rect(Rect2(x - w * 0.035, h * 0.48, w * 0.10, h * 0.018), Color("#D99A35"))
+			for i in range(2):
+				var px := w * (0.48 + float(i) * 0.20)
+				draw_circle(Vector2(px, h * 0.64), h * 0.025, Color("#B9825B"))
+				draw_rect(Rect2(px - w * 0.012, h * 0.67, w * 0.024, h * 0.10), Color("#E5A13A"))
+			draw_rect(Rect2(w * 0.22, h * 0.76, w * 0.18, h * 0.06), Color("#C8B99B"))
+			return
 		if seed_value % 4 == 0 or seed_value % 4 == 1:
 			# Individual desk and monitor.
 			draw_rect(Rect2(w * 0.16, h * 0.30, w * 0.16, h * 0.12), Color("#956A48"))
