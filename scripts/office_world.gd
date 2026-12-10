@@ -51,6 +51,9 @@ var reception_enabled := false
 var reception_phone_indicator: MeshInstance3D
 var reception_call_ready := false
 var next_reception_call := 8.0
+var reception_mail_indicator: MeshInstance3D
+var reception_mail_ready := false
+var next_reception_mail := 15.0
 
 func _ready() -> void:
 	_build_environment()
@@ -93,6 +96,10 @@ func _process(delta: float) -> void:
 		reception_call_ready = true
 	if reception_phone_indicator != null:
 		reception_phone_indicator.visible = reception_call_ready and fposmod(elapsed, 0.9) < 0.48
+	if reception_enabled and not reception_mail_ready and elapsed >= next_reception_mail:
+		reception_mail_ready = true
+	if reception_mail_indicator != null:
+		reception_mail_indicator.visible = reception_mail_ready and fposmod(elapsed, 1.1) < 0.58
 	if receptionist != null:
 		_animate_person(receptionist, elapsed * 1.35, 0.06)
 		var concierge_limbs: Array = receptionist.get_meta("limbs", [])
@@ -763,6 +770,11 @@ func _build_office() -> void:
 	_add_box("Reception telephone display", Vector3(-7.18, 1.45, 4.42), Vector3(0.19, 0.025, 0.11), GLASS_MAT)
 	_add_box("Reception telephone handset", Vector3(-7.18, 1.51, 4.34), Vector3(0.36, 0.07, 0.08), Color("#171B20"))
 	reception_phone_indicator = _add_box("Incoming call amber indicator", Vector3(-7.02, 1.49, 4.48), Vector3(0.055, 0.035, 0.055), GOLD_MAT)
+	_add_box("Official mail tray", Vector3(-5.35, 1.37, 4.48), Vector3(0.48, 0.10, 0.34), DARK_MAT)
+	_add_box("Official envelope", Vector3(-5.35, 1.44, 4.46), Vector3(0.34, 0.025, 0.24), Color("#E7E1D3"))
+	_add_box("Official envelope seal", Vector3(-5.35, 1.46, 4.46), Vector3(0.06, 0.018, 0.06), GOLD_MAT)
+	reception_mail_indicator = _add_box("Official mail amber indicator", Vector3(-5.08, 1.48, 4.54), Vector3(0.055, 0.035, 0.055), GOLD_MAT)
+	next_reception_mail = elapsed + 15.0
 	next_reception_call = elapsed + 8.0
 	_add_chair(Vector3(-4.2, 0, 3.75))
 	_add_chair(Vector3(-4.2, 0, 5.35))
@@ -770,6 +782,7 @@ func _build_office() -> void:
 	receptionist.rotation.y = 0.0
 	_add_interaction("Concierge • accueil et orientation", Vector3(-4.55, 0, 4.65), "reception", Vector3(-4.9, 0, 4.65), -PI / 2.0)
 	_add_interaction("Téléphone • appels entrants", Vector3(-7.15, 0, 4.65), "reception_call", Vector3(-7.5, 0, 5.45), PI)
+	_add_interaction("Courrier officiel • notes et documents", Vector3(-5.35, 0, 4.65), "reception_mail", Vector3(-5.0, 0, 5.45), PI)
 	var reception_sign := Label3D.new()
 	reception_sign.text = company_display_name.to_upper() + " • ACCUEIL"
 	reception_sign.font_size = 25
@@ -964,6 +977,24 @@ func interact() -> String:
 		action_state = "talking"
 		engaged_worker = receptionist
 		return "Concierge : Bonjour Monsieur. Je m’occupe des visiteurs et des appels. Les demandes simples sont traitées par les services ; les projets importants et les courriers officiels sont transmis à votre bureau."
+	if kind == "reception_mail":
+		if not reception_mail_ready:
+			return "Concierge : Aucun nouveau courrier officiel n'est arrivé. Je vous remettrai les prochaines notes dès leur réception."
+		reception_mail_ready = false
+		next_reception_mail = elapsed + 50.0
+		var official_case := {
+			"type": "ministry",
+			"source": "Courrier officiel remis à la conciergerie",
+			"contact": "Ministère des Infrastructures de Kandora",
+			"subject": "Note officielle • demande de références de l'entreprise",
+			"details": "Un courrier officiel du ministère demande la présentation des références, des moyens humains et des capacités techniques de l'entreprise. Le dossier doit être examiné par la direction avant toute réponse.",
+			"budget": 0,
+			"department": "Administration",
+			"priority": "Haute"
+		}
+		reception_case_received.emit(official_case)
+		action_state = "talking"
+		return "Concierge : Nous venons de recevoir une note officielle du Ministère des Infrastructures. Je l'ai enregistrée et je vous la transmets pour examen et réponse."
 	if kind == "reception_call":
 		if not reception_call_ready:
 			return "Concierge : La ligne est calme pour le moment. Je vous signalerai le prochain appel entrant."
