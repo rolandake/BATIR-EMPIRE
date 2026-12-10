@@ -35,6 +35,8 @@ var personal_car_wheels: Array[Node3D] = []
 var driving_speed := 0.0
 var office_inventory: Dictionary = {}
 var office_expansion_level := 0
+var expansion_under_construction := false
+var expansion_days_remaining := 0
 var hired_staff_data: Array = []
 
 func _ready() -> void:
@@ -57,6 +59,10 @@ func set_office_inventory(value: Dictionary) -> void:
 
 func set_office_expansion_level(value: int) -> void:
 	office_expansion_level = clampi(value, 0, 1)
+
+func set_expansion_construction_status(active: bool, days_remaining: int) -> void:
+	expansion_under_construction = active
+	expansion_days_remaining = maxi(days_remaining, 0)
 
 func set_hired_staff(value: Array) -> void:
 	hired_staff_data = value.duplicate(true)
@@ -627,6 +633,8 @@ func _build_office() -> void:
 		add_child(expansion_sign)
 	else:
 		_add_box("Right half wall", Vector3(9.0, 1.2, 0), Vector3(0.25, 2.4, 14), WALL_MAT)
+		if expansion_under_construction:
+			_build_expansion_construction_site()
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
@@ -991,6 +999,27 @@ func _surface_material(color: Color, roughness: float, metallic: float, transpar
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	return material
+
+
+func _build_expansion_construction_site() -> void:
+	# Aile en chantier : fondations, poteaux, échafaudage et matériaux restent visibles sans toiture.
+	_add_box("Expansion worksite slab", Vector3(13.0, -0.02, 0), Vector3(8.0, 0.18, 14), Color("#9B9B93"))
+	for x in [9.8, 13.0, 16.2]:
+		for z in [-5.5, 0.0, 5.5]:
+			_add_box("Expansion concrete column", Vector3(x, 1.65, z), Vector3(0.32, 3.3, 0.32), Color("#B7B8B2"))
+	for x in [9.8, 13.0, 16.2]:
+		_add_box("Expansion unfinished beam", Vector3(x, 3.35, -5.5), Vector3(0.32, 0.32, 11.0), Color("#A9AAA4"))
+	for x in [10.0, 12.6, 15.2]:
+		for y in [0.9, 2.0, 3.1]:
+			_add_box("Expansion scaffold horizontal", Vector3(x, y, 6.35), Vector3(2.6, 0.07, 0.07), Color("#D59B3E"))
+		_add_box("Expansion scaffold upright", Vector3(x - 1.2, 1.8, 6.35), Vector3(0.07, 3.6, 0.07), DARK_MAT)
+		_add_box("Expansion scaffold upright", Vector3(x + 1.2, 1.8, 6.35), Vector3(0.07, 3.6, 0.07), DARK_MAT)
+	_add_box("Cement bags pallet", Vector3(11.0, 0.28, 3.8), Vector3(1.5, 0.5, 0.9), Color("#C8B99B"))
+	_add_box("Sand stack", Vector3(14.7, 0.32, 4.2), Vector3(1.8, 0.55, 1.3), Color("#C6A66F"))
+	_add_box("Construction tool chest", Vector3(15.8, 0.45, -3.8), Vector3(0.9, 0.8, 0.7), Color("#D79B35"))
+	_add_staff("Ouvrier maçon", Color("#9A694B"), Color("#E2A12F"), Vector3(11.0, 0, 2.0), [Vector3(11.0,0,2.0), Vector3(12.3,0,3.0)], 0.8, 0.4)
+	_add_staff("Ouvrier chantier", Color("#B67C58"), Color("#D66D3B"), Vector3(14.2, 0, 1.0), [Vector3(14.2,0,1.0), Vector3(15.2,0,2.5)], 0.7, 2.1)
+
 
 func _add_office_wall_sign(label_text: String, position: Vector3, width: float, accent: Color) -> void:
 	_add_box("Department sign backing " + label_text, position, Vector3(width, 0.58, 0.12), DARK_MAT)
