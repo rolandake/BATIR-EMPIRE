@@ -610,8 +610,7 @@ func _build_office() -> void:
 		# L'extension reçoit son propre éclairage pour éviter une aile visuellement sombre.
 		for light_index in range(2):
 			var light_x := 10.5 + float(light_index) * 4.0
-			_add_box("Expansion recessed ceiling light %d" % light_index, Vector3(light_x, 3.91, -0.4), Vector3(1.35, 0.045, 0.34), Color("#F7E9C8"))
-			var expansion_light := OmniLight3D.new()
+				var expansion_light := OmniLight3D.new()
 			expansion_light.name = "Expansion warm ceiling light %d" % light_index
 			expansion_light.position = Vector3(light_x, 3.65, -0.4)
 			expansion_light.light_color = Color("#FFE6BF")
@@ -636,12 +635,8 @@ func _build_office() -> void:
 	_add_office_wall_sign("ÉTUDES & TECHNIQUE", Vector3(-0.65, 3.18, -6.82), 3.7, Color("#78AFC2"))
 	_add_office_wall_sign("RÉUNIONS & PROJETS", Vector3(5.45, 3.18, -6.82), 4.5, Color("#91B99A"))
 	# Finitions architecturales et éclairage intégré du siège.
-	_add_box("Ceiling soffit", Vector3(0, 4.05, 0), Vector3(18, 0.18, 14), Color("#C7CDD0"))
-	_add_box("Ceiling perimeter trim front", Vector3(0, 3.88, 6.72), Vector3(18, 0.12, 0.16), Color("#89949A"))
-	_add_box("Ceiling perimeter trim rear", Vector3(0, 3.88, -6.72), Vector3(18, 0.12, 0.16), Color("#89949A"))
 	for light_index in range(4):
 		var light_x := -6.0 + float(light_index) * 4.0
-		_add_box("Recessed ceiling light %d" % light_index, Vector3(light_x, 3.91, -0.4), Vector3(1.35, 0.045, 0.34), Color("#F7E9C8"))
 		var office_light := OmniLight3D.new()
 		office_light.name = "Warm office ceiling light %d" % light_index
 		office_light.position = Vector3(light_x, 3.65, -0.4)
@@ -800,12 +795,12 @@ func _build_office() -> void:
 
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
-	follow_camera.position = Vector3(0, 5.2, 7.4)
+	follow_camera.position = Vector3(0, 15.5, 14.5)
 	follow_camera.fov = 62.0
 	follow_camera.current = true
 	add_child(follow_camera)
-	follow_camera.global_position = player.global_position + Vector3(0, 5.2, 7.4)
-	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	follow_camera.global_position = player.global_position + Vector3(0, 15.5, 14.5)
+	follow_camera.look_at(player.global_position + Vector3(0, 0.6, 0), Vector3.UP)
 	status_label = Label3D.new()
 	status_label.text = "Approche-toi d’un poste pour interagir."
 	status_label.font_size = 32
@@ -817,9 +812,9 @@ func _build_camera() -> void:
 func _update_follow_camera(delta: float) -> void:
 	if follow_camera == null or player == null:
 		return
-	var desired := player.global_position + Vector3(0, 5.2, 7.4)
+	var desired := player.global_position + Vector3(0, 15.5, 14.5)
 	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
-	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	follow_camera.look_at(player.global_position + Vector3(0, 0.6, 0), Vector3.UP)
 
 func _add_interaction(label: String, position: Vector3, kind: String, action_position: Vector3, facing: float) -> void:
 	interaction_points.append({"label": label, "position": position, "kind": kind, "action_position": action_position, "facing": facing})
