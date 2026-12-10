@@ -48,6 +48,9 @@ var visitor_target_position := Vector3(-4.2, 0, 5.35)
 var next_visitor_arrival := 4.0
 var visitor_counter := 0
 var reception_enabled := false
+var reception_phone_indicator: MeshInstance3D
+var reception_call_ready := false
+var next_reception_call := 8.0
 
 func _ready() -> void:
 	_build_environment()
@@ -86,6 +89,10 @@ func _process(delta: float) -> void:
 		construction_mixer_drum.rotate_z(delta * 1.8)
 	if construction_hoist_load != null:
 		construction_hoist_load.position.y = 1.35 + sin(elapsed * 1.25) * 0.42
+	if reception_enabled and not reception_call_ready and elapsed >= next_reception_call:
+		reception_call_ready = true
+	if reception_phone_indicator != null:
+		reception_phone_indicator.visible = reception_call_ready and fposmod(elapsed, 0.9) < 0.48
 	if receptionist != null:
 		_animate_person(receptionist, elapsed * 1.35, 0.06)
 		var concierge_limbs: Array = receptionist.get_meta("limbs", [])
@@ -755,6 +762,8 @@ func _build_office() -> void:
 	_add_box("Reception telephone base", Vector3(-7.18, 1.38, 4.42), Vector3(0.34, 0.10, 0.26), DARK_MAT)
 	_add_box("Reception telephone display", Vector3(-7.18, 1.45, 4.42), Vector3(0.19, 0.025, 0.11), GLASS_MAT)
 	_add_box("Reception telephone handset", Vector3(-7.18, 1.51, 4.34), Vector3(0.36, 0.07, 0.08), Color("#171B20"))
+	reception_phone_indicator = _add_box("Incoming call amber indicator", Vector3(-7.02, 1.49, 4.48), Vector3(0.055, 0.035, 0.055), GOLD_MAT)
+	next_reception_call = elapsed + 8.0
 	_add_chair(Vector3(-4.2, 0, 3.75))
 	_add_chair(Vector3(-4.2, 0, 5.35))
 	receptionist = _create_person("Concierge • Accueil", Color("#A66F4D"), Color("#34485A"), Vector3(-6.2, 0, 3.55), 0.88)
@@ -762,7 +771,7 @@ func _build_office() -> void:
 	_add_interaction("Concierge • accueil et orientation", Vector3(-4.55, 0, 4.65), "reception", Vector3(-4.9, 0, 4.65), -PI / 2.0)
 	_add_interaction("Téléphone • appels entrants", Vector3(-7.15, 0, 4.65), "reception_call", Vector3(-7.5, 0, 5.45), PI)
 	var reception_sign := Label3D.new()
-	reception_sign.text = "ACCUEIL • CONCIERGERIE"
+	reception_sign.text = company_display_name.to_upper() + " • ACCUEIL"
 	reception_sign.font_size = 25
 	reception_sign.pixel_size = 0.006
 	reception_sign.modulate = GOLD_MAT
@@ -956,6 +965,10 @@ func interact() -> String:
 		engaged_worker = receptionist
 		return "Concierge : Bonjour Monsieur. Je m’occupe des visiteurs et des appels. Les demandes simples sont traitées par les services ; les projets importants et les courriers officiels sont transmis à votre bureau."
 	if kind == "reception_call":
+		if not reception_call_ready:
+			return "Concierge : La ligne est calme pour le moment. Je vous signalerai le prochain appel entrant."
+		reception_call_ready = false
+		next_reception_call = elapsed + 35.0
 		var call_case := {
 			"type": "client_question",
 			"source": "Appel téléphonique reçu à la conciergerie",
