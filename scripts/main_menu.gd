@@ -184,6 +184,9 @@ var office_equipment: Dictionary = {}
 var ceo_monthly_salary := 200000
 var bank_interest_rate := 0.02
 var bank_loan_ledger: Array = []
+var last_payroll_day := 1
+var last_interest_day := 1
+var salary_arrears := 0
 var tender_history: Array = []
 var market_opportunities: Array = []
 var market_refresh_day := 0
@@ -464,6 +467,10 @@ func _reset_new_game() -> void:
 	debt = 0
 	loan_repaid = 0
 	loan_repayment_ledger.clear()
+	last_payroll_day = 1
+	last_interest_day = 1
+	salary_arrears = 0
+	bank_loan_ledger.clear()
 	cash_balance = starting_cash
 	hired_candidates.clear()
 	office_property = ""
@@ -694,6 +701,7 @@ func _show_company_dashboard() -> void:
 	_add_label(stats, "Rémunération mensuelle du PDG : " + _format_money(ceo_monthly_salary), 13, TEXT_MUTED)
 	_add_label(stats, "Réfectoire : " + ("équipé" if int(office_equipment.get("canteen", 0)) > 0 else "non disponible"), 13, TEXT_MUTED)
 	_add_label(stats, "Dette bancaire : " + _format_money(debt), 15)
+	_add_label(stats, "Salaires en attente : " + _format_money(salary_arrears), 13, TEXT_MUTED)
 	_add_label(stats, "Réputation : " + str(reputation) + " / 100", 14)
 	_add_label(stats, "Mode : " + ("Carrière" if game_mode == "career" else "Libre"), 13, TEXT_MUTED)
 
@@ -1477,7 +1485,7 @@ func _show_bank() -> void:
 		var requested := int(amount)
 		var interest := int(round(float(requested) * bank_interest_rate))
 		_add_button(layout, "EMPRUNTER " + _format_money(requested) + " • intérêts initiaux " + _format_money(interest), Callable(self, "_request_bank_loan").bind(requested))
-	_add_label(layout, "Taux : 2 % par période de 30 jours. Les intérêts sont ajoutés à la dette à chaque échéance mensuelle. Le crédit doit être remboursé même si l’activité ralentit.", 12, TEXT_MUTED)
+	_add_label(layout, "Taux : 2 % composés par période complète de 30 jours. Les intérêts sont automatiquement ajoutés au capital restant dû.", 12, TEXT_MUTED)
 	if debt > 0:
 		_add_label(layout, "REMBOURSER LE PRÊT", 14, ACCENT)
 		_add_button(layout, "REMBOURSER 10 % DE LA DETTE", _repay_bank_ten_percent)
@@ -1494,7 +1502,10 @@ func _request_bank_loan(amount: int) -> void:
 	if amount <= 0:
 		return
 	var protected_reserve := maxi(_calculate_payroll() * 2 + ceo_monthly_salary * 2, 500000)
-	if debt > cash_balance + amount or cash_balance - _estimate_four_week_operating_cost() < -amount:
+	var projected_cash := cash_balance + amount
+	var monthly_interest := int(round(float(debt + amount) * bank_interest_rate))
+	if projected_cash < protected_reserve or projected_cash - _estimate_four_week_operating_cost() < monthly_interest:
+		_show_validation_error("Le crédit demandé ferait passer la trésorerie sous la réserve de sécurité ou rendrait les échéances trop lourdes.")
 		_show_bank()
 		return
 	var projected_debt := debt + amount
@@ -1894,7 +1905,7 @@ func _advance_calendar_week() -> void:
 		return
 	game_day += 7
 	_charge_office_rent_if_due()
-	_pay_ceo_monthly_salary()
+	_process_monthly_company_finances()
 	_process_personal_construction_events()
 	_process_client_payments()
 	if _process_deferred_story_events():
@@ -1903,14 +1914,32 @@ func _advance_calendar_week() -> void:
 	_show_finances()
 
 
-func _pay_ceo_monthly_salary() -> void:
-	if game_day <= 1 or game_day % 30 >= 7:
-		return
-	if cash_balance < ceo_monthly_salary:
-		return
-	cash_balance -= ceo_monthly_salary
-	personal_cash_balance += ceo_monthly_salary
-	bank_loan_ledger.append({"day":game_day,"type":"Rémunération mensuelle du PDG","amount":ceo_monthly_salary})
+func _process_monthly_company_finances() -> void:
+	# Paie centralisée : chaque salarié recruté est payé, même sans chantier actif.
+	while game_day - last_payroll_day >= 30:
+		last_payroll_day += 30
+		var staff_pay := _calculate_payroll()
+		var total_due := staff_pay + ceo_monthly_salary + salary_arrears
+		if total_due <= 0:
+			continue
+		if cash_balance >= total_due:
+			cash_balance -= total_due
+			personal_cash_balance += ceo_monthly_salary
+			salary_arrears = 0
+			if staff_pay > 0:
+				bank_loan_ledger.append({"day":game_day,"type":"Salaires mensuels du personnel","amount":staff_pay})
+				purchase_ledger.append({"day":game_day,"item":"Salaires mensuels du personnel","amount":staff_pay})
+			bank_loan_ledger.append({"day":game_day,"type":"Rémunération mensuelle du PDG","amount":ceo_monthly_salary})
+		else:
+			salary_arrears += total_due
+			bank_loan_ledger.append({"day":game_day,"type":"Salaires dus (trésorerie insuffisante)","amount":total_due})
+	# Intérêts composés automatiquement à chaque période complète de 30 jours.
+	while debt > 0 and game_day - last_interest_day >= 30:
+		last_interest_day += 30
+		var interest := int(round(float(debt) * bank_interest_rate))
+		if interest > 0:
+			debt += interest
+			bank_loan_ledger.append({"day":game_day,"type":"Intérêts bancaires capitalisés (2 %)","amount":interest,"debt":debt})
 	_save_game()
 
 
@@ -2326,6 +2355,9 @@ func _save_game() -> void:
 	config.set_value("game", "office_equipment", office_equipment)
 	config.set_value("game", "ceo_monthly_salary", ceo_monthly_salary)
 	config.set_value("game", "bank_loan_ledger", bank_loan_ledger)
+	config.set_value("game", "last_payroll_day", last_payroll_day)
+	config.set_value("game", "last_interest_day", last_interest_day)
+	config.set_value("game", "salary_arrears", salary_arrears)
 	config.set_value("game", "candidate_pool", CANDIDATES)
 	config.set_value("game", "recruitment_candidate_ids", recruitment_candidate_ids)
 	config.set_value("game", "tender_history", tender_history)
@@ -2405,6 +2437,9 @@ func _load_game() -> void:
 	office_equipment = config.get_value("game", "office_equipment", {})
 	ceo_monthly_salary = int(config.get_value("game", "ceo_monthly_salary", 200000))
 	bank_loan_ledger = config.get_value("game", "bank_loan_ledger", [])
+	last_payroll_day = int(config.get_value("game", "last_payroll_day", game_day))
+	last_interest_day = int(config.get_value("game", "last_interest_day", game_day))
+	salary_arrears = int(config.get_value("game", "salary_arrears", 0))
 	hired_candidates.clear()
 	for candidate_id in config.get_value("game", "hired_candidates", []):
 		hired_candidates.append(str(candidate_id))
@@ -3148,12 +3183,8 @@ func _advance_project_days(project_index: int) -> void:
 	if int(project.get("phase", 0)) >= PROJECT_PHASES.size():
 		_open_project(project_index)
 		return
+	# Les salaires sont réglés par la paie mensuelle de l’entreprise, sans double facturation par chantier.
 	var weekly_payroll := 0
-	var assigned_staff: Array = project.get("assigned_staff", [])
-	for staff_id in assigned_staff:
-		for candidate in CANDIDATES:
-			if str(candidate["id"]) == str(staff_id):
-				weekly_payroll += int(round(float(candidate["salary"]) * 7.0 / 30.0))
 	var weekly_equipment := 0
 	var weekly_fuel := 0
 	var assigned_equipment: Array = project.get("assigned_equipment", [])
