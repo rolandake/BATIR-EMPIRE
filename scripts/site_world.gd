@@ -34,6 +34,10 @@ var cement_stock_count := 0
 var delivery_sacks: Array[Dictionary] = []
 var delivery_active := false
 var delivery_elapsed := 0.0
+var project_title_label: Label3D
+var project_stage_label: Label3D
+var project_progress_fill: MeshInstance3D
+var project_phase_visuals: Array[Node3D] = []
 const DELIVERY_DURATION := 6.0
 const DAY_CYCLE_SECONDS := 240.0
 
@@ -232,6 +236,7 @@ func _build_site() -> void:
 	_add_worker("Conducteur d'engin", Color("#A56F50"), Color("#365B76"), Vector3(9.0, 0, 5.0), [Vector3(9.0, 0, 5.0), Vector3(11.0, 0, 4.0), Vector3(11.0, 0, 6.0)], 0.65, 4.5)
 	_build_work_activity()
 	_build_delivery_sacks()
+	_build_project_stage_visuals()
 	_add_interaction("Chef de chantier", Vector3(1.0, 0, 3.0), "foreman")
 	_add_interaction("Stock de matériaux", Vector3(5.0, 0, 7.0), "materials")
 	_add_interaction("Tableau d'avancement", Vector3(10.8, 0, 7.0), "board")
@@ -274,6 +279,101 @@ func _build_work_activity() -> void:
 
 func set_inventory_snapshot(cement_count: int) -> void:
 	cement_stock_count = maxi(cement_count, 0)
+
+
+func set_project_snapshot(title: String, phase_index: int, progress_percent: int, contract_amount: int, client_name: String) -> void:
+	var phase_names := ["Installation et terrassements", "Gros œuvre et structure", "Second œuvre et réseaux", "Finitions et réception", "Réception terminée"]
+	var safe_phase := clampi(phase_index, 0, PROJECT_STAGE_NAMES.size() - 1)
+	if project_title_label != null:
+		project_title_label.text = title.left(34)
+	if project_stage_label != null:
+		project_stage_label.text = phase_names[safe_phase] + " • " + str(clampi(progress_percent, 0, 100)) + " %\n" + client_name.left(34) + " • Marché " + _format_site_money(contract_amount)
+	for i in range(project_phase_visuals.size()):
+		project_phase_visuals[i].visible = i == mini(safe_phase, project_phase_visuals.size() - 1)
+	if status_label != null:
+		status_label.text = "CHANTIER : " + title.left(28) + " • " + str(clampi(progress_percent, 0, 100)) + " %"
+
+
+const PROJECT_STAGE_NAMES := ["Installation", "Structure", "Réseaux", "Finitions", "Réception"]
+
+
+func _format_site_money(amount: int) -> String:
+	if amount >= 1000000000:
+		return str(snappedf(float(amount) / 1000000000.0, 0.1)) + " mm"
+	if amount >= 1000000:
+		return str(snappedf(float(amount) / 1000000.0, 0.1)) + " M"
+	return str(snappedf(float(amount) / 1000.0, 0.1)) + " k"
+
+
+func _build_project_stage_visuals() -> void:
+	# A compact four-bay display beside the site board makes the selected contract phase visible in 3D.
+	var board := Node3D.new()
+	board.name = "Live project progress board"
+	board.position = Vector3(12.0, 0.0, 7.0)
+	add_child(board)
+	var backing := MeshInstance3D.new()
+	var backing_mesh := BoxMesh.new()
+	backing_mesh.size = Vector3(0.18, 2.8, 2.5)
+	backing.mesh = backing_mesh
+	backing.position = Vector3(0, 1.55, 0)
+	backing.material_override = _material(Color("#26323B"))
+	board.add_child(backing)
+	project_title_label = Label3D.new()
+	project_title_label.text = "CHANTIER EN COURS"
+	project_title_label.font_size = 24
+	project_title_label.pixel_size = 0.008
+	project_title_label.modulate = Color("#F2B544")
+	project_title_label.position = Vector3(0.12, 2.35, -0.72)
+	project_title_label.rotation.y = PI * 0.5
+	board.add_child(project_title_label)
+	project_stage_label = Label3D.new()
+	project_stage_label.text = "En attente d’un marché"
+	project_stage_label.font_size = 18
+	project_stage_label.pixel_size = 0.008
+	project_stage_label.modulate = Color("#F4F5F2")
+	project_stage_label.position = Vector3(0.12, 1.45, -0.72)
+	project_stage_label.rotation.y = PI * 0.5
+	board.add_child(project_stage_label)
+	var stage_names := ["Installation / terrassement", "Gros œuvre / structure", "Réseaux / second œuvre", "Finitions / réception"]
+	for stage_index in range(4):
+		var stage_root := Node3D.new()
+		stage_root.name = "Stage display " + stage_names[stage_index]
+		stage_root.position = Vector3(-7.0 + float(stage_index) * 4.5, 0.0, -8.0)
+		add_child(stage_root)
+		project_phase_visuals.append(stage_root)
+		match stage_index:
+			0:
+				_add_box_to(stage_root, "Excavation cut", Vector3(0, 0.08, 0), Vector3(3.0, 0.16, 2.4), Color("#66513C"))
+				_add_box_to(stage_root, "Earth pile", Vector3(0.8, 0.42, -0.4), Vector3(1.2, 0.65, 0.8), Color("#A8875F"))
+				_add_box_to(stage_root, "Survey stake", Vector3(-0.8, 0.6, 0.5), Vector3(0.08, 1.2, 0.08), GOLD)
+			1:
+				for x in [-0.9, 0.9]:
+					_add_box_to(stage_root, "Concrete column sample", Vector3(x, 1.25, 0), Vector3(0.28, 2.5, 0.28), CONCRETE)
+				_add_box_to(stage_root, "Formwork beam", Vector3(0, 2.45, 0), Vector3(2.2, 0.22, 0.35), Color("#98734F"))
+				for x in [-0.7, -0.35, 0, 0.35, 0.7]:
+					_add_box_to(stage_root, "Rebar", Vector3(x, 1.6, 0.6), Vector3(0.045, 2.8, 0.045), STEEL)
+			2:
+				_add_box_to(stage_root, "Service wall", Vector3(0, 1.1, 0), Vector3(2.8, 2.2, 0.18), Color("#D5D2C7"))
+				_add_box_to(stage_root, "Pipe run", Vector3(0, 0.45, 0.35), Vector3(2.6, 0.14, 0.14), Color("#4E9A9B"))
+				_add_box_to(stage_root, "Electrical panel", Vector3(0.8, 1.15, 0.2), Vector3(0.42, 0.72, 0.16), STEEL)
+			3:
+				_add_box_to(stage_root, "Finished facade", Vector3(0, 1.25, 0), Vector3(2.8, 2.5, 0.22), Color("#D8D6CE"))
+				for x in [-0.75, 0.0, 0.75]:
+					_add_box_to(stage_root, "Finished window", Vector3(x, 1.45, 0.14), Vector3(0.48, 0.95, 0.06), Color("#5F8799"))
+				_add_box_to(stage_root, "Entrance door", Vector3(0, 0.65, 0.15), Vector3(0.55, 1.3, 0.06), WOOD_MAT)
+		stage_root.visible = stage_index == 0
+
+
+func _add_box_to(parent: Node3D, label: String, position: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	item.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	item.mesh = mesh
+	item.position = position
+	item.material_override = _material(color)
+	parent.add_child(item)
+	return item
 
 func _build_delivery_sacks() -> void:
 	# Twenty individual sack meshes allow the visible load to match the saved quantity.
