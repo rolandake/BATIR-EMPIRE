@@ -1,0 +1,40 @@
+name: Keep newest Android test artifact
+
+on:
+  push:
+    branches:
+      - maintenance/cleanup-old-test-artifacts
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete older duplicate Android test artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifacts="$(gh api --paginate "repos/$GH_REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "BATIR-EMPIRE-Android-test") | [.id, .created_at] | @tsv' | sort -k2,2r)"
+          if [[ -z "$artifacts" ]]; then
+            echo "No matching artifacts found."
+            exit 0
+          fi
+          keep_id="$(printf '%s\n' "$artifacts" | head -n 1 | cut -f1)"
+          echo "Keeping newest BATIR-EMPIRE-Android-test: $keep_id"
+          deleted=0
+          while IFS=$'\t' read -r artifact_id created_at; do
+            [[ -z "$artifact_id" || "$artifact_id" == "$keep_id" ]] && continue
+            echo "Deleting older artifact $artifact_id ($created_at)"
+            if gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$artifact_id"; then
+              deleted=$((deleted + 1))
+            else
+              echo "Unable to delete $artifact_id; continuing."
+            fi
+          done <<< "$artifacts"
+          echo "Deleted $deleted older artifacts. Newest retained."
