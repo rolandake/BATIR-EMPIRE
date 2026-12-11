@@ -5,3 +5,4 @@ HQ-PROC-01,Siège procédural,Quartier général et bureaux,Original procedural,
 CHAR-RIG-01,Personnage humanoïde riggé original,Dirigeant principal,To produce or source,Not selected,To verify before use,To record,assets/characters/,Pending,Not started
 CHAR-ANIM-01,Animations humanoïdes réutilisables,Idle Walk Sit Talk Work,To produce or source,Not selected,To verify before use,To record,assets/animations/,Pending,Not started
 CITY-MOD-01,Modules architecturaux urbains,Façades commerces et bâtiments,To produce or source,Not selected,To verify before use,To record,assets/environment/city/,Pending,Not started
+CODE-ANIM-01,Adaptateur AnimationPlayer humanoïde,Connexion états sémantiques au runtime,Original code,Created in project,Original project code,Not applicable,scripts/character_animation_driver.gd,Clip alias resolver and procedural fallback,Implemented; automated tests pending
