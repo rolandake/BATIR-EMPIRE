@@ -96,6 +96,9 @@ func _process(delta: float) -> void:
 		if str(worker.get("task", "")) == "mason" or str(worker.get("task", "")) == "mason_inspect":
 			_update_mason_worker(worker, delta)
 			continue
+		if str(worker.get("task", "")) == "assigned_work":
+			_update_assigned_worker(worker, delta)
+			continue
 		var points: Array = worker["points"]
 		var index := int(worker["target"])
 		var target: Vector3 = points[index]
@@ -328,8 +331,11 @@ func set_project_snapshot(title: String, phase_index: int, progress_percent: int
 		var staff_name := str(assigned_staff_names[crew_index])
 		var actor := _create_person("Équipe • " + staff_name, Color("#A56F50"), Color("#E7A52B") if crew_index % 2 == 0 else Color("#365B76"), crew_positions[crew_index], 0.78)
 		project_staff_actors.append(actor)
-		var route: Array[Vector3] = [crew_positions[crew_index], crew_positions[crew_index] + Vector3(1.2, 0, 0.8), crew_positions[crew_index] + Vector3(-0.8, 0, 1.1)]
-		workers.append({"actor": actor, "points": route, "target": 1, "speed": 0.55 + float(crew_index % 3) * 0.12, "offset": float(crew_index) * 1.3, "task": "patrol"})
+		var work_spot: Vector3 = crew_positions[crew_index]
+		var route: Array[Vector3] = [work_spot + Vector3(0.7, 0, 0.0), work_spot + Vector3(-0.55, 0, 0.45)]
+		var activity_names := ["Pose de matériaux", "Contrôle des ouvrages", "Travaux de finition", "Relevés techniques"]
+		var activity := activity_names[crew_index % activity_names.size()]
+		workers.append({"actor": actor, "points": route, "target": 0, "speed": 0.62 + float(crew_index % 3) * 0.1, "offset": float(crew_index) * 1.3, "task": "assigned_work", "work_clock": 0.0, "work_pause": 0.0, "activity": activity})
 	if status_label != null:
 		status_label.text = "CHANTIER : " + title.left(28) + " • " + str(clampi(progress_percent, 0, 100)) + " %"
 
@@ -531,6 +537,49 @@ func _update_delivery(delta: float) -> void:
 	if progress >= 1.0:
 		delivery_active = false
 		delivery_visualized.emit(cement_stock_count)
+
+func _update_assigned_worker(worker: Dictionary, delta: float) -> void:
+	# Les salariés affectés alternent déplacement court et geste métier au lieu de tourner en rond.
+	var actor: Node3D = worker["actor"]
+	var points: Array = worker["points"]
+	if points.is_empty():
+		return
+	var target_index := int(worker.get("target", 0)) % points.size()
+	var target: Vector3 = points[target_index]
+	var work_pause := float(worker.get("work_pause", 0.0))
+	if work_pause > 0.0:
+		work_pause = maxf(work_pause - delta, 0.0)
+		worker["work_pause"] = work_pause
+		var work_clock := float(worker.get("work_clock", 0.0)) + delta
+		worker["work_clock"] = work_clock
+		var toward := target - actor.position
+		toward.y = 0.0
+		if toward.length() > 0.08:
+			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(toward.x, toward.z), minf(delta * 5.0, 1.0))
+		_animate_person(actor, elapsed * 2.0 + float(worker.get("offset", 0.0)), 0.06)
+		var limbs: Array = actor.get_meta("limbs", [])
+		if limbs.size() == 4:
+			var gesture := sin(work_clock * 3.2)
+			limbs[0].rotation.x = -0.55 - absf(gesture) * 0.42
+			limbs[1].rotation.x = -0.35 + gesture * 0.48
+			limbs[2].rotation.x = 0.0
+			limbs[3].rotation.x = 0.0
+		if work_pause <= 0.0:
+			worker["target"] = (target_index + 1) % points.size()
+			worker["work_pause"] = 0.35
+		return
+	actor.position = actor.position.move_toward(target, delta * float(worker.get("speed", 0.65)))
+	var distance := actor.position.distance_to(target)
+	if distance <= 0.1:
+		worker["work_pause"] = 2.2 + float(int(worker.get("offset", 0.0)) % 3) * 0.55
+		worker["work_clock"] = 0.0
+	else:
+		var direction := target - actor.position
+		direction.y = 0.0
+		if direction.length() > 0.05:
+			actor.rotation.y = atan2(direction.x, direction.z)
+		_animate_person(actor, elapsed * 4.0 + float(worker.get("offset", 0.0)), 0.42)
+
 
 func _update_mason_worker(worker: Dictionary, delta: float) -> void:
 	var actor: Node3D = worker["actor"]
