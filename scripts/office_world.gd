@@ -1659,8 +1659,8 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	add_child(root)
 	var identity_seed := absi(person_name.hash())
 	var body_variant := identity_seed % 4
-	var shoulder_width := [0.52, 0.58, 0.48, 0.55][body_variant]
-	var torso_width := [0.46, 0.50, 0.44, 0.48][body_variant]
+	var shoulder_width: float = [0.52, 0.58, 0.48, 0.55][body_variant]
+	var torso_width: float = [0.46, 0.50, 0.44, 0.48][body_variant]
 	_add_person_mesh(root, "Body", CapsuleMesh.new(), Vector3(0, 1.15, 0), Vector3(torso_width, 0.9, 0.3), clothing)
 	_add_person_mesh(root, "Chest volume", SphereMesh.new(), Vector3(0, 1.48, 0.015), Vector3(torso_width * 0.98, 0.30, 0.32), clothing)
 	_add_person_mesh(root, "Pelvis", SphereMesh.new(), Vector3(0, 0.78, 0), Vector3(0.42, 0.24, 0.29), clothing.darkened(0.08))
@@ -1669,7 +1669,7 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Neck", CapsuleMesh.new(), Vector3(0, 1.68, 0), Vector3(0.13, 0.28, 0.13), skin)
 	_add_person_mesh(root, "Head", SphereMesh.new(), Vector3(0, 1.95, 0), Vector3(0.27, 0.31, 0.27), skin)
 	var hairstyle := identity_seed % 5
-	var hair_color := [Color("#211B18"), Color("#34251F"), Color("#17191B"), Color("#4A3025"), Color("#292522")][hairstyle]
+	var hair_color: Color = [Color("#211B18"), Color("#34251F"), Color("#17191B"), Color("#4A3025"), Color("#292522")][hairstyle]
 	_add_person_mesh(root, "Hair cap", SphereMesh.new(), Vector3(0, 2.105, -0.025), Vector3(0.285, 0.19, 0.285), hair_color)
 	match hairstyle:
 		0:
@@ -1707,7 +1707,7 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Left ear", SphereMesh.new(), Vector3(-0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
 	_add_person_mesh(root, "Right ear", SphereMesh.new(), Vector3(0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
 	# Yeux en plusieurs couches : blanc, iris brun/noisette et pupille pour éviter le regard peint en un seul point.
-	var iris_color := [Color("#3B281D"), Color("#4A3424"), Color("#241D18"), Color("#59432D")][identity_seed % 4]
+	var iris_color: Color = [Color("#3B281D"), Color("#4A3424"), Color("#241D18"), Color("#59432D")][identity_seed % 4]
 	for eye_side in [-1.0, 1.0]:
 		_add_person_mesh(root, "Eye white %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.085, 1.98, 0.237), Vector3(0.052, 0.044, 0.026), Color("#F1E9DE"))
 		_add_person_mesh(root, "Iris %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.085, 1.98, 0.259), Vector3(0.026, 0.030, 0.012), iris_color)
