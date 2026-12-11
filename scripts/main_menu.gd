@@ -248,15 +248,12 @@ var specialty := "Génie civil"
 var company_name := ""
 var starting_cash := 2500000
 class OfficeFloorPlan extends Control:
+	signal room_selected(room_id: String)
 	var rooms: Dictionary = {}
+	var selected_id := "room_architects"
 
-	func _draw() -> void:
-		var margin := 12.0
-		var gap := 8.0
-		var header_h := 42.0
-		var cell_w := (size.x - margin * 2.0 - gap) / 2.0
-		var cell_h := (size.y - margin * 2.0 - header_h - gap * 3.0) / 3.0
-		var cells := [
+	func _cell_data() -> Array:
+		return [
 			{"id":"room_architects","name":"ARCHITECTES","x":0,"y":0,"color":Color("#64869A")},
 			{"id":"room_technicians","name":"TECHNICIENS","x":1,"y":0,"color":Color("#648B79")},
 			{"id":"room_admin","name":"ADMINISTRATION","x":0,"y":1,"color":Color("#9A815E")},
@@ -264,6 +261,18 @@ class OfficeFloorPlan extends Control:
 			{"id":"room_purchases","name":"ACHATS","x":0,"y":2,"color":Color("#A77D55")},
 			{"id":"room_meeting","name":"RÉUNION","x":1,"y":2,"color":Color("#718A9A")}
 		]
+
+	func _room_rect(cell: Dictionary) -> Rect2:
+		var margin := 12.0
+		var gap := 8.0
+		var header_h := 42.0
+		var cell_w := (size.x - margin * 2.0 - gap) / 2.0
+		var cell_h := (size.y - margin * 2.0 - header_h - gap * 3.0) / 3.0
+		return Rect2(margin + float(cell["x"]) * (cell_w + gap), margin + header_h + gap + float(cell["y"]) * (cell_h + gap), cell_w, cell_h)
+
+	func _draw() -> void:
+		var margin := 12.0
+		var header_h := 42.0
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#202A32"), true)
 		draw_rect(Rect2(Vector2(margin, margin), Vector2(size.x - margin * 2.0, size.y - margin * 2.0)), Color("#303C44"), true)
 		var core_rect := Rect2(margin + 4.0, margin + 4.0, size.x - margin * 2.0 - 8.0, header_h - 4.0)
@@ -271,12 +280,13 @@ class OfficeFloorPlan extends Control:
 		draw_rect(core_rect, Color("#87939B"), false, 2.0)
 		draw_string(get_theme_default_font(), core_rect.position + Vector2(10, 16), "ACCUEIL • DIRECTION", HORIZONTAL_ALIGNMENT_LEFT, core_rect.size.x * 0.48, 12, Color("#FFFFFF"))
 		draw_string(get_theme_default_font(), core_rect.position + Vector2(10, 32), "POSTES COMMUNS • CIRCULATION", HORIZONTAL_ALIGNMENT_LEFT, core_rect.size.x - 16, 10, Color("#D5DEE3"))
-		for cell in cells:
-			var rect := Rect2(margin + float(cell["x"]) * (cell_w + gap), margin + header_h + gap + float(cell["y"]) * (cell_h + gap), cell_w, cell_h)
+		for cell in _cell_data():
+			var rect := _room_rect(cell)
 			var installed := int(rooms.get(str(cell["id"]), 0)) > 0
+			var selected := selected_id == str(cell["id"])
 			var tint: Color = cell["color"] if installed else Color("#58616A")
 			draw_rect(rect, tint.darkened(0.24) if installed else tint.darkened(0.35), true)
-			draw_rect(rect, tint if installed else Color("#77818A"), false, 2.0)
+			draw_rect(rect, Color("#F2A900") if selected else (tint if installed else Color("#77818A")), 3.0 if selected else 2.0, false)
 			var font := get_theme_default_font()
 			draw_string(font, rect.position + Vector2(10, 23), str(cell["name"]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 16, 13, Color("#FFFFFF"))
 			var status := "AMÉNAGÉ" if installed else "À AMÉNAGER"
@@ -286,6 +296,16 @@ class OfficeFloorPlan extends Control:
 				var dy := rect.position.y + rect.size.y * 0.52
 				draw_rect(Rect2(Vector2(dx, dy), Vector2(18, 8)), Color("#D7B58C") if installed else Color("#879096"), true)
 				draw_circle(Vector2(dx + 9, dy + 15), 4.0, Color("#29323A"))
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			for cell in _cell_data():
+				if _room_rect(cell).has_point(event.position):
+					selected_id = str(cell["id"])
+					queue_redraw()
+					room_selected.emit(selected_id)
+					accept_event()
+					return
 
 var cash_balance := 2500000
 var projects: Array = []
