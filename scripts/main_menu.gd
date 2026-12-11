@@ -254,7 +254,7 @@ class OfficeFloorPlan extends Control:
 
 	func _cell_data() -> Array:
 		return [
-			{"id":"room_architects","name":"ARCHITECTES","x":0,"y":0,"color":Color("#64869A")},
+			{"id":"room_architects","name":"ÉTUDES & INGÉNIERIE","x":0,"y":0,"color":Color("#64869A")},
 			{"id":"room_technicians","name":"TECHNICIENS","x":1,"y":0,"color":Color("#648B79")},
 			{"id":"room_admin","name":"ADMINISTRATION","x":0,"y":1,"color":Color("#9A815E")},
 			{"id":"room_finance","name":"COMPTABILITÉ","x":1,"y":1,"color":Color("#8B759B")},
@@ -1440,7 +1440,7 @@ func _on_office_room_selected(room_id: String) -> void:
 
 func _office_room_info(room_id: String) -> Dictionary:
 	var rooms := {
-		"room_architects":{"name":"Bureau des architectes","description":"Conception architecturale, plans, dessins et études techniques.","roles":["architect","architecte","dessin","étude","ingenieur","ingénieur"],"capacity":3},
+		"room_architects":{"name":"Bureau d’études & ingénierie","description":"Ingénierie génie civil et structures, études techniques, calculs, VRD, conception architecturale et plans d’exécution.","roles":["architect","architecte","dessin","dessinateur","projeteur","étude","etude","ingenieur","ingénieur","génie civil","genie civil","structure","vrd","calcul","bâtiment","batiment","bet"],"capacity":3},
 		"room_technicians":{"name":"Bureau des techniciens","description":"Conduite des travaux, méthodes, suivi et exécution des chantiers.","roles":["technicien","conducteur","chantier","méthode","maçon"],"capacity":3},
 		"room_admin":{"name":"Bureau administratif","description":"Secrétariat, administration du personnel et gestion quotidienne.","roles":["administr","secrét","ressources humaines"],"capacity":3},
 		"room_finance":{"name":"Comptabilité & finances","description":"Comptabilité, trésorerie, facturation et contrôle financier.","roles":["comptab","finance"],"capacity":3},
@@ -1488,7 +1488,7 @@ func _add_office_room_details(layout: VBoxContainer, room_id: String) -> void:
 
 func _office_catalog() -> Array:
 	return [
-		{"id":"room_architects","name":"Bureau des architectes • conception et plans","price":1850000,"room":true},
+		{"id":"room_architects","name":"Bureau d’études & ingénierie • génie civil, structures, VRD et plans","price":1850000,"room":true},
 		{"id":"room_technicians","name":"Bureau des techniciens • méthodes et exécution","price":1750000,"room":true},
 		{"id":"room_admin","name":"Bureau administratif • secrétariat et gestion","price":1450000,"room":true},
 		{"id":"room_finance","name":"Bureau comptabilité & finances","price":1450000,"room":true},
