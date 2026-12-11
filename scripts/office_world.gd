@@ -62,6 +62,7 @@ func _ready() -> void:
 	_build_city_exterior()
 	_build_office()
 	_build_architectural_finishings()
+	_build_hq_public_realm()
 	_build_personal_property()
 	_build_camera()
 
@@ -1738,3 +1739,114 @@ func _material(color: Color) -> StandardMaterial3D:
 		material.roughness = 0.16
 		material.metallic = 0.12
 	return material
+
+
+func _build_hq_public_realm() -> void:
+	# Façade vitrée côté avenue : trame aluminium, allèges minérales et entrée monumentale.
+	var glass := _surface_material(Color("#78A8B8", 0.42), 0.12, 0.38, true)
+	var frame := _surface_material(Color("#26343E"), 0.28, 0.72)
+	var stone := _surface_material(Color("#A9AAA3"), 0.76, 0.05)
+	for panel_index in range(6):
+		var z := -5.25 + float(panel_index) * 1.75
+		if z > 2.2 and z < 6.0:
+			continue
+		var pane := _add_box("HQ west curtain wall glass panel %d" % panel_index, Vector3(-9.24, 2.45, z), Vector3(0.055, 2.85, 1.62), Color("#78A8B8", 0.42))
+		pane.material_override = glass
+		var mullion := _add_box("HQ west curtain wall vertical mullion %d" % panel_index, Vector3(-9.29, 2.45, z + 0.84), Vector3(0.12, 3.05, 0.075), Color("#26343E"))
+		mullion.material_override = frame
+		var sill := _add_box("HQ west curtain wall stone sill %d" % panel_index, Vector3(-9.25, 0.78, z), Vector3(0.22, 0.18, 1.7), Color("#A9AAA3"))
+		sill.material_override = stone
+	# Portique monumental qui signale clairement l'entrée du siège.
+	for z in [2.65, 6.75]:
+		var pier := _add_box("HQ monumental entrance stone pier", Vector3(-9.42, 2.15, z), Vector3(0.42, 4.3, 0.42), Color("#A9AAA3"))
+		pier.material_override = stone
+		var pier_cap := _add_box("HQ entrance pier bronze cap", Vector3(-9.42, 4.35, z), Vector3(0.58, 0.16, 0.58), Color("#B47B3D"))
+		pier_cap.material_override = _surface_material(Color("#B47B3D"), 0.26, 0.68)
+	var portal_header := _add_box("HQ monumental entrance header", Vector3(-9.42, 4.25, 4.7), Vector3(0.42, 0.32, 4.45), Color("#26343E"))
+	portal_header.material_override = frame
+	var portal_text := Label3D.new()
+	portal_text.name = "HQ monumental entrance lettering"
+	portal_text.text = company_display_name.to_upper()
+	portal_text.font_size = 26
+	portal_text.pixel_size = 0.006
+	portal_text.modulate = Color("#F2C47D")
+	portal_text.position = Vector3(-9.66, 3.95, 4.7)
+	portal_text.rotation.y = -PI * 0.5
+	portal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(portal_text)
+
+	# Hall d'accueil : tapis, assises visiteurs et éclairage architectural chaleureux.
+	var lobby_rug := _add_box("HQ monumental lobby rug", Vector3(-2.5, 0.025, 4.55), Vector3(4.8, 0.035, 2.8), Color("#343F49"))
+	lobby_rug.material_override = _surface_material(Color("#343F49"), 0.96, 0.0)
+	_add_box("HQ lobby rug brass border", Vector3(-2.5, 0.048, 3.18), Vector3(4.65, 0.018, 0.035), GOLD_MAT)
+	_add_box("HQ lobby lounge sofa", Vector3(-1.1, 0.48, 5.05), Vector3(2.5, 0.48, 0.78), Color("#465D69"))
+	_add_box("HQ lobby sofa back", Vector3(-1.1, 0.95, 5.38), Vector3(2.5, 0.72, 0.20), Color("#344A56"))
+	for cushion_index in range(3):
+		_add_box("HQ lobby sofa cushion", Vector3(-1.92 + float(cushion_index) * 0.82, 0.78, 4.98), Vector3(0.68, 0.12, 0.58), Color("#B47B3D") if cushion_index == 1 else Color("#7D9297"))
+	_add_box("HQ lobby coffee table", Vector3(1.25, 0.48, 5.0), Vector3(1.25, 0.12, 0.72), WOOD_MAT)
+	for leg_x in [0.78, 1.72]:
+		for leg_z in [4.75, 5.25]:
+			_add_box("HQ lobby coffee table leg", Vector3(leg_x, 0.23, leg_z), Vector3(0.07, 0.46, 0.07), DARK_MAT)
+	for column_z in [-5.6, -2.0, 1.6, 7.0]:
+		var column := _add_box("HQ lobby architectural column", Vector3(7.95, 2.0, column_z), Vector3(0.34, 4.0, 0.34), Color("#899398"))
+		column.material_override = _surface_material(Color("#899398"), 0.42, 0.28)
+		_add_box("HQ lobby column base", Vector3(7.95, 0.18, column_z), Vector3(0.58, 0.36, 0.58), DARK_MAT)
+		_add_box("HQ lobby column capital", Vector3(7.95, 3.88, column_z), Vector3(0.58, 0.24, 0.58), GOLD_MAT)
+	var lobby_light := OmniLight3D.new()
+	lobby_light.name = "HQ monumental lobby chandelier light"
+	lobby_light.position = Vector3(0.0, 3.45, 3.8)
+	lobby_light.light_color = Color("#FFE0B0")
+	lobby_light.light_energy = 0.72
+	lobby_light.omni_range = 9.0
+	add_child(lobby_light)
+
+	# Parking visiteurs : places numérotées, butées, chemin PMR et deux véhicules stationnés.
+	for bay_index in range(4):
+		var bay_x := -1.7 + float(bay_index) * 3.15
+		_add_box("HQ visitor parking bay number %d" % (bay_index + 1), Vector3(bay_x, 0.019, 10.65), Vector3(0.045, 0.025, 3.1), Color("#F0E8D4"))
+		_add_box("HQ parking wheel stop %d" % bay_index, Vector3(bay_x, 0.10, 9.45), Vector3(1.35, 0.16, 0.12), Color("#D6D1C3"))
+		if bay_index < 2:
+			var parked_car := Node3D.new()
+			parked_car.name = "HQ visitor parked vehicle %d" % bay_index
+			parked_car.position = Vector3(bay_x + 0.72, 0.0, 10.55)
+			add_child(parked_car)
+			var body := _add_box_to(parked_car, "Visitor car body", Vector3.ZERO, Vector3(1.35, 0.48, 2.25), Color("#596C79") if bay_index == 0 else Color("#8A5A46"))
+			body.position.y = 0.62
+			var cabin := _add_box_to(parked_car, "Visitor car cabin", Vector3(0, 1.0, -0.12), Vector3(1.05, 0.48, 1.18), Color("#52788A"))
+			cabin.material_override = _surface_material(Color("#52788A", 0.72), 0.16, 0.35, true)
+			for wheel_x in [-0.68, 0.68]:
+				for wheel_z in [-0.72, 0.72]:
+					var wheel := MeshInstance3D.new()
+					wheel.name = "Visitor car wheel"
+					var wheel_mesh := CylinderMesh.new()
+					wheel_mesh.top_radius = 0.22
+					wheel_mesh.bottom_radius = 0.22
+					wheel_mesh.height = 0.14
+					wheel.mesh = wheel_mesh
+					wheel.rotation.z = PI * 0.5
+					wheel.position = Vector3(wheel_x, 0.35, wheel_z)
+					wheel.material_override = _material(Color("#20252B"))
+					parked_car.add_child(wheel)
+	# Passage piéton sécurisé et rampe d'accès au hall.
+	_add_box("HQ accessible parking path", Vector3(5.85, 0.025, 9.1), Vector3(1.2, 0.04, 4.0), Color("#D6D4CB"))
+	_add_box("HQ accessible parking symbol base", Vector3(5.85, 0.052, 10.2), Vector3(0.65, 0.025, 0.65), Color("#426F8A"))
+	_add_box("HQ pedestrian crossing stripe 1", Vector3(-5.0, 0.025, 8.0), Vector3(0.55, 0.03, 1.5), Color("#E9E5D8"))
+	_add_box("HQ pedestrian crossing stripe 2", Vector3(-4.1, 0.025, 8.0), Vector3(0.55, 0.03, 1.5), Color("#E9E5D8"))
+	_add_box("HQ pedestrian crossing stripe 3", Vector3(-3.2, 0.025, 8.0), Vector3(0.55, 0.03, 1.5), Color("#E9E5D8"))
+
+	# Salle du conseil : écran de présentation, panneau acoustique et table éclairée.
+	if office_expansion_level > 0 and int(office_inventory.get("room_meeting", 0)) > 0:
+		var boardroom_display := _add_box("HQ boardroom presentation display", Vector3(15.0, 1.75, 2.55), Vector3(2.35, 1.25, 0.08), DARK_MAT)
+		var display_screen := _add_box("HQ boardroom active presentation screen", Vector3(15.0, 1.78, 2.49), Vector3(2.12, 0.98, 0.025), Color("#416C7D"))
+		display_screen.material_override = _surface_material(Color("#416C7D"), 0.18, 0.12, false)
+		_add_box("HQ boardroom acoustic wall panel", Vector3(15.0, 2.35, 2.72), Vector3(3.0, 2.35, 0.08), Color("#34414A"))
+		for panel_line in range(11):
+			_add_box("HQ boardroom acoustic timber slat", Vector3(13.65 + float(panel_line) * 0.27, 2.35, 2.66), Vector3(0.035, 2.15, 0.045), WOOD_MAT)
+		for pendant_index in range(3):
+			var pendant := OmniLight3D.new()
+			pendant.name = "HQ boardroom pendant %d" % pendant_index
+			pendant.position = Vector3(14.0 + float(pendant_index), 3.2, 4.6)
+			pendant.light_color = Color("#FFE2B8")
+			pendant.light_energy = 0.34
+			pendant.omni_range = 3.8
+			add_child(pendant)
