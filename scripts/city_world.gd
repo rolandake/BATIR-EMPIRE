@@ -553,6 +553,10 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	head.position.y = 1.72
 	head.material_override = _mat(skin)
 	actor.add_child(head)
+	var identity_seed := absi(label.hash())
+	var hairstyle := identity_seed % 5
+	var hair_colors := [Color("#292622"),Color("#3C2A22"),Color("#17191C"),Color("#5A4030"),Color("#211C1A")]
+	var hair_color: Color = hair_colors[hairstyle]
 	var hair := MeshInstance3D.new()
 	var hair_mesh := SphereMesh.new()
 	hair_mesh.radius = 0.245
@@ -560,9 +564,23 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 	hair.mesh = hair_mesh
 	hair.scale = Vector3(1.0,0.62,1.0)
 	hair.position = Vector3(0,1.91,-0.025)
-	var hair_colors := [Color("#292622"),Color("#3C2A22"),Color("#17191C"),Color("#5A4030")]
-	hair.material_override = _mat(hair_colors[abs(label.hash()) % hair_colors.size()])
+	hair.material_override = _mat(hair_color)
 	actor.add_child(hair)
+	var fringe := MeshInstance3D.new()
+	var fringe_mesh := SphereMesh.new()
+	fringe.mesh = fringe_mesh
+	fringe.position = Vector3(0.025 if hairstyle % 2 == 0 else -0.035, 1.865, 0.15)
+	fringe.scale = Vector3(0.88,0.34,0.62) if hairstyle != 2 else Vector3(1.08,0.48,0.72)
+	fringe.material_override = _mat(hair_color)
+	actor.add_child(fringe)
+	if hairstyle == 3:
+		var beard := MeshInstance3D.new()
+		var beard_mesh := SphereMesh.new()
+		beard.mesh = beard_mesh
+		beard.position = Vector3(0,1.57,0.16)
+		beard.scale = Vector3(0.68,0.34,0.52)
+		beard.material_override = _mat(hair_color)
+		actor.add_child(beard)
 	for ear_x in [-0.235,0.235]:
 		var ear := MeshInstance3D.new()
 		var ear_mesh := SphereMesh.new()
@@ -572,22 +590,41 @@ func _person(label: String, skin: Color, clothes: Color) -> Node3D:
 		ear.position = Vector3(float(ear_x),1.72,0.015)
 		ear.material_override = _mat(skin)
 		actor.add_child(ear)
+	var iris_colors := [Color("#3B281D"),Color("#4A3424"),Color("#241D18"),Color("#59432D")]
+	var iris_color: Color = iris_colors[identity_seed % iris_colors.size()]
 	for eye_x in [-0.085,0.085]:
-		var eye := MeshInstance3D.new()
-		eye.name = "EyeLeft" if eye_x < 0 else "EyeRight"
-		var eye_mesh := SphereMesh.new()
-		eye_mesh.radius = 0.026
-		eye_mesh.height = 0.045
-		eye.mesh = eye_mesh
-		eye.position = Vector3(float(eye_x),1.77,0.218)
-		eye.material_override = _mat(Color("#282522"))
-		actor.add_child(eye)
+		var eye_white := MeshInstance3D.new()
+		eye_white.name = "EyeLeft" if eye_x < 0 else "EyeRight"
+		var white_mesh := SphereMesh.new()
+		white_mesh.radius = 0.034
+		white_mesh.height = 0.052
+		eye_white.mesh = white_mesh
+		eye_white.scale = Vector3(1.25,0.82,0.62)
+		eye_white.position = Vector3(float(eye_x),1.77,0.218)
+		eye_white.material_override = _mat(Color("#F1E9DE"))
+		actor.add_child(eye_white)
+		var iris := MeshInstance3D.new()
+		var iris_mesh := SphereMesh.new()
+		iris_mesh.radius = 0.019
+		iris_mesh.height = 0.032
+		iris.mesh = iris_mesh
+		iris.position = Vector3(float(eye_x),1.77,0.239)
+		iris.material_override = _mat(iris_color)
+		actor.add_child(iris)
+		var pupil := MeshInstance3D.new()
+		var pupil_mesh := SphereMesh.new()
+		pupil_mesh.radius = 0.009
+		pupil_mesh.height = 0.018
+		pupil.mesh = pupil_mesh
+		pupil.position = Vector3(float(eye_x),1.77,0.253)
+		pupil.material_override = _mat(Color("#171412"))
+		actor.add_child(pupil)
 		var brow := MeshInstance3D.new()
 		var brow_mesh := BoxMesh.new()
 		brow_mesh.size = Vector3(0.085,0.025,0.035)
 		brow.mesh = brow_mesh
 		brow.position = Vector3(float(eye_x),1.825,0.225)
-		brow.material_override = _mat(Color("#342922"))
+		brow.material_override = _mat(hair_color)
 		actor.add_child(brow)
 	var mouth := MeshInstance3D.new()
 	var mouth_mesh := BoxMesh.new()
