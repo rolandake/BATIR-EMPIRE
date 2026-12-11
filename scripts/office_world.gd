@@ -59,6 +59,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_city_exterior()
 	_build_office()
+	_build_architectural_finishings()
 	_build_personal_property()
 	_build_camera()
 
@@ -973,6 +974,102 @@ func _build_headquarters_compound() -> void:
 	compound_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(compound_sign)
 
+
+func _build_architectural_finishings() -> void:
+	# Finitions PBR du siège : socles, habillage de façade, brise-soleil et entrée couverte.
+	var graphite := _surface_material(Color("#26323B"), 0.34, 0.42)
+	var anodized := _surface_material(Color("#56636A"), 0.30, 0.62)
+	var concrete := _surface_material(Color("#777F7E"), 0.82, 0.04)
+	var bronze := _surface_material(Color("#B47B3D"), 0.30, 0.58)
+	var glass_trim := _surface_material(Color("#7897A0"), 0.20, 0.48)
+	# Socle minéral continu et couvertines sombres : le bâtiment paraît ancré au sol.
+	var left_plinth := _add_box("HQ architectural west stone plinth", Vector3(-9.17, 0.25, 0), Vector3(0.16, 0.48, 13.9), Color("#777F7E"))
+	left_plinth.material_override = concrete
+	var rear_plinth := _add_box("HQ architectural rear stone plinth", Vector3(0, 0.25, -7.17), Vector3(18.0, 0.48, 0.16), Color("#777F7E"))
+	rear_plinth.material_override = concrete
+	var rear_coping := _add_box("HQ rear parapet coping", Vector3(0, 4.14, -7.18), Vector3(18.35, 0.16, 0.42), Color("#26323B"))
+	rear_coping.material_override = graphite
+	var west_coping := _add_box("HQ west parapet coping", Vector3(-9.17, 4.14, 0), Vector3(0.42, 0.16, 14.2), Color("#26323B"))
+	west_coping.material_override = graphite
+	# Lames verticales en aluminium thermolaqué sur le mur arrière.
+	for fin_index in range(9):
+		var fin_x := -7.7 + float(fin_index) * 1.92
+		var fin := _add_box("HQ rear facade vertical aluminium fin", Vector3(fin_x, 2.12, -7.19), Vector3(0.105, 3.55, 0.12), Color("#56636A"))
+		fin.material_override = anodized
+	# Panneau architectural anthracite et lignes métalliques autour de l'enseigne intérieure.
+	var feature_panel := _add_box("HQ rear architectural feature panel", Vector3(0, 2.55, -7.205), Vector3(5.7, 2.35, 0.07), Color("#26323B"))
+	feature_panel.material_override = graphite
+	for trim_index in range(3):
+		var trim := _add_box("HQ rear bronze facade accent", Vector3(-2.1 + float(trim_index) * 2.1, 2.55, -7.255), Vector3(0.035, 2.0, 0.025), Color("#B47B3D"))
+		trim.material_override = bronze
+	# Habillage latéral en panneaux verticaux, en laissant les vitrages dégagés.
+	for fin_z in [-6.0, -4.3, 1.35, 3.05, 6.0]:
+		var side_fin := _add_box("HQ west facade aluminium blade", Vector3(-9.18, 2.0, fin_z), Vector3(0.13, 3.55, 0.16), Color("#56636A"))
+		side_fin.material_override = anodized
+	# Auvent d'entrée fin, sous-face bois sombre et supports métalliques.
+	var canopy := _add_box("HQ entrance floating canopy", Vector3(-8.28, 3.52, 4.7), Vector3(1.9, 0.18, 3.7), Color("#26323B"))
+	canopy.material_override = graphite
+	var canopy_underside := _add_box("HQ entrance canopy warm soffit", Vector3(-8.28, 3.415, 4.7), Vector3(1.72, 0.035, 3.48), Color("#805A3B"))
+	canopy_underside.material_override = _surface_material(Color("#805A3B"), 0.42, 0.12)
+	for support_z in [3.15, 6.25]:
+		var support := _add_box("HQ entrance canopy steel support", Vector3(-7.42, 1.78, support_z), Vector3(0.10, 3.45, 0.10), Color("#56636A"))
+		support.material_override = anodized
+	# Vitrage d'entrée souligné par des montants métalliques.
+	for mullion_z in [-3.2, -1.2, 0.8]:
+		var mullion := _add_box("HQ west window aluminium mullion", Vector3(-8.79, 2.5, mullion_z), Vector3(0.12, 1.9, 0.075), Color("#56636A"))
+		mullion.material_override = anodized
+	# Luminaires linéaires visibles sous l'auvent et éclairage indirect chaud.
+	var soffit_light := _add_box("HQ entrance linear LED", Vector3(-8.28, 3.385, 4.7), Vector3(0.055, 0.025, 2.45), Color("#F4D6A4"))
+	var led_material := StandardMaterial3D.new()
+	led_material.albedo_color = Color("#F4D6A4")
+	led_material.emission_enabled = true
+	led_material.emission = Color("#F4C982")
+	led_material.emission_energy_multiplier = 1.25
+	soffit_light.material_override = led_material
+	var entrance_light := OmniLight3D.new()
+	entrance_light.name = "HQ entrance warm architectural light"
+	entrance_light.position = Vector3(-7.75, 3.0, 4.7)
+	entrance_light.light_color = Color("#FFD9A3")
+	entrance_light.light_energy = 0.48
+	entrance_light.omni_range = 5.0
+	entrance_light.shadow_enabled = true
+	add_child(entrance_light)
+	# Plinthes intérieures et éclairage de circulation pour renforcer la lecture des volumes.
+	var rear_skirt := _add_box("HQ interior rear skirting", Vector3(0, 0.10, -6.82), Vector3(17.7, 0.20, 0.07), Color("#303844"))
+	rear_skirt.material_override = graphite
+	var west_skirt := _add_box("HQ interior west skirting", Vector3(-8.82, 0.10, 0), Vector3(0.07, 0.20, 13.7), Color("#303844"))
+	west_skirt.material_override = graphite
+	for light_index in range(3):
+		var light_x := -5.8 + float(light_index) * 5.8
+		var fixture := _add_box("HQ suspended linear architectural light", Vector3(light_x, 3.82, -0.1), Vector3(2.15, 0.055, 0.12), Color("#E9D8B9"))
+		var fixture_material := StandardMaterial3D.new()
+		fixture_material.albedo_color = Color("#E9D8B9")
+		fixture_material.emission_enabled = true
+		fixture_material.emission = Color("#FFE2B5")
+		fixture_material.emission_energy_multiplier = 0.85
+		fixture.material_override = fixture_material
+		var ceiling_light := OmniLight3D.new()
+		ceiling_light.name = "HQ architectural indirect light %d" % light_index
+		ceiling_light.position = Vector3(light_x, 3.55, -0.1)
+		ceiling_light.light_color = Color("#FFE4C2")
+		ceiling_light.light_energy = 0.34
+		ceiling_light.omni_range = 6.5
+		ceiling_light.shadow_enabled = light_index == 1
+		add_child(ceiling_light)
+	# Jardinières structurées et végétation basse autour de la façade.
+	for planter_x in [-6.6, 6.6]:
+		var planter := _add_box("HQ entrance architectural planter", Vector3(planter_x, 0.32, 7.1), Vector3(1.55, 0.62, 0.72), Color("#343F43"))
+		planter.material_override = graphite
+		for shrub_index in range(3):
+			var shrub := MeshInstance3D.new()
+			shrub.name = "HQ entrance ornamental shrub"
+			var shrub_mesh := SphereMesh.new()
+			shrub_mesh.radius = 0.32
+			shrub_mesh.height = 0.55
+			shrub.mesh = shrub_mesh
+			shrub.position = Vector3(planter_x - 0.42 + float(shrub_index) * 0.42, 0.78, 7.1)
+			shrub.material_override = _surface_material(Color("#45644C"), 0.88, 0.0)
+			add_child(shrub)
 
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
