@@ -4090,6 +4090,13 @@ func _show_project_document(project_index: int, document_id: String) -> void:
 		viewport.add_child(model)
 		model.call("configure", str(project.get("title", "Projet")), kind)
 		layout.add_child(viewport_container)
+		var model_controls := HBoxContainer.new()
+		model_controls.add_theme_constant_override("separation", 8)
+		layout.add_child(model_controls)
+		_add_button(model_controls, "ROTATION ↶", Callable(model, "rotate_view").bind(-0.35), true)
+		_add_button(model_controls, "ROTATION ↷", Callable(model, "rotate_view").bind(0.35), true)
+		_add_button(model_controls, "ZOOM +", Callable(model, "zoom_view").bind(-7.0), true)
+		_add_button(model_controls, "ZOOM −", Callable(model, "zoom_view").bind(7.0), true)
 		_add_label(layout, "Maquette conceptuelle : matériaux, dimensions et équipements à confirmer par les études techniques.", 11, TEXT_MUTED)
 	elif document_id == "dqe":
 		_add_label(layout, "DQE • DÉTAIL QUANTITATIF ET ESTIMATIF", 22)
