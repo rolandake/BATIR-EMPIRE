@@ -66,7 +66,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_city_exterior()
 	_build_office()
-	if not office_inventory.is_empty():
+	if _has_purchased_department():
 		_build_architectural_finishings()
 		_build_hq_public_realm()
 	_build_personal_property()
@@ -80,6 +80,12 @@ func set_company_name(value: String) -> void:
 
 func set_personal_assets(value: Array) -> void:
 	owned_personal_assets = value.duplicate(true)
+
+func _has_purchased_department() -> bool:
+	for room_id in ["room_architects","room_technicians","room_admin","room_finance","room_purchases","room_meeting"]:
+		if int(office_inventory.get(room_id, 0)) > 0:
+			return true
+	return false
 
 func set_player_appearance(value: int) -> void:
 	player_appearance_index = clampi(value, 0, 3)
@@ -736,7 +742,7 @@ func _build_office() -> void:
 		if expansion_under_construction:
 			_build_expansion_construction_site()
 	# Un siège loué ou acheté reste un plateau vide tant qu’aucun service n’a été aménagé.
-	if office_inventory.is_empty():
+	if not _has_purchased_department():
 		player = _create_director()
 		return
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
