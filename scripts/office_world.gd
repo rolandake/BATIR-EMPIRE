@@ -1403,6 +1403,8 @@ func _stand_up() -> void:
 	action_state = "idle"
 
 func _apply_sitting_pose(actor: Node3D, sitting: bool) -> void:
+	if CharacterAnimationDriver.play(actor, "sit" if sitting else "idle"):
+		return
 	var body := actor.get_node_or_null("Body") as MeshInstance3D
 	var head := actor.get_node_or_null("Head") as MeshInstance3D
 	if sitting:
@@ -1883,6 +1885,8 @@ func _make_limb(parent: Node3D, label: String, pivot_position: Vector3, color: C
 	return pivot
 
 func _animate_meeting_pose(actor: Node3D, time_value: float) -> void:
+	if CharacterAnimationDriver.play(actor, "talk"):
+		return
 	var head := actor.get_node_or_null("Head") as MeshInstance3D
 	if head != null:
 		head.rotation.y = sin(time_value * 0.8) * 0.12
@@ -1966,6 +1970,8 @@ func _attach_worksite_tool(actor: Node3D, role: String) -> void:
 	hand.add_child(tool_head)
 
 func _animate_work_pose(actor: Node3D, time_value: float) -> void:
+	if CharacterAnimationDriver.play(actor, "work"):
+		return
 	var limbs: Array = actor.get_meta("limbs", [])
 	if limbs.size() == 4:
 		# Alternance légère entre frappe au clavier et consultation des documents.
@@ -1984,6 +1990,8 @@ func _animate_work_pose(actor: Node3D, time_value: float) -> void:
 	actor.position.y = 0.0
 
 func _animate_person(actor: Node3D, time_value: float, amount: float) -> void:
+	if CharacterAnimationDriver.play(actor, "walk" if amount > 0.35 else "idle"):
+		return
 	var limbs: Array = actor.get_meta("limbs", [])
 	if limbs.size() != 4:
 		return
