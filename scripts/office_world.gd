@@ -1657,10 +1657,17 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	root.position = position
 	root.scale = Vector3.ONE * scale_factor
 	add_child(root)
-	_add_person_mesh(root, "Body", CapsuleMesh.new(), Vector3(0, 1.15, 0), Vector3(0.48, 0.9, 0.3), clothing)
+	var identity_seed := absi(person_name.hash())
+	var body_variant := identity_seed % 4
+	var shoulder_width := [0.52, 0.58, 0.48, 0.55][body_variant]
+	var torso_width := [0.46, 0.50, 0.44, 0.48][body_variant]
+	_add_person_mesh(root, "Body", CapsuleMesh.new(), Vector3(0, 1.15, 0), Vector3(torso_width, 0.9, 0.3), clothing)
+	_add_person_mesh(root, "Chest volume", SphereMesh.new(), Vector3(0, 1.48, 0.015), Vector3(torso_width * 0.98, 0.30, 0.32), clothing)
+	_add_person_mesh(root, "Pelvis", SphereMesh.new(), Vector3(0, 0.78, 0), Vector3(0.42, 0.24, 0.29), clothing.darkened(0.08))
+	_add_person_mesh(root, "Left shoulder", SphereMesh.new(), Vector3(-shoulder_width * 0.52, 1.48, 0), Vector3(0.19, 0.22, 0.20), clothing)
+	_add_person_mesh(root, "Right shoulder", SphereMesh.new(), Vector3(shoulder_width * 0.52, 1.48, 0), Vector3(0.19, 0.22, 0.20), clothing)
 	_add_person_mesh(root, "Neck", CapsuleMesh.new(), Vector3(0, 1.68, 0), Vector3(0.13, 0.28, 0.13), skin)
 	_add_person_mesh(root, "Head", SphereMesh.new(), Vector3(0, 1.95, 0), Vector3(0.27, 0.31, 0.27), skin)
-	var identity_seed := absi(person_name.hash())
 	var hairstyle := identity_seed % 5
 	var hair_color := [Color("#211B18"), Color("#34251F"), Color("#17191B"), Color("#4A3025"), Color("#292522")][hairstyle]
 	_add_person_mesh(root, "Hair cap", SphereMesh.new(), Vector3(0, 2.105, -0.025), Vector3(0.285, 0.19, 0.285), hair_color)
@@ -1712,8 +1719,8 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Nose tip", SphereMesh.new(), Vector3(0, 1.895, 0.282), Vector3(0.048, 0.040, 0.040), skin.darkened(0.08))
 	_add_person_mesh(root, "Left shoe", BoxMesh.new(), Vector3(-0.15, 0.12, 0.08), Vector3(0.22, 0.16, 0.38), Color("#25272B"))
 	_add_person_mesh(root, "Right shoe", BoxMesh.new(), Vector3(0.15, 0.12, 0.08), Vector3(0.22, 0.16, 0.38), Color("#25272B"))
-	var left_arm := _make_limb(root, "Left arm", Vector3(-0.34, 1.48, 0), skin, 0.12, 0.62)
-	var right_arm := _make_limb(root, "Right arm", Vector3(0.34, 1.48, 0), skin, 0.12, 0.62)
+	var left_arm := _make_limb(root, "Left arm", Vector3(-shoulder_width * 0.62, 1.48, 0), skin, 0.12, 0.62, clothing)
+	var right_arm := _make_limb(root, "Right arm", Vector3(shoulder_width * 0.62, 1.48, 0), skin, 0.12, 0.62, clothing)
 	var left_leg := _make_limb(root, "Left leg", Vector3(-0.15, 0.62, 0), clothing.darkened(0.35), 0.14, 0.72)
 	var right_leg := _make_limb(root, "Right leg", Vector3(0.15, 0.62, 0), clothing.darkened(0.35), 0.14, 0.72)
 	root.set_meta("limbs", [left_arm, right_arm, left_leg, right_leg])
@@ -1731,7 +1738,7 @@ func _add_person_mesh(parent: Node3D, label: String, mesh: PrimitiveMesh, positi
 	part.material_override = _material(color)
 	parent.add_child(part)
 
-func _make_limb(parent: Node3D, label: String, pivot_position: Vector3, color: Color, radius: float, length: float) -> Node3D:
+func _make_limb(parent: Node3D, label: String, pivot_position: Vector3, color: Color, radius: float, length: float, sleeve_color: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.name = label + " pivot"
 	pivot.position = pivot_position
@@ -1744,6 +1751,23 @@ func _make_limb(parent: Node3D, label: String, pivot_position: Vector3, color: C
 	limb.position = Vector3(0, -length * 0.42, 0)
 	limb.material_override = _material(color)
 	pivot.add_child(limb)
+	if sleeve_color.a > 0.0:
+		var sleeve := MeshInstance3D.new()
+		var sleeve_mesh := CapsuleMesh.new()
+		sleeve_mesh.radius = radius * 1.12
+		sleeve_mesh.height = length * 0.72
+		sleeve.mesh = sleeve_mesh
+		sleeve.position = Vector3(0, -length * 0.27, 0)
+		sleeve.material_override = _material(sleeve_color)
+		pivot.add_child(sleeve)
+		var hand := MeshInstance3D.new()
+		var hand_mesh := SphereMesh.new()
+		hand_mesh.radius = radius * 0.82
+		hand_mesh.height = radius * 1.7
+		hand.mesh = hand_mesh
+		hand.position = Vector3(0, -length * 0.82, 0.015)
+		hand.material_override = _material(color)
+		pivot.add_child(hand)
 	return pivot
 
 func _animate_meeting_pose(actor: Node3D, time_value: float) -> void:
