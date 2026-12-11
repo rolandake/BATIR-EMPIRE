@@ -712,6 +712,8 @@ func _set_npc_sitting_pose(actor: Node3D, phase: float) -> void:
 	actor.position.y = 0.0
 
 func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
+	if CharacterAnimationDriver.play(actor, "walk" if moving else "idle"):
+		return
 	# Les piétons secondaires sont animés à fréquence réduite ; le joueur reste fluide.
 	if actor != player and fposmod(clock, 0.10) > 0.045:
 		return
