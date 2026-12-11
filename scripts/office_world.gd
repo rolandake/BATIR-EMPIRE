@@ -793,61 +793,46 @@ func _build_office() -> void:
 	reception_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(reception_sign)
 	next_visitor_arrival = elapsed + 3.0
-	if int(office_inventory.get("meeting_table", 0)) > 0:
-		_add_box("Meeting table", Vector3(5.2, 0.82, 1.0), Vector3(3.2, 0.16, 1.55), WOOD_MAT)
-		_add_box("Meeting table leg left", Vector3(3.85, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
-		_add_box("Meeting table leg right", Vector3(6.55, 0.4, 1.0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
-		_add_interaction("Table de réunion", Vector3(5.2, 0, 2.25), "meeting", Vector3(5.2, 0, 2.75), 0.0)
-	for i in range(mini(int(office_inventory.get("filing_cabinet", 0)), 4)):
-		var cabinet_position := Vector3(-7.3 + float(i % 2) * 1.4, 0, -5.3 + float(i / 2) * 1.3)
-		if int(office_inventory.get("ceo_office", 0)) > 0:
-			cabinet_position = Vector3(-7.5 + float(i % 2) * 1.35, 0, -1.35 + float(i / 2) * 1.2)
-		_add_cabinet(cabinet_position)
-	if int(office_inventory.get("whiteboard", 0)) > 0:
-		_add_whiteboard(Vector3(7.8, 0, -2.0))
-		_add_interaction("Tableau de planification", Vector3(6.7, 0, -2.0), "board", Vector3(6.6, 0, -2.0), PI / 2.0)
-	if int(office_inventory.get("canteen", 0)) > 0:
-		_build_canteen()
-	if int(office_inventory.get("printer", 0)) > 0:
-		var printer_position := Vector3(-7.0, 0.65, -3.0)
-		if int(office_inventory.get("ceo_office", 0)) > 0:
-			printer_position = Vector3(-7.0, 0.65, 0.45)
-		_add_box("Multifunction printer", printer_position, Vector3(0.8, 0.8, 0.65), Color("#D5D8DA"))
-		_add_box("Printer control panel", printer_position + Vector3(0, 0.43, 0.28), Vector3(0.3, 0.12, 0.04), DARK_MAT)
-	if int(office_inventory.get("server", 0)) > 0:
-		_add_box("Network server rack", Vector3(7.5, 1.0, -5.7), Vector3(0.8, 2.0, 0.7), DARK_MAT)
-		for led in range(3):
-			_add_box("Server status light", Vector3(7.12 + float(led) * 0.12, 1.55, -5.32), Vector3(0.05, 0.05, 0.025), Color("#65C99A"))
-	if int(office_inventory.get("workstation_pro", 0)) > 0:
-		_add_box("Advanced workstation", Vector3(5.0, 0.78, -4.5), Vector3(2.2, 0.14, 1.15), Color("#394B5C"))
-	for i in range(mini(int(office_inventory.get("plant", 0)), 4)):
-		_add_plant(Vector3(-7.5 + float(i % 2) * 14.7, 0, 5.7 - float(i / 2) * 1.8))
+	# Le siège livré dispose déjà de postes complets : le joueur achète des services, pas des chaises.
+	var base_workstations := [
+		Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5),
+		Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0), Vector3(5.0, 0, 1.0)
+	]
+	for base_position in base_workstations:
+		_add_desk_structure(base_position)
+		_add_computer(base_position)
+		_add_chair(base_position + Vector3(0, 0, 0.95))
 
 	player = _create_person("Dirigeant", PLAYER_MAT, Color("#252D38"), Vector3(-2.0, 0, 3.0), 1.0)
 	# Chaque salarié occupe un poste métier identifiable ; pas de déambulation aléatoire.
 	var workstations := [
-		{"role":"Conducteur de travaux","position":Vector3(-4.6,0,-2.0),"equipment":"desk"},
-		{"role":"Ingénieure études de prix","position":Vector3(-0.8,0,-2.0),"equipment":"computer"},
-		{"role":"Chef d’équipe maçonnerie","position":Vector3(5.0,0,-4.5),"equipment":"desk"},
-		{"role":"Assistante administrative","position":Vector3(-4.6,0,1.0),"equipment":"computer"},
-		{"role":"Comptable","position":Vector3(0.0,0,3.0),"equipment":"computer"},
-		{"role":"Responsable achats","position":Vector3(5.0,0,1.0),"equipment":"computer"}
+		{"role":"Conducteur de travaux","position":Vector3(-4.6,0,-2.0)},
+		{"role":"Collaborateur","position":Vector3(-0.8,0,-2.0)},
+		{"role":"Chef d’équipe","position":Vector3(5.0,0,-4.5)},
+		{"role":"Administratif","position":Vector3(-4.6,0,1.0)},
+		{"role":"Comptable","position":Vector3(0.0,0,3.0)},
+		{"role":"Achats","position":Vector3(5.0,0,1.0)}
 	]
 	if office_expansion_level > 0:
-		workstations.append_array([
-			{"role":"Assistant conducteur","position":Vector3(10.5,0,-4.5),"equipment":"computer"},
-			{"role":"Assistant études","position":Vector3(14.0,0,-4.5),"equipment":"computer"},
-			{"role":"Assistant administratif","position":Vector3(10.5,0,-1.0),"equipment":"computer"},
-			{"role":"Assistant comptable","position":Vector3(14.0,0,-1.0),"equipment":"computer"},
-			{"role":"Assistant achats","position":Vector3(10.5,0,3.0),"equipment":"computer"},
-			{"role":"Collaborateur polyvalent","position":Vector3(14.0,0,3.0),"equipment":"desk"}
-		])
+		var department_stations := [
+			{"id":"room_architects","role":"architecte","center":Vector3(11.0,0,-4.65)},
+			{"id":"room_technicians","role":"technicien","center":Vector3(15.0,0,-4.65)},
+			{"id":"room_admin","role":"administratif","center":Vector3(11.0,0,0.0)},
+			{"id":"room_finance","role":"comptable","center":Vector3(15.0,0,0.0)},
+			{"id":"room_purchases","role":"achats","center":Vector3(11.0,0,4.65)}
+		]
+		for department in department_stations:
+			if int(office_inventory.get(str(department["id"]), 0)) <= 0:
+				continue
+			var center: Vector3 = department["center"]
+			for offset in [-0.9, 0.9]:
+				workstations.append({"role":str(department["role"]),"position":center + Vector3(offset,0,-0.25)})
 	var skin_tones := [Color("#D0A16D"), Color("#8D5E42"), Color("#A66F4D"), Color("#C68E68")]
 	var clothing := [Color("#314E66"), Color("#7A4055"), Color("#496B53"), Color("#3E4658")]
 	var occupied_stations: Array[int] = []
-	var desk_total := int(office_inventory.get("desk", 0))
-	var chair_total := int(office_inventory.get("chair", 0))
-	var computer_total := int(office_inventory.get("computer", 0))
+	var desk_total := workstations.size()
+	var chair_total := workstations.size()
+	var computer_total := workstations.size()
 	var computers_assigned := 0
 	for i in range(hired_staff_data.size()):
 		var employee: Dictionary = hired_staff_data[i]
