@@ -695,7 +695,7 @@ func _create_city_car(position: Vector3, paint: Color, speed: float) -> void:
 	city_traffic.append({"actor": car, "speed": speed})
 
 func _build_office() -> void:
-	# Le siège est livré avec son accueil, sa direction et six postes communs déjà équipés.
+	# Le siège est un plateau nu ; les espaces intérieurs ne sont aménagés qu’après achat.
 	_add_box("Floor", Vector3(0, -0.18, 0), Vector3(18, 0.35, 14), FLOOR_MAT)
 	_add_box("Back wall", Vector3(0, 2.0, -7.0), Vector3(18, 4.2, 0.25), WALL_MAT)
 	_add_box("Left wall", Vector3(-9.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
@@ -1135,7 +1135,7 @@ func _create_director() -> Node3D:
 
 func _setup_director_auto_route() -> void:
 	director_auto_targets.clear()
-	if office_inventory.is_empty():
+	if not _has_purchased_department():
 		director_auto_targets = [Vector3(-2.0,0,3.0), Vector3(3.0,0,3.0), Vector3(3.0,0,-3.0), Vector3(-3.0,0,-3.0)]
 	else:
 		director_auto_targets.append(Vector3(-4.25,0,-3.2))
