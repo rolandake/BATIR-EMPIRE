@@ -38,6 +38,9 @@ var material_cache: Dictionary = {}
 var lighting_refresh_timer := 0.0
 var signal_refresh_timer := 0.0
 var ambient_refresh_timer := 0.0
+var auto_route_targets: Array[Vector3] = [Vector3(0,0,3), Vector3(0,0,10), Vector3(3,0,17), Vector3(7,0,18), Vector3(4,0,10)]
+var auto_route_index := 0
+var auto_route_pause := 0.8
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -119,7 +122,11 @@ func _process(delta: float) -> void:
 	var right := camera.global_transform.basis.x
 	forward.y = 0
 	right.y = 0
-	var dir := (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
+	var dir := Vector3.ZERO
+	if move_direction.length() > 0.05:
+		dir = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
+	elif not sitting and not driving:
+		dir = _auto_city_direction(delta)
 	if dir.length() > 0.05 and not sitting:
 		var travel := dir * (10.0 if driving else 4.2) * delta
 		var candidate := player.position + travel
@@ -922,6 +929,21 @@ func _is_city_obstacle(point: Vector3, vehicle: bool) -> bool:
 		if absf(point.x-center.x) < half_size.x+radius and absf(point.z-center.y) < half_size.y+radius:
 			return true
 	return false
+
+func _auto_city_direction(delta: float) -> Vector3:
+	if auto_route_targets.is_empty():
+		return Vector3.ZERO
+	if auto_route_pause > 0.0:
+		auto_route_pause = maxf(0.0, auto_route_pause - delta)
+		return Vector3.ZERO
+	var target := auto_route_targets[auto_route_index]
+	var offset := target - player.position
+	offset.y = 0.0
+	if offset.length() < 0.55:
+		auto_route_index = (auto_route_index + 1) % auto_route_targets.size()
+		auto_route_pause = 2.0
+		return Vector3.ZERO
+	return offset.normalized()
 
 func _update_nearby() -> void:
 	var p := player.position
