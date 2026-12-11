@@ -1560,13 +1560,37 @@ func _add_desk_structure(position: Vector3) -> void:
 
 func _add_computer(position: Vector3) -> void:
 	_add_box("Computer monitor", position + Vector3(0, 1.18, -0.22), Vector3(0.95, 0.65, 0.08), DARK_MAT)
-	_add_box("Monitor screen", position + Vector3(0, 1.19, -0.17), Vector3(0.82, 0.51, 0.025), GLASS_MAT)
+	var screen := _add_box("Monitor screen", position + Vector3(0, 1.19, -0.17), Vector3(0.82, 0.51, 0.025), GLASS_MAT)
+	screen.material_override = _surface_material(Color("#6E9BAA"), 0.18, 0.18)
+	_add_box("Monitor lower bezel", position + Vector3(0, 0.91, -0.16), Vector3(0.95, 0.055, 0.055), Color("#252A30"))
+	_add_box("Monitor stand neck", position + Vector3(0, 0.84, -0.18), Vector3(0.09, 0.16, 0.09), Color("#737D82"))
+	_add_box("Monitor stand foot", position + Vector3(0, 0.80, -0.18), Vector3(0.38, 0.035, 0.22), Color("#737D82"))
 	_add_box("Keyboard", position + Vector3(0, 0.89, 0.32), Vector3(0.75, 0.035, 0.24), Color("#252A30"))
+	_add_box("Keyboard spacebar", position + Vector3(0, 0.912, 0.37), Vector3(0.22, 0.012, 0.025), Color("#899398"))
+	_add_box("Wireless mouse", position + Vector3(0.53, 0.91, 0.29), Vector3(0.13, 0.055, 0.19), Color("#343B42"))
+	_add_box("Mouse scroll wheel", position + Vector3(0.53, 0.94, 0.29), Vector3(0.018, 0.012, 0.055), GOLD_MAT)
+	_add_box("Desktop computer tower", position + Vector3(-0.91, 0.48, -0.12), Vector3(0.32, 0.78, 0.62), Color("#343B42"))
+	_add_box("Desktop tower power light", position + Vector3(-0.91, 0.76, 0.198), Vector3(0.035, 0.035, 0.018), Color("#65B8A4"))
+	_add_box("Document tray", position + Vector3(0.84, 0.88, -0.12), Vector3(0.32, 0.07, 0.38), Color("#58636B"))
+	_add_box("Document stack", position + Vector3(0.84, 0.94, -0.12), Vector3(0.26, 0.045, 0.32), Color("#E6E2D8"))
 
 func _add_chair(position: Vector3) -> void:
 	_add_box("Chair seat", position + Vector3(0, 0.55, 0), Vector3(0.72, 0.16, 0.7), DARK_MAT)
 	_add_box("Chair back", position + Vector3(0, 1.0, 0.3), Vector3(0.72, 0.85, 0.13), DARK_MAT)
+	_add_box("Chair lumbar cushion", position + Vector3(0, 0.91, 0.375), Vector3(0.48, 0.22, 0.035), Color("#596575"))
 	_add_box("Chair stem", position + Vector3(0, 0.27, 0), Vector3(0.12, 0.48, 0.12), Color("#777F88"))
+	_add_box("Chair five star base", position + Vector3(0, 0.12, 0), Vector3(0.62, 0.055, 0.62), Color("#777F88"))
+	for wheel_x in [-0.25, 0.25]:
+		for wheel_z in [-0.25, 0.25]:
+			var caster := MeshInstance3D.new()
+			caster.name = "Chair caster"
+			var caster_mesh := SphereMesh.new()
+			caster_mesh.radius = 0.075
+			caster_mesh.height = 0.15
+			caster.mesh = caster_mesh
+			caster.position = position + Vector3(wheel_x, 0.075, wheel_z)
+			caster.material_override = _material(Color("#252A30"))
+			add_child(caster)
 
 func _add_meeting_table(position: Vector3) -> void:
 	_add_box("Meeting table", position + Vector3(0, 0.82, 0), Vector3(3.2, 0.16, 1.55), WOOD_MAT)
