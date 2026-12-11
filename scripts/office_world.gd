@@ -805,14 +805,8 @@ func _build_office() -> void:
 
 	player = _create_person("Dirigeant", PLAYER_MAT, Color("#252D38"), Vector3(-2.0, 0, 3.0), 1.0)
 	# Chaque salarié occupe un poste métier identifiable ; pas de déambulation aléatoire.
-	var workstations := [
-		{"role":"Conducteur de travaux","position":Vector3(-4.6,0,-2.0)},
-		{"role":"Collaborateur","position":Vector3(-0.8,0,-2.0)},
-		{"role":"Chef d’équipe","position":Vector3(5.0,0,-4.5)},
-		{"role":"Administratif","position":Vector3(-4.6,0,1.0)},
-		{"role":"Comptable","position":Vector3(0.0,0,3.0)},
-		{"role":"Achats","position":Vector3(5.0,0,1.0)}
-	]
+	var workstations: Array[Dictionary] = []
+	# Les postes des services aménagés passent en priorité : chaque équipe rejoint son bureau dédié.
 	if office_expansion_level > 0:
 		var department_stations := [
 			{"id":"room_architects","role":"architecte","center":Vector3(11.0,0,-4.65)},
@@ -827,6 +821,14 @@ func _build_office() -> void:
 			var center: Vector3 = department["center"]
 			for offset in [-0.9, 0.9]:
 				workstations.append({"role":str(department["role"]),"position":center + Vector3(offset,0,-0.25)})
+	workstations.append_array([
+		{"role":"Conducteur de travaux","position":Vector3(-4.6,0,-2.0)},
+		{"role":"Collaborateur","position":Vector3(-0.8,0,-2.0)},
+		{"role":"Chef d’équipe","position":Vector3(5.0,0,-4.5)},
+		{"role":"Administratif","position":Vector3(-4.6,0,1.0)},
+		{"role":"Comptable","position":Vector3(0.0,0,3.0)},
+		{"role":"Achats","position":Vector3(5.0,0,1.0)}
+	])
 	var skin_tones := [Color("#D0A16D"), Color("#8D5E42"), Color("#A66F4D"), Color("#C68E68")]
 	var clothing := [Color("#314E66"), Color("#7A4055"), Color("#496B53"), Color("#3E4658")]
 	var occupied_stations: Array[int] = []
