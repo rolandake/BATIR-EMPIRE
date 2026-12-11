@@ -17,6 +17,8 @@ var walk_clock := 0.0
 var elapsed := 0.0
 var status_label: Label3D
 var follow_camera: Camera3D
+var department_camera_focus := false
+var department_focus_target := Vector3.ZERO
 var interaction_points: Array[Dictionary] = []
 var nearby_interaction: Dictionary = {}
 var interaction_cooldown := 0.0
@@ -73,6 +75,23 @@ func set_personal_assets(value: Array) -> void:
 
 func set_office_inventory(value: Dictionary) -> void:
 	office_inventory = value.duplicate(true)
+
+
+func set_department_focus(room_id: String) -> void:
+	var room_centers := {
+		"room_architects":Vector3(11.0,0,-4.65),
+		"room_technicians":Vector3(15.0,0,-4.65),
+		"room_admin":Vector3(11.0,0,0.0),
+		"room_finance":Vector3(15.0,0,0.0),
+		"room_purchases":Vector3(11.0,0,4.65),
+		"room_meeting":Vector3(15.0,0,4.65)
+	}
+	if not room_centers.has(room_id) or follow_camera == null:
+		return
+	department_focus_target = room_centers[room_id] + Vector3(0, 0.65, 0)
+	department_camera_focus = true
+	follow_camera.global_position = department_focus_target + Vector3(0, 5.2, 6.0)
+	follow_camera.look_at(department_focus_target, Vector3.UP)
 
 func set_office_expansion_level(value: int) -> void:
 	office_expansion_level = clampi(value, 0, 1)
@@ -1085,6 +1104,11 @@ func _keep_player_inside_compound() -> void:
 
 func _update_follow_camera(delta: float) -> void:
 	if follow_camera == null or player == null:
+		return
+	if department_camera_focus:
+		var focused_position := department_focus_target + Vector3(0, 5.2, 6.0)
+		follow_camera.global_position = follow_camera.global_position.lerp(focused_position, minf(delta * 4.0, 1.0))
+		follow_camera.look_at(department_focus_target, Vector3.UP)
 		return
 	var desired := player.global_position + Vector3(0, 10.0, 9.0)
 	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
