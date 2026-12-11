@@ -1668,8 +1668,9 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Right shoulder", SphereMesh.new(), Vector3(shoulder_width * 0.52, 1.48, 0), Vector3(0.19, 0.22, 0.20), clothing)
 	_add_person_mesh(root, "Neck", CapsuleMesh.new(), Vector3(0, 1.68, 0), Vector3(0.13, 0.28, 0.13), skin)
 	_add_person_mesh(root, "Head", SphereMesh.new(), Vector3(0, 1.95, 0), Vector3(0.27, 0.31, 0.27), skin)
-	var hairstyle := identity_seed % 5
-	var hair_color: Color = [Color("#211B18"), Color("#34251F"), Color("#17191B"), Color("#4A3025"), Color("#292522")][hairstyle]
+	# Sept silhouettes capillaires déterministes pour que les employés soient reconnaissables.
+	var hairstyle := identity_seed % 7
+	var hair_color: Color = [Color("#211B18"), Color("#34251F"), Color("#17191B"), Color("#4A3025"), Color("#292522"), Color("#241A17"), Color("#3B2922")][hairstyle]
 	_add_person_mesh(root, "Hair cap", SphereMesh.new(), Vector3(0, 2.105, -0.025), Vector3(0.285, 0.19, 0.285), hair_color)
 	match hairstyle:
 		0:
@@ -1683,6 +1684,15 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 			_add_person_mesh(root, "Short beard", SphereMesh.new(), Vector3(0, 1.84, 0.16), Vector3(0.19, 0.105, 0.12), hair_color)
 		4:
 			_add_person_mesh(root, "Side swept hair", SphereMesh.new(), Vector3(-0.08, 2.13, 0.04), Vector3(0.22, 0.13, 0.24), hair_color)
+		5:
+			# Chevelure longue avec mèches latérales visibles en vue trois-quarts.
+			_add_person_mesh(root, "Long hair back", CapsuleMesh.new(), Vector3(0, 1.91, -0.10), Vector3(0.27, 0.42, 0.18), hair_color)
+			_add_person_mesh(root, "Long hair left strand", CapsuleMesh.new(), Vector3(-0.225, 1.88, 0.035), Vector3(0.075, 0.32, 0.09), hair_color)
+			_add_person_mesh(root, "Long hair right strand", CapsuleMesh.new(), Vector3(0.225, 1.88, 0.035), Vector3(0.075, 0.32, 0.09), hair_color)
+		6:
+			# Cheveux attachés : queue arrière et attache discrète.
+			_add_person_mesh(root, "Ponytail", CapsuleMesh.new(), Vector3(0, 1.94, -0.25), Vector3(0.095, 0.28, 0.11), hair_color)
+			_add_person_mesh(root, "Ponytail tie", SphereMesh.new(), Vector3(0, 2.06, -0.18), Vector3(0.09, 0.055, 0.08), Color("#9B7044"))
 	_add_person_mesh(root, "Hair side left", SphereMesh.new(), Vector3(-0.235, 2.02, 0.015), Vector3(0.075, 0.18, 0.12), hair_color)
 	_add_person_mesh(root, "Hair side right", SphereMesh.new(), Vector3(0.235, 2.02, 0.015), Vector3(0.075, 0.18, 0.12), hair_color)
 	if formal:
