@@ -1610,11 +1610,24 @@ func _add_chair(position: Vector3) -> void:
 
 func _add_meeting_table(position: Vector3) -> void:
 	_add_box("Meeting table", position + Vector3(0, 0.82, 0), Vector3(3.2, 0.16, 1.55), WOOD_MAT)
+	_add_box("Meeting table leather inset", position + Vector3(0, 0.91, 0), Vector3(2.65, 0.025, 1.12), Color("#35444B"))
+	_add_box("Meeting table brass edge", position + Vector3(0, 0.905, -0.76), Vector3(3.08, 0.025, 0.025), GOLD_MAT)
 	for x in [-1.35, 1.35]:
 		_add_box("Meeting table leg", position + Vector3(x, 0.4, 0), Vector3(0.12, 0.8, 1.2), DARK_MAT)
 	for x in [-1.0, 1.0]:
 		_add_chair(position + Vector3(x, 0, 1.0))
 		_add_chair(position + Vector3(x, 0, -1.0))
+	# Chaque place possède un dossier, un bloc-notes et un équipement de présentation.
+	for seat_index in range(4):
+		var x_pos := -1.05 + float(seat_index % 2) * 2.1
+		var z_pos := -0.38 if seat_index < 2 else 0.38
+		_add_box("Meeting attendee document folder", position + Vector3(x_pos, 0.955, z_pos), Vector3(0.52, 0.045, 0.36), Color("#526B78") if seat_index % 2 == 0 else Color("#785D43"))
+		_add_box("Meeting attendee paper", position + Vector3(x_pos, 0.982, z_pos), Vector3(0.43, 0.012, 0.29), Color("#E8E5DB"))
+		_add_box("Meeting attendee pen", position + Vector3(x_pos + 0.16, 0.997, z_pos + 0.02), Vector3(0.025, 0.018, 0.22), GOLD_MAT)
+	# Écran de visioconférence central et haut-parleur de table.
+	_add_box("Meeting conference speaker", position + Vector3(0, 0.99, 0), Vector3(0.42, 0.10, 0.18), Color("#252D33"))
+	_add_box("Meeting speaker status light", position + Vector3(0, 1.045, 0.09), Vector3(0.08, 0.018, 0.018), Color("#65B8A4"))
+
 
 func _add_cabinet(position: Vector3) -> void:
 	_add_box("Filing cabinet", position + Vector3(0, 1.0, 0), Vector3(1.1, 2.0, 0.65), DARK_MAT)
