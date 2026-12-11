@@ -1992,6 +1992,14 @@ func _animate_person(actor: Node3D, time_value: float, amount: float) -> void:
 	limbs[1].rotation.x = -swing
 	limbs[2].rotation.x = -swing
 	limbs[3].rotation.x = swing
+	# Les personnages regardent naturellement autour d'eux au lieu de garder une pose figée.
+	# Le déphasage par identité évite que tout le personnel tourne la tête simultanément.
+	var identity_phase := float(absi(actor.name.hash()) % 19) * 0.31
+	var head := actor.get_node_or_null("Head") as MeshInstance3D
+	if head != null:
+		var look_amplitude := 0.055 if amount > 0.35 else 0.16
+		head.rotation.y = sin(time_value * 0.52 + identity_phase) * look_amplitude
+		head.rotation.x = sin(time_value * 0.78 + identity_phase * 0.7) * 0.028
 	actor.position.y = absf(sin(time_value * 2.0)) * amount * 0.035
 
 func _add_staff(role: String, skin: Color, clothing: Color, position: Vector3, points: Array[Vector3], speed: float, offset: float) -> void:
