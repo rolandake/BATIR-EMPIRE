@@ -10,7 +10,7 @@ on:
 
 jobs:
   godot-check:
-    name: Import and runtime smoke test
+    name: Import, animation unit test and runtime smoke test
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.4.1
@@ -26,6 +26,16 @@ jobs:
             echo "Godot import reported script errors."
             exit 1
           fi
+      - name: Test humanoid animation adapter and procedural fallback
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_character_animation_driver.gd 2>&1 | tee godot-animation-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-animation-tests.log; then
+            echo "Character animation tests failed."
+            exit 1
+          fi
+          grep -q "CHARACTER_ANIMATION_DRIVER_TESTS: PASS" godot-animation-tests.log
       - name: Launch main scene and fail on script errors
         shell: bash
         run: |
