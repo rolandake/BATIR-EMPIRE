@@ -650,7 +650,7 @@ func _create_city_car(position: Vector3, paint: Color, speed: float) -> void:
 	city_traffic.append({"actor": car, "speed": speed})
 
 func _build_office() -> void:
-	# Le local loué ou acheté est livré vide : seules les acquisitions du joueur sont visibles.
+	# Le siège est livré avec son accueil, sa direction et six postes communs déjà équipés.
 	_add_box("Floor", Vector3(0, -0.18, 0), Vector3(18, 0.35, 14), FLOOR_MAT)
 	_add_box("Back wall", Vector3(0, 2.0, -7.0), Vector3(18, 4.2, 0.25), WALL_MAT)
 	_add_box("Left wall", Vector3(-9.0, 2.0, 0), Vector3(0.25, 4.2, 14), WALL_MAT)
@@ -735,8 +735,8 @@ func _build_office() -> void:
 		_add_computer(desk_positions[i])
 		_add_interaction("Poste informatique", desk_positions[i] + Vector3(0, 0, -0.45), "desk", desk_positions[i] + Vector3(0, 0, 0.85), 0.0)
 
-	if int(office_inventory.get("ceo_office", 0)) > 0:
-		# Bureau fermé de direction : vitrage, entrée dégagée et mobilier dédié.
+	if true:
+		# Bureau fermé de direction préexistant : vitrage, entrée dégagée et mobilier dédié.
 		_add_box("CEO office glass front left", Vector3(-6.45, 1.55, -2.72), Vector3(4.3, 2.9, 0.07), GLASS_MAT)
 		_add_box("CEO office glass side", Vector3(-3.18, 1.55, -4.75), Vector3(0.07, 2.9, 4.0), GLASS_MAT)
 		_add_box("CEO office privacy band", Vector3(-6.45, 2.25, -2.66), Vector3(4.3, 0.34, 0.045), Color("#D7E1E4"))
