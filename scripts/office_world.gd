@@ -819,8 +819,8 @@ func _build_office() -> void:
 			if int(office_inventory.get(str(department["id"]), 0)) <= 0:
 				continue
 			var center: Vector3 = department["center"]
-			for offset in [-0.9, 0.9]:
-				workstations.append({"role":str(department["role"]),"position":center + Vector3(offset,0,-0.25)})
+			for station_offset in [Vector3(-0.9,0,-0.25), Vector3(0.9,0,-0.25), Vector3(0,0,1.1)]:
+				workstations.append({"role":str(department["role"]),"position":center + station_offset})
 	workstations.append_array([
 		{"role":"Conducteur de travaux","position":Vector3(-4.6,0,-2.0)},
 		{"role":"Collaborateur","position":Vector3(-0.8,0,-2.0)},
@@ -1410,6 +1410,9 @@ func _build_purchased_rooms() -> void:
 					_add_desk_structure(center + Vector3(dx, 0, -0.35))
 					_add_computer(center + Vector3(dx, 0, -0.35))
 					_add_chair(center + Vector3(dx, 0, 0.62))
+				_add_desk_structure(center + Vector3(0, 0, 1.0))
+				_add_computer(center + Vector3(0, 0, 1.0))
+				_add_chair(center + Vector3(0, 0, 1.8))
 				_add_whiteboard(center + Vector3(0, 0, -1.55))
 				_add_cabinet(center + Vector3(1.35, 0, 1.45))
 			"technicians":
@@ -1417,6 +1420,9 @@ func _build_purchased_rooms() -> void:
 					_add_desk_structure(center + Vector3(dx, 0, -0.35))
 					_add_computer(center + Vector3(dx, 0, -0.35))
 					_add_chair(center + Vector3(dx, 0, 0.62))
+				_add_desk_structure(center + Vector3(0, 0, 1.0))
+				_add_computer(center + Vector3(0, 0, 1.0))
+				_add_chair(center + Vector3(0, 0, 1.8))
 				_add_whiteboard(center + Vector3(0, 0, -1.55))
 				_add_cabinet(center + Vector3(1.35, 0, 1.45))
 			"admin", "finance", "purchases":
@@ -1424,6 +1430,9 @@ func _build_purchased_rooms() -> void:
 					_add_desk_structure(center + Vector3(dx, 0, -0.35))
 					_add_computer(center + Vector3(dx, 0, -0.35))
 					_add_chair(center + Vector3(dx, 0, 0.62))
+				_add_desk_structure(center + Vector3(0, 0, 1.0))
+				_add_computer(center + Vector3(0, 0, 1.0))
+				_add_chair(center + Vector3(0, 0, 1.8))
 				_add_cabinet(center + Vector3(1.35, 0, 1.45))
 			"meeting":
 				_add_meeting_table(center)
