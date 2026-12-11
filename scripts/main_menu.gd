@@ -291,11 +291,9 @@ class OfficeFloorPlan extends Control:
 			draw_string(font, rect.position + Vector2(10, 23), str(cell["name"]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 16, 13, Color("#FFFFFF"))
 			var status := "AMÉNAGÉ" if installed else "À AMÉNAGER"
 			draw_string(font, rect.position + Vector2(10, rect.size.y - 10), status, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 16, 11, Color("#AEE0C1") if installed else Color("#D5D9DC"))
-			for desk in range(3):
-				var dx := rect.position.x + 12.0 + float(desk) * 28.0
-				var dy := rect.position.y + rect.size.y * 0.52
-				draw_rect(Rect2(Vector2(dx, dy), Vector2(18, 8)), Color("#D7B58C") if installed else Color("#879096"), true)
-				draw_circle(Vector2(dx + 9, dy + 15), 4.0, Color("#29323A"))
+			draw_rect(Rect2(rect.position + Vector2(0, 0), Vector2(4, rect.size.y)), Color("#F2A900") if selected else (tint if installed else Color("#77818A")), true)
+			var capacity_label := "8 PLACES" if str(cell["id"]) == "room_meeting" else "3 POSTES"
+			draw_string(font, rect.position + Vector2(rect.size.x - 72, rect.size.y - 10), capacity_label, HORIZONTAL_ALIGNMENT_RIGHT, 64, 10, Color("#D5DEE3"))
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -1415,7 +1413,7 @@ func _show_office_market() -> void:
 		var floor_plan := OfficeFloorPlan.new()
 		floor_plan.rooms = office_equipment.duplicate(true)
 		floor_plan.selected_id = selected_office_room
-		floor_plan.custom_minimum_size = Vector2(0, 245)
+		floor_plan.custom_minimum_size = Vector2(0, 285)
 		floor_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		floor_plan.room_selected.connect(_on_office_room_selected)
 		layout.add_child(floor_plan)
