@@ -1,7 +1,11 @@
 extends Node3D
 
 var project_title := "Projet"
-var project_kind := "building"\nvar camera_node: Camera3D\nvar camera_yaw := 0.72\nvar camera_pitch := 0.58\nvar camera_distance := 58.0
+var project_kind := "building"
+var camera_node: Camera3D
+var camera_yaw := 0.72
+var camera_pitch := 0.58
+var camera_distance := 58.0
 
 func configure(title: String, kind: String) -> void:
 	project_title = title
@@ -11,7 +15,23 @@ func configure(title: String, kind: String) -> void:
 func _ready() -> void:
 	_build_scene()
 
-func rotate_view(direction: float) -> void:\n\tcamera_yaw += direction\n\t_update_camera()\n\nfunc zoom_view(amount: float) -> void:\n\tcamera_distance = clampf(camera_distance + amount, 34.0, 88.0)\n\t_update_camera()\n\nfunc _update_camera() -> void:\n\tif camera_node == null:\n\t\treturn\n\tvar target := Vector3(0, 1, 0)\n\tvar horizontal := cos(camera_pitch) * camera_distance\n\tcamera_node.position = target + Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance, cos(camera_yaw) * horizontal)\n\tcamera_node.look_at(target, Vector3.UP)\n\nfunc _material(color: Color, roughness: float = 0.82) -> StandardMaterial3D:
+func rotate_view(direction: float) -> void:
+	camera_yaw += direction
+	_update_camera()
+
+func zoom_view(amount: float) -> void:
+	camera_distance = clampf(camera_distance + amount, 34.0, 88.0)
+	_update_camera()
+
+func _update_camera() -> void:
+	if camera_node == null:
+		return
+	var target := Vector3(0, 1, 0)
+	var horizontal := cos(camera_pitch) * camera_distance
+	camera_node.position = target + Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance, cos(camera_yaw) * horizontal)
+	camera_node.look_at(target, Vector3.UP)
+
+func _material(color: Color, roughness: float = 0.82) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = roughness
