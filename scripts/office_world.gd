@@ -1651,7 +1651,7 @@ func _add_plant(position: Vector3) -> void:
 	foliage.material_override = _material(Color("#527B55"))
 	add_child(foliage)
 
-func _create_person(person_name: String, skin: Color, clothing: Color, position: Vector3, scale_factor: float, formal: bool = true) -> Node3D:
+func _create_person(person_name: String, skin: Color, clothing: Color, position: Vector3, scale_factor: float, formal: bool = true, worksite_gear: bool = false) -> Node3D:
 	var root := Node3D.new()
 	root.name = person_name
 	root.position = position
@@ -1714,6 +1714,26 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 		_add_person_mesh(root, "Casual shirt pocket", BoxMesh.new(), Vector3(0.13, 1.40, 0.16), Vector3(0.12, 0.16, 0.025), clothing.lightened(0.12))
 		_add_person_mesh(root, "Casual shirt seam", BoxMesh.new(), Vector3(0, 1.16, 0.16), Vector3(0.015, 0.32, 0.02), clothing.darkened(0.10))
 	_add_person_mesh(root, "Mouth", BoxMesh.new(), Vector3(0, 1.865, 0.258), Vector3(0.085, 0.018, 0.018), Color("#75483D"))
+	if worksite_gear:
+		# Casque de chantier : calotte, visière et jugulaire avec teinte variant selon l'identité.
+		var helmet_colors: Array[Color] = [Color("#F2C230"), Color("#F1F0E8"), Color("#D95B3F"), Color("#3E9A75")]
+		var helmet_color: Color = helmet_colors[identity_seed % helmet_colors.size()]
+		_add_person_mesh(root, "Safety helmet shell", SphereMesh.new(), Vector3(0, 2.205, -0.015), Vector3(0.305, 0.135, 0.30), helmet_color)
+		_add_person_mesh(root, "Safety helmet brim", BoxMesh.new(), Vector3(0, 2.155, 0.035), Vector3(0.66, 0.035, 0.39), helmet_color)
+		_add_person_mesh(root, "Safety helmet front ridge", BoxMesh.new(), Vector3(0, 2.285, 0.015), Vector3(0.075, 0.035, 0.30), helmet_color.lightened(0.12))
+		_add_person_mesh(root, "Helmet chin strap", BoxMesh.new(), Vector3(0, 1.91, 0.19), Vector3(0.24, 0.018, 0.025), Color("#30343A"))
+		# Gilet haute visibilité orange avec bandes rétro-réfléchissantes sur le torse.
+		_add_person_mesh(root, "High visibility vest front", BoxMesh.new(), Vector3(0, 1.39, 0.185), Vector3(0.39, 0.57, 0.045), Color("#F07824"))
+		_add_person_mesh(root, "Vest reflective chest band", BoxMesh.new(), Vector3(0, 1.52, 0.213), Vector3(0.40, 0.065, 0.018), Color("#E9E5CF"))
+		_add_person_mesh(root, "Vest reflective waist band", BoxMesh.new(), Vector3(0, 1.19, 0.213), Vector3(0.40, 0.065, 0.018), Color("#E9E5CF"))
+		_add_person_mesh(root, "Vest left reflective shoulder", BoxMesh.new(), Vector3(-0.16, 1.65, 0.18), Vector3(0.055, 0.19, 0.025), Color("#E9E5CF"))
+		_add_person_mesh(root, "Vest right reflective shoulder", BoxMesh.new(), Vector3(0.16, 1.65, 0.18), Vector3(0.055, 0.19, 0.025), Color("#E9E5CF"))
+		_add_person_mesh(root, "Work belt", BoxMesh.new(), Vector3(0, 0.91, 0.17), Vector3(0.43, 0.075, 0.06), Color("#34383B"))
+		_add_person_mesh(root, "Work belt buckle", BoxMesh.new(), Vector3(0, 0.91, 0.21), Vector3(0.075, 0.07, 0.025), Color("#B9A36C"))
+		# Chaussures renforcées et embouts de sécurité.
+		for boot_side in [-1.0, 1.0]:
+			_add_person_mesh(root, "Safety boot %s" % boot_side, BoxMesh.new(), Vector3(boot_side * 0.15, 0.12, 0.12), Vector3(0.24, 0.18, 0.42), Color("#34363A"))
+			_add_person_mesh(root, "Safety boot toe %s" % boot_side, SphereMesh.new(), Vector3(boot_side * 0.15, 0.14, 0.30), Vector3(0.105, 0.075, 0.10), Color("#777D80"))
 
 	_add_person_mesh(root, "Left trouser crease", BoxMesh.new(), Vector3(-0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
 	_add_person_mesh(root, "Right trouser crease", BoxMesh.new(), Vector3(0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
@@ -1860,7 +1880,9 @@ func _animate_person(actor: Node3D, time_value: float, amount: float) -> void:
 	actor.position.y = absf(sin(time_value * 2.0)) * amount * 0.035
 
 func _add_staff(role: String, skin: Color, clothing: Color, position: Vector3, points: Array[Vector3], speed: float, offset: float) -> void:
-	var actor := _create_person(role, skin, clothing, position, 0.9)
+	var normalized_role := role.to_lower()
+	var requires_ppe := normalized_role.contains("ouvrier") or normalized_role.contains("maçon") or normalized_role.contains("chantier") or normalized_role.contains("travaux") or normalized_role.contains("chef d\u0027équipe")
+	var actor := _create_person(role, skin, clothing, position, 0.9, not requires_ppe, requires_ppe)
 	staff.append({"actor": actor, "points": points, "speed": speed, "offset": offset})
 
 func _material(color: Color) -> StandardMaterial3D:
