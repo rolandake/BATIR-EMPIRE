@@ -292,8 +292,9 @@ class OfficeFloorPlan extends Control:
 			var status := "AMÉNAGÉ" if installed else "À AMÉNAGER"
 			draw_string(font, rect.position + Vector2(10, rect.size.y - 10), status, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 16, 11, Color("#AEE0C1") if installed else Color("#D5D9DC"))
 			draw_rect(Rect2(rect.position + Vector2(0, 0), Vector2(4, rect.size.y)), Color("#F2A900") if selected else (tint if installed else Color("#77818A")), true)
-			var capacity_label := "8 PLACES" if str(cell["id"]) == "room_meeting" else "3 POSTES"
-			draw_string(font, rect.position + Vector2(rect.size.x - 72, rect.size.y - 10), capacity_label, HORIZONTAL_ALIGNMENT_RIGHT, 64, 10, Color("#D5DEE3"))
+			var room_id := str(cell["id"])
+			var capacity_label := "8 PLACES" if room_id == "room_meeting" else str(int(rooms.get("occupied_" + room_id, 0))) + "/3 POSTES"
+			draw_string(font, rect.position + Vector2(rect.size.x - 92, rect.size.y - 10), capacity_label, HORIZONTAL_ALIGNMENT_RIGHT, 84, 10, Color("#D5DEE3"))
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -1412,6 +1413,8 @@ func _show_office_market() -> void:
 		_add_label(layout, "PLAN D’AMÉNAGEMENT DU SIÈGE", 15, ACCENT)
 		var floor_plan := OfficeFloorPlan.new()
 		floor_plan.rooms = office_equipment.duplicate(true)
+		for room_id in ["room_architects", "room_technicians", "room_admin", "room_finance", "room_purchases"]:
+			floor_plan.rooms["occupied_" + room_id] = _office_room_staff(room_id).size()
 		floor_plan.selected_id = selected_office_room
 		floor_plan.custom_minimum_size = Vector2(0, 285)
 		floor_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1450,6 +1453,21 @@ func _office_room_info(room_id: String) -> Dictionary:
 	return rooms.get(room_id, rooms["room_architects"])
 
 
+func _office_staff_capacity() -> int:
+	if office_property.is_empty():
+		return 0
+	var capacity := 6 # Six postes complets du local de base.
+	if office_expansion_level > 0:
+		for room_id in ["room_architects", "room_technicians", "room_admin", "room_finance", "room_purchases"]:
+			if int(office_equipment.get(room_id, 0)) > 0:
+				capacity += 3
+	return capacity
+
+
+func _office_available_staff_positions() -> int:
+	return maxi(0, _office_staff_capacity() - hired_candidates.size())
+
+
 func _office_room_staff(room_id: String) -> Array:
 	var info := _office_room_info(room_id)
 	var keywords: Array = info["roles"]
@@ -1461,7 +1479,8 @@ func _office_room_staff(room_id: String) -> Array:
 		var role := str(employee.get("role", "Collaborateur")).to_lower()
 		for keyword in keywords:
 			if role.contains(str(keyword)):
-				assigned.append({"name":str(employee.get("name","Salarié")),"role":str(employee.get("role","Collaborateur"))})
+				if assigned.size() < int(info["capacity"]):
+					assigned.append({"name":str(employee.get("name","Salarié")),"role":str(employee.get("role","Collaborateur"))})
 				break
 	return assigned
 
@@ -1473,7 +1492,8 @@ func _add_office_room_details(layout: VBoxContainer, room_id: String) -> void:
 	_add_label(layout, "ESPACE SÉLECTIONNÉ • " + str(info["name"]).to_upper(), 16, ACCENT)
 	_add_label(layout, str(info["description"]), 13, TEXT_MUTED)
 	_add_label(layout, "Statut : " + ("Aménagé et opérationnel" if installed else "Espace non encore aménagé"), 14, Color("#79C99A") if installed else Color("#E5A13A"))
-	_add_label(layout, "Capacité : " + str(info["capacity"]) + (" collaborateurs" if room_id != "room_meeting" else " places assises"), 13)
+	var room_capacity_text := str(info["capacity"]) + (" places assises" if room_id == "room_meeting" else " postes individuels • " + str(employees.size()) + " occupé(s)")
+	_add_label(layout, "Capacité : " + room_capacity_text, 13)
 	if room_id == "room_meeting":
 		_add_label(layout, "Les collaborateurs utilisent leur bureau de service ; cette salle est réservée aux réunions.", 12, TEXT_MUTED)
 	elif employees.is_empty():
@@ -2903,7 +2923,13 @@ func _show_recruitment() -> void:
 		position_role_select.add_item(str(template.get("role", "Collaborateur")))
 	layout.add_child(position_role_select)
 	_add_button(layout, "CRÉER UN POSTE ET RECEVOIR DES CANDIDATURES", _create_open_position, true)
-	_add_label(layout, "EFFECTIF : " + str(hired_candidates.size()) + " salarié(s)  •  MASSE SALARIALE : " + _format_money(_calculate_payroll()) + " / mois", 15, ACCENT)
+	var staff_capacity := _office_staff_capacity()
+	_add_label(layout, "EFFECTIF : " + str(hired_candidates.size()) + "/" + str(staff_capacity) + " poste(s) occupé(s)  •  " + str(_office_available_staff_positions()) + " place(s) disponible(s)", 15, ACCENT)
+	_add_label(layout, "MASSE SALARIALE : " + _format_money(_calculate_payroll()) + " / mois", 13, TEXT_MUTED)
+	if staff_capacity <= 0:
+		_add_label(layout, "Pour recruter, installe d’abord ton siège : aucun poste de travail n’est disponible sans local.", 13, Color("#E5A13A"))
+	elif _office_available_staff_positions() == 0:
+		_add_label(layout, "Tous les postes sont occupés. Agrandis le siège et aménage de nouveaux bureaux avant de recruter.", 13, Color("#E5A13A"))
 	for candidate_id in recruitment_candidate_ids:
 		var candidate := _find_candidate(candidate_id)
 		if candidate.is_empty():
@@ -2929,6 +2955,8 @@ func _show_recruitment() -> void:
 		_add_button(details, "OUVRIR LE CV COMPLET", Callable(self, "_show_candidate_cv").bind(candidate), true)
 		if hired_candidates.has(candidate_key):
 			_add_label(details, "✓ SALARIÉ RECRUTÉ", 13, Color("#79C99A"))
+		elif _office_available_staff_positions() <= 0:
+			_add_label(details, "Aucun poste libre • aménage un nouveau poste de travail pour recruter.", 12, Color("#E5A13A"))
 		else:
 			_add_button(details, "RECRUTER CE CANDIDAT", Callable(self, "_hire_candidate").bind(candidate))
 	_add_button(layout, "ACTUALISER LES CANDIDATURES • NOUVEAUX PROFILS", _refresh_recruitment_pool)
@@ -3072,6 +3100,9 @@ func _refresh_recruitment_pool() -> void:
 func _hire_candidate(candidate: Dictionary) -> void:
 	var candidate_id := str(candidate["id"])
 	if hired_candidates.has(candidate_id):
+		return
+	if _office_available_staff_positions() <= 0:
+		_show_validation_error("Aucun poste de travail disponible. Loue ou achète un siège, puis aménage de nouveaux bureaux pour augmenter la capacité d’accueil.")
 		return
 	hired_candidates.append(candidate_id)
 	_save_game()
