@@ -244,6 +244,7 @@ const SAVE_PATH := "user://batir_empire_save.cfg"
 
 var game_mode := "career"
 var player_name := ""
+var player_appearance := 0
 var specialty := "Génie civil"
 var company_name := ""
 var starting_cash := 2500000
@@ -456,6 +457,7 @@ const EQUIPMENT := [
 ]
 
 var name_input: LineEdit
+var appearance_select: OptionButton
 var company_input: LineEdit
 var specialty_select: OptionButton
 var loan_select: OptionButton
@@ -772,6 +774,7 @@ func _start_free() -> void:
 
 func _reset_new_game() -> void:
 	player_name = ""
+	player_appearance = 0
 	company_name = ""
 	narrative_stage = 0
 	career_path = ""
@@ -939,6 +942,15 @@ func _show_creation_form() -> void:
 	name_input.custom_minimum_size.y = 52
 	layout.add_child(name_input)
 
+	_add_field_label(layout, "APPARENCE DU PERSONNAGE")
+	appearance_select = OptionButton.new()
+	for appearance in ["Homme • Costume anthracite", "Homme • Costume bleu nuit", "Femme • Tailleur bordeaux", "Femme • Tailleur vert forêt"]:
+		appearance_select.add_item(appearance)
+	appearance_select.select(clampi(player_appearance, 0, 3))
+	appearance_select.custom_minimum_size.y = 52
+	layout.add_child(appearance_select)
+	_add_label(layout, "Ce personnage représentera ton Directeur dans les bureaux et dans la ville. Tu pourras conserver ce choix pendant toute la partie.", 13, TEXT_MUTED)
+
 	_add_field_label(layout, "SPÉCIALITÉ DE FORMATION")
 	specialty_select = OptionButton.new()
 	for item in ["Génie civil", "Bâtiment", "Travaux publics", "Géotechnique", "Hydraulique", "Architecture"]:
@@ -972,6 +984,7 @@ func _show_creation_form() -> void:
 
 func _create_company() -> void:
 	player_name = name_input.text.strip_edges()
+	player_appearance = appearance_select.selected if appearance_select != null else 0
 	company_name = company_input.text.strip_edges()
 	if player_name.is_empty() or company_name.is_empty():
 		_show_validation_error("Renseigne le nom du dirigeant et celui de l'entreprise.")
@@ -1790,6 +1803,7 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	office.set_script(preload("res://scripts/office_world.gd"))
 	office.connect("reception_case_received", Callable(self, "_on_office_reception_case_received"))
 	office.call("set_company_name", company_name)
+	office.call("set_player_appearance", player_appearance)
 	office.call("set_personal_assets", personal_assets)
 	office.call("set_office_inventory", office_equipment)
 	office.call("set_office_expansion_level", office_expansion_level)
@@ -1888,6 +1902,7 @@ func _show_city_3d() -> void:
 		if str(asset.get("id", "")) == "used_car":
 			owns_car = true
 	city.call("set_personal_state", personal_cash_balance, owns_car)
+	city.call("set_player_appearance", player_appearance)
 	city.call("set_socialized_contacts", city_social_contacts)
 	city.connect("economy_action_requested", Callable(self, "_apply_city_purchase"))
 	city.connect("social_interaction_requested", Callable(self, "_apply_city_social"))
@@ -3344,6 +3359,7 @@ func _save_game() -> void:
 	var config := ConfigFile.new()
 	config.set_value("game", "mode", game_mode)
 	config.set_value("game", "player_name", player_name)
+	config.set_value("game", "player_appearance", player_appearance)
 	config.set_value("game", "specialty", specialty)
 	config.set_value("game", "company_name", company_name)
 	config.set_value("game", "starting_cash", starting_cash)
@@ -3423,6 +3439,7 @@ func _load_game() -> void:
 	personal_distribution_total = int(config.get_value("game", "personal_distribution_total", 0))
 	narrative_effects = config.get_value("game", "narrative_effects", {"cash": 0, "reputation": 0, "experience": 0, "network": 0, "stress": 0})
 	player_name = str(config.get_value("game", "player_name", ""))
+	player_appearance = clampi(int(config.get_value("game", "player_appearance", 0)), 0, 3)
 	specialty = str(config.get_value("game", "specialty", "Génie civil"))
 	company_name = str(config.get_value("game", "company_name", ""))
 	starting_cash = int(config.get_value("game", "starting_cash", 2500000))
