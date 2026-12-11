@@ -27,8 +27,9 @@ func _draw() -> void:
 	draw_string(font, Vector2(28, 34), "DOSSIER GRAPHIQUE • PLAN DE PRINCIPE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
 	draw_string(font, Vector2(28, 56), project_title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 56, 18, INK)
 	draw_line(Vector2(28, 70), Vector2(size.x - 28, 70), ACCENT, 2.0)
-	var origin := Vector2(110, 112)
-	var scale_factor := minf((size.x - 250.0) / 36.0, (size.y - 190.0) / 23.0)
+	var margin_left := 110.0 if size.x > 600.0 else 42.0
+	var origin := Vector2(margin_left, 112)
+	var scale_factor := minf((size.x - margin_left - 110.0) / 36.0, (size.y - 190.0) / 23.0)
 	if project_kind == "road":
 		_draw_road_plan(origin, scale_factor)
 	else:
@@ -112,12 +113,17 @@ func _draw_north_arrow(pos: Vector2) -> void:
 	draw_string(ThemeDB.fallback_font, pos + Vector2(-5, -8), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
 
 func _draw_title_block() -> void:
-	var y := size.y - 86
+	var y := size.y - (112 if size.x < 560.0 else 86)
 	draw_line(Vector2(24, y), Vector2(size.x - 24, y), INK, 1.2)
-	draw_string(ThemeDB.fallback_font, Vector2(28, y + 23), "MAÎTRE D’OUVRAGE : " + client_name, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.55, 11, INK)
-	draw_string(ThemeDB.fallback_font, Vector2(28, y + 45), "BÂTIR EMPIRE • ÉTUDE DE CONCEPT", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, MUTED)
-	draw_string(ThemeDB.fallback_font, Vector2(size.x - 245, y + 23), "PLAN : A-01 • INDICE 00", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
-	draw_string(ThemeDB.fallback_font, Vector2(size.x - 245, y + 45), "FORMAT : A3 • NON EXÉCUTIF", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, MUTED)
+	if size.x < 560.0:
+		draw_string(ThemeDB.fallback_font, Vector2(28, y + 20), "MAÎTRE D’OUVRAGE : " + client_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 56, 10, INK)
+		draw_string(ThemeDB.fallback_font, Vector2(28, y + 39), "BÂTIR EMPIRE • ÉTUDE DE CONCEPT", HORIZONTAL_ALIGNMENT_LEFT, size.x - 56, 9, MUTED)
+		draw_string(ThemeDB.fallback_font, Vector2(28, y + 58), "PLAN A-01 • INDICE 00 • FORMAT A3", HORIZONTAL_ALIGNMENT_LEFT, size.x - 56, 9, INK)
+	else:
+		draw_string(ThemeDB.fallback_font, Vector2(28, y + 23), "MAÎTRE D’OUVRAGE : " + client_name, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.55, 11, INK)
+		draw_string(ThemeDB.fallback_font, Vector2(28, y + 45), "BÂTIR EMPIRE • ÉTUDE DE CONCEPT", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, MUTED)
+		draw_string(ThemeDB.fallback_font, Vector2(size.x - 245, y + 23), "PLAN : A-01 • INDICE 00", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+		draw_string(ThemeDB.fallback_font, Vector2(size.x - 245, y + 45), "FORMAT : A3 • NON EXÉCUTIF", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, MUTED)
 
 func _draw_disclaimer() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(28, size.y - 18), "DOCUMENT DE SIMULATION • À FAIRE VALIDER PAR UN ARCHITECTE / BET AVANT EXÉCUTION", HORIZONTAL_ALIGNMENT_LEFT, size.x - 56, 9, Color("#9A5B42"))
