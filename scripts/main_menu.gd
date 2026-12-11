@@ -619,12 +619,13 @@ func _add_document_card(parent: VBoxContainer, heading: String, body: String, si
 
 
 func _add_signed_contract_sheet(parent: VBoxContainer, case_item: Dictionary) -> void:
-	var contract_body := "ENTRE LES SOUSSIGNÉS :\\n"
-	contract_body += "Le maître d’ouvrage : " + str(case_item.get("contact", "Client")) + "\\n"
-	contract_body += "Et l’entreprise : " + company_name + ", représentée par " + player_name + ".\\n\\n"
-	contract_body += "OBJET DU CONTRAT\\n" + str(case_item.get("subject", "Travaux")) + "\\n\\n"
-	contract_body += "MONTANT CONVENU : " + _format_money(int(case_item.get("quote_amount", case_item.get("budget", 0)))) + "\\n"
-	contract_body += "Les parties conviennent de faire exécuter les prestations décrites au dossier, conformément aux pièces techniques, au prix et aux délais validés. Toute modification fera l’objet d’un écrit accepté par les deux parties.\\n\\n"
+	var nl := char(10)
+	var contract_body := "ENTRE LES SOUSSIGNÉS :" + nl
+	contract_body += "Le maître d’ouvrage : " + str(case_item.get("contact", "Client")) + nl
+	contract_body += "Et l’entreprise : " + company_name + ", représentée par " + player_name + "." + nl + nl
+	contract_body += "OBJET DU CONTRAT" + nl + str(case_item.get("subject", "Travaux")) + nl + nl
+	contract_body += "MONTANT CONVENU : " + _format_money(int(case_item.get("quote_amount", case_item.get("budget", 0)))) + nl
+	contract_body += "Les parties conviennent de faire exécuter les prestations décrites au dossier, conformément aux pièces techniques, au prix et aux délais validés. Toute modification fera l’objet d’un écrit accepté par les deux parties." + nl + nl
 	contract_body += "Le présent contrat prend effet après accord des deux parties."
 	_add_document_card(parent, "CONTRAT DE TRAVAUX • " + str(case_item.get("id", "")).to_upper(), contract_body, "BON POUR ACCORD DU CLIENT • DATE ET SIGNATURE")
 
