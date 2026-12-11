@@ -1660,7 +1660,24 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Body", CapsuleMesh.new(), Vector3(0, 1.15, 0), Vector3(0.48, 0.9, 0.3), clothing)
 	_add_person_mesh(root, "Neck", CapsuleMesh.new(), Vector3(0, 1.68, 0), Vector3(0.13, 0.28, 0.13), skin)
 	_add_person_mesh(root, "Head", SphereMesh.new(), Vector3(0, 1.95, 0), Vector3(0.27, 0.31, 0.27), skin)
-	_add_person_mesh(root, "Hair", SphereMesh.new(), Vector3(0, 2.12, -0.035), Vector3(0.28, 0.16, 0.28), Color("#29221E"))
+	var identity_seed := absi(person_name.hash())
+	var hairstyle := identity_seed % 5
+	var hair_color := [Color("#211B18"), Color("#34251F"), Color("#17191B"), Color("#4A3025"), Color("#292522")][hairstyle]
+	_add_person_mesh(root, "Hair cap", SphereMesh.new(), Vector3(0, 2.105, -0.025), Vector3(0.285, 0.19, 0.285), hair_color)
+	match hairstyle:
+		0:
+			_add_person_mesh(root, "Short hairline", SphereMesh.new(), Vector3(0, 2.105, 0.155), Vector3(0.235, 0.105, 0.14), hair_color)
+		1:
+			_add_person_mesh(root, "Swept fringe", SphereMesh.new(), Vector3(0.035, 2.075, 0.16), Vector3(0.24, 0.09, 0.14), hair_color)
+		2:
+			_add_person_mesh(root, "Natural textured hair", SphereMesh.new(), Vector3(0, 2.16, -0.015), Vector3(0.31, 0.19, 0.30), hair_color)
+		3:
+			_add_person_mesh(root, "Curled hairline", SphereMesh.new(), Vector3(0, 2.11, 0.14), Vector3(0.27, 0.13, 0.17), hair_color)
+			_add_person_mesh(root, "Short beard", SphereMesh.new(), Vector3(0, 1.84, 0.16), Vector3(0.19, 0.105, 0.12), hair_color)
+		4:
+			_add_person_mesh(root, "Side swept hair", SphereMesh.new(), Vector3(-0.08, 2.13, 0.04), Vector3(0.22, 0.13, 0.24), hair_color)
+	_add_person_mesh(root, "Hair side left", SphereMesh.new(), Vector3(-0.235, 2.02, 0.015), Vector3(0.075, 0.18, 0.12), hair_color)
+	_add_person_mesh(root, "Hair side right", SphereMesh.new(), Vector3(0.235, 2.02, 0.015), Vector3(0.075, 0.18, 0.12), hair_color)
 	if formal:
 		_add_person_mesh(root, "Shirt front", BoxMesh.new(), Vector3(0, 1.43, 0.158), Vector3(0.19, 0.46, 0.035), Color("#E6E8E9"))
 		_add_person_mesh(root, "Tie", BoxMesh.new(), Vector3(0, 1.38, 0.185), Vector3(0.075, 0.34, 0.035), Color("#B58A35"))
@@ -1675,19 +1692,24 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 		_add_person_mesh(root, "Casual shirt pocket", BoxMesh.new(), Vector3(0.13, 1.40, 0.16), Vector3(0.12, 0.16, 0.025), clothing.lightened(0.12))
 		_add_person_mesh(root, "Casual shirt seam", BoxMesh.new(), Vector3(0, 1.16, 0.16), Vector3(0.015, 0.32, 0.02), clothing.darkened(0.10))
 	_add_person_mesh(root, "Mouth", BoxMesh.new(), Vector3(0, 1.865, 0.258), Vector3(0.085, 0.018, 0.018), Color("#75483D"))
-	_add_person_mesh(root, "Left sideburn", BoxMesh.new(), Vector3(-0.245, 2.02, 0.02), Vector3(0.055, 0.20, 0.12), Color("#29221E"))
-	_add_person_mesh(root, "Right sideburn", BoxMesh.new(), Vector3(0.245, 2.02, 0.02), Vector3(0.055, 0.20, 0.12), Color("#29221E"))
+
 	_add_person_mesh(root, "Left trouser crease", BoxMesh.new(), Vector3(-0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
 	_add_person_mesh(root, "Right trouser crease", BoxMesh.new(), Vector3(0.15, 0.55, 0.075), Vector3(0.018, 0.52, 0.018), clothing.darkened(0.48))
 	_add_person_mesh(root, "Left shoe sole", BoxMesh.new(), Vector3(-0.15, 0.045, 0.09), Vector3(0.23, 0.045, 0.39), Color("#111418"))
 	_add_person_mesh(root, "Right shoe sole", BoxMesh.new(), Vector3(0.15, 0.045, 0.09), Vector3(0.23, 0.045, 0.39), Color("#111418"))
 	_add_person_mesh(root, "Left ear", SphereMesh.new(), Vector3(-0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
 	_add_person_mesh(root, "Right ear", SphereMesh.new(), Vector3(0.265, 1.95, 0), Vector3(0.07, 0.10, 0.07), skin)
-	_add_person_mesh(root, "Left eye", SphereMesh.new(), Vector3(-0.085, 1.98, 0.235), Vector3(0.035, 0.04, 0.025), Color("#25211F"))
-	_add_person_mesh(root, "Right eye", SphereMesh.new(), Vector3(0.085, 1.98, 0.235), Vector3(0.035, 0.04, 0.025), Color("#25211F"))
+	# Yeux en plusieurs couches : blanc, iris brun/noisette et pupille pour éviter le regard peint en un seul point.
+	var iris_color := [Color("#3B281D"), Color("#4A3424"), Color("#241D18"), Color("#59432D")][identity_seed % 4]
+	for eye_side in [-1.0, 1.0]:
+		_add_person_mesh(root, "Eye white %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.085, 1.98, 0.237), Vector3(0.052, 0.044, 0.026), Color("#F1E9DE"))
+		_add_person_mesh(root, "Iris %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.085, 1.98, 0.259), Vector3(0.026, 0.030, 0.012), iris_color)
+		_add_person_mesh(root, "Pupil %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.085, 1.98, 0.269), Vector3(0.012, 0.019, 0.008), Color("#171412"))
+		_add_person_mesh(root, "Eye highlight %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.092, 1.991, 0.276), Vector3(0.008, 0.008, 0.006), Color("#FFFFFF"))
 	_add_person_mesh(root, "Left eyebrow", BoxMesh.new(), Vector3(-0.085, 2.045, 0.235), Vector3(0.075, 0.018, 0.025), Color("#302720"))
 	_add_person_mesh(root, "Right eyebrow", BoxMesh.new(), Vector3(0.085, 2.045, 0.235), Vector3(0.075, 0.018, 0.025), Color("#302720"))
-	_add_person_mesh(root, "Nose", SphereMesh.new(), Vector3(0, 1.91, 0.265), Vector3(0.045, 0.055, 0.045), skin.darkened(0.08))
+	_add_person_mesh(root, "Nose bridge", CapsuleMesh.new(), Vector3(0, 1.94, 0.255), Vector3(0.035, 0.10, 0.035), skin.darkened(0.04))
+	_add_person_mesh(root, "Nose tip", SphereMesh.new(), Vector3(0, 1.895, 0.282), Vector3(0.048, 0.040, 0.040), skin.darkened(0.08))
 	_add_person_mesh(root, "Left shoe", BoxMesh.new(), Vector3(-0.15, 0.12, 0.08), Vector3(0.22, 0.16, 0.38), Color("#25272B"))
 	_add_person_mesh(root, "Right shoe", BoxMesh.new(), Vector3(0.15, 0.12, 0.08), Vector3(0.22, 0.16, 0.38), Color("#25272B"))
 	var left_arm := _make_limb(root, "Left arm", Vector3(-0.34, 1.48, 0), skin, 0.12, 0.62)
