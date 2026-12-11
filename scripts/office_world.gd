@@ -1409,6 +1409,15 @@ func _build_purchased_rooms() -> void:
 		_add_box(room_name + " front glass partition", center + Vector3(0, 0.88, 2.18), Vector3(3.7, 1.75, 0.10), GLASS_MAT)
 		_add_box(room_name + " left glass partition", center + Vector3(-1.85, 0.88, 0), Vector3(0.10, 1.75, 4.35), GLASS_MAT)
 		_add_box(room_name + " right glass partition", center + Vector3(1.85, 0.88, 0), Vector3(0.10, 1.75, 4.35), GLASS_MAT)
+		# Menuiserie fine des cloisons : montants, rails et vitrage intimité.
+		for side_x in [-1.82, 1.82]:
+			_add_box(room_name + " aluminium side jamb", center + Vector3(side_x, 0.90, 0), Vector3(0.065, 1.82, 4.28), Color("#394954"))
+		for front_z in [-2.14, 2.14]:
+			_add_box(room_name + " aluminium horizontal rail", center + Vector3(0, 1.73, front_z), Vector3(3.68, 0.065, 0.065), Color("#394954"))
+			_add_box(room_name + " frosted glass privacy strip", center + Vector3(0, 0.92, front_z - 0.055), Vector3(3.58, 0.28, 0.025), Color("#D6E0E2", 0.68))
+		for mullion_x in [-0.92, 0.92]:
+			_add_box(room_name + " front glass mullion", center + Vector3(mullion_x, 0.90, 2.12), Vector3(0.045, 1.78, 0.055), Color("#394954"))
+		_add_box(room_name + " threshold brass inlay", center + Vector3(0, 0.055, 2.22), Vector3(1.05, 0.025, 0.10), GOLD_MAT)
 		var label := Label3D.new()
 		label.text = room_name
 		label.font_size = 21
