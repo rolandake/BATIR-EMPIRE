@@ -1430,8 +1430,9 @@ func _add_office_market_preview(layout: VBoxContainer, preview_type: String, see
 
 func _count_office_items() -> int:
 	var total := 0
-	for value in office_equipment.values():
-		total += int(value)
+	for item in _office_catalog():
+		if int(office_equipment.get(str(item["id"]), 0)) > 0:
+			total += 1
 	return total
 
 
