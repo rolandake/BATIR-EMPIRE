@@ -117,7 +117,7 @@ func _build_environment() -> void:
 	site_environment.background_color = Color("#91A7B4")
 	site_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	site_environment.ambient_light_color = Color("#E4E9E7")
-	site_environment.ambient_light_energy = 0.85
+	site_environment.ambient_light_energy = 0.72
 	site_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	site_environment.tonemap_exposure = 1.02
 	site_environment.glow_enabled = true
@@ -127,12 +127,12 @@ func _build_environment() -> void:
 	add_child(world_env)
 	site_sun = DirectionalLight3D.new()
 	site_sun.rotation_degrees = Vector3(-48, -28, 0)
-	site_sun.light_energy = 1.35
+	site_sun.light_energy = 1.15
 	site_sun.light_color = Color("#FFF0D8")
 	site_sun.shadow_enabled = true
 	site_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	site_sun.directional_shadow_max_distance = 65.0
-	site_sun.angular_distance = 0.4
+	site_sun.light_angular_distance = 0.4
 	add_child(site_sun)
 
 
