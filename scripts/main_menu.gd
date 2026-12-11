@@ -3812,7 +3812,7 @@ func _submit_tender() -> void:
 		reputation = mini(reputation + 5, 100)
 		var advance_payment := int(round(float(bid_amount) * 0.10))
 		projects.append({
-			"id": tender_id, "title": str(selected_tender["title"]), "client": str(selected_tender.get("client", "Client public")), "contract_amount": bid_amount,
+			"id": tender_id, "title": str(selected_tender["title"]), "client": str(selected_tender.get("client", "Client public")), "contract_amount": bid_amount, "contract_day": game_day,
 			"phase": 0, "expenses": 0, "advance_received": advance_payment,
 			"revenue_certified": advance_payment, "revenue_received": advance_payment,
 			"payment_ledger": [{"label": "Avance de démarrage", "amount": advance_payment, "certified_day": game_day, "due_day": game_day, "paid_day": game_day, "status": "paid"}],
@@ -3995,6 +3995,144 @@ func _show_projects() -> void:
 			_add_button(details, "OUVRIR LE CHANTIER", Callable(self, "_open_project").bind(i))
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
+func _project_plan_kind(project: Dictionary) -> String:
+	var title := str(project.get("title", "")).to_lower()
+	if title.contains("voie") or title.contains("route") or title.contains("chaussée") or title.contains("assainissement"):
+		return "road"
+	return "building"
+
+
+func _project_document_register(project: Dictionary) -> Array:
+	var docs: Array = []
+	var contract_day := int(project.get("contract_day", 1))
+	docs.append({"id": "plan_2d", "title": "Plan architectural 2D", "day": contract_day, "detail": "Plan de principe • RDC"})
+	docs.append({"id": "model_3d", "title": "Maquette architecturale 3D", "day": contract_day, "detail": "Maquette volumétrique • vue éclatée"})
+	docs.append({"id": "dqe", "title": "Détail quantitatif et estimatif", "day": contract_day, "detail": "DQE • répartition prévisionnelle"})
+	docs.append({"id": "bpu", "title": "Bordereau des prix unitaires", "day": contract_day, "detail": "BPU • prix forfaitaires de principe"})
+	var contract_exists := false
+	for case_item in incoming_cases:
+		if str(project.get("id", "")) == "client_" + str(case_item.get("id", "")) and str(case_item.get("status", "")).begins_with("Contrat signé"):
+			contract_exists = true
+			break
+	if not contract_exists:
+		for result in tender_history:
+			if str(result.get("id", "")) == str(project.get("id", "")) and bool(result.get("won", false)):
+				contract_exists = true
+				break
+	if contract_exists:
+		docs.append({"id": "contract", "title": "Marché / contrat signé", "day": contract_day, "detail": "Pièce contractuelle"})
+		docs.append({"id": "service_order", "title": "Ordre de service", "day": contract_day, "detail": "Instruction de démarrage"})
+	var diary: Array = project.get("site_diary", [])
+	for i in range(diary.size()):
+		var entry: Dictionary = diary[i]
+		docs.append({"id": "diary_" + str(i), "title": "Compte rendu • " + str(entry.get("title", "Journal de chantier")), "day": int(entry.get("day", 0)), "detail": str(entry.get("description", ""))})
+	var payments: Array = project.get("payment_ledger", [])
+	for i in range(payments.size()):
+		var payment: Dictionary = payments[i]
+		docs.append({"id": "payment_" + str(i), "title": "Situation de travaux • " + str(payment.get("label", "Règlement")), "day": int(payment.get("certified_day", payment.get("due_day", contract_day))), "detail": "Montant : " + _format_money(int(payment.get("amount", 0)))})
+	if int(project.get("phase", 0)) >= PROJECT_PHASES.size():
+		docs.append({"id": "reception", "title": "Procès-verbal de réception", "day": game_day, "detail": "Réception • chantier achevé"})
+	docs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("day", 0)) < int(b.get("day", 0)))
+	return docs
+
+
+func _show_project_documents(project_index: int) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		_show_projects()
+		return
+	var project: Dictionary = projects[project_index]
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "ARCHIVES • DOSSIER DU CHANTIER", 13, ACCENT)
+	_add_label(layout, str(project.get("title", "Projet")), 26)
+	_add_label(layout, "Pièces classées par date de création ou d’enregistrement • Jour de simulation", 12, TEXT_MUTED)
+	for document in _project_document_register(project):
+		var day_label := "JOUR " + str(int(document.get("day", 0))).pad_zeros(3)
+		_add_button(layout, day_label + "  •  " + str(document.get("title", "Document")) + "\n" + str(document.get("detail", "")), Callable(self, "_show_project_document").bind(project_index, str(document.get("id", ""))), true)
+	_add_button(layout, "RETOUR AU CHANTIER", Callable(self, "_open_project").bind(project_index), true)
+
+
+func _show_project_document(project_index: int, document_id: String) -> void:
+	if project_index < 0 or project_index >= projects.size():
+		_show_projects()
+		return
+	var project: Dictionary = projects[project_index]
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "PIÈCE DU MARCHÉ • " + str(project.get("title", "Projet")), 13, ACCENT)
+	var kind := _project_plan_kind(project)
+	if document_id == "plan_2d":
+		_add_label(layout, "PLAN ARCHITECTURAL 2D • A-01", 22)
+		_add_label(layout, "Plan de principe avec distribution fonctionnelle, ouvertures, cotations indicatives et cartouche.", 12, TEXT_MUTED)
+		var plan := Control.new()
+		plan.set_script(load("res://scripts/project_plan_2d.gd"))
+		plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		plan.custom_minimum_size = Vector2(0, 560)
+		layout.add_child(plan)
+		plan.call("configure", str(project.get("title", "Projet")), str(project.get("client", "Maître d’ouvrage")), kind)
+	elif document_id == "model_3d":
+		_add_label(layout, "MAQUETTE ARCHITECTURALE 3D • VOLUMÉTRIE", 22)
+		_add_label(layout, "Vue en coupe sans toiture pour lire les espaces intérieurs et les circulations.", 12, TEXT_MUTED)
+		var viewport_container := SubViewportContainer.new()
+		viewport_container.stretch = true
+		viewport_container.custom_minimum_size = Vector2(0, 480)
+		viewport_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var viewport := SubViewport.new()
+		viewport.size = Vector2i(1100, 650)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		viewport_container.add_child(viewport)
+		var model := Node3D.new()
+		model.set_script(load("res://scripts/project_plan_3d.gd"))
+		viewport.add_child(model)
+		model.call("configure", str(project.get("title", "Projet")), kind)
+		layout.add_child(viewport_container)
+		_add_label(layout, "Maquette conceptuelle : matériaux, dimensions et équipements à confirmer par les études techniques.", 11, TEXT_MUTED)
+	elif document_id == "dqe":
+		_add_label(layout, "DQE • DÉTAIL QUANTITATIF ET ESTIMATIF", 22)
+		_add_project_dqe_bpu(layout, project)
+	elif document_id == "bpu":
+		_add_label(layout, "BPU • BORDEREAU DES PRIX UNITAIRES", 22)
+		var rows: Array = []
+		var amount := int(project.get("contract_amount", 0))
+		var rate_total := 0.0
+		for phase in PROJECT_PHASES:
+			rate_total += float(phase.get("cost_rate", 0.0))
+		var allocated := 0
+		for i in range(PROJECT_PHASES.size()):
+			var phase: Dictionary = PROJECT_PHASES[i]
+			var price := amount - allocated if i == PROJECT_PHASES.size() - 1 else int(round(float(amount) * float(phase.get("cost_rate", 0.0)) / maxf(rate_total, 0.001)))
+			allocated += price
+			rows.append([str(phase.get("name", "Prestation")), "Forfait", _format_money(price)])
+		_add_document_table(layout, "BORDEREAU DES PRIX • ESTIMATION DE PRINCIPE", ["Désignation", "Unité", "Prix forfaitaire"], rows)
+	elif document_id == "contract":
+		var contract_found := false
+		for case_item in incoming_cases:
+			if str(project.get("id", "")) == "client_" + str(case_item.get("id", "")):
+				_add_signed_contract_sheet(layout, case_item)
+				contract_found = true
+				break
+		if not contract_found:
+			_add_document_card(layout, "ACTE D’ENGAGEMENT • " + str(project.get("id", "")).to_upper(), "MAÎTRE D’OUVRAGE : " + str(project.get("client", "Client")) + "\nENTREPRISE : " + company_name + "\nOBJET : " + str(project.get("title", "Travaux")) + "\nMONTANT DU MARCHÉ : " + _format_money(int(project.get("contract_amount", 0))) + "\n\nL’offre a été retenue et le marché est attribué à l’entreprise dans le cadre de la simulation.", "SIGNATURES DES PARTIES • DATE")
+	elif document_id == "service_order":
+		_add_document_card(layout, "ORDRE DE SERVICE • " + str(project.get("id", "")).to_upper(), "MAÎTRE D’OUVRAGE : " + str(project.get("client", "Client")) + "\nENTREPRISE : " + company_name + "\nOBJET : " + str(project.get("title", "Travaux")) + "\nDATE : JOUR " + str(int(project.get("contract_day", 1))) + "\n\nLe présent ordre de service autorise le démarrage des prestations prévues au marché, sous réserve des conditions contractuelles et de la disponibilité du site.", "MAÎTRE D’OUVRAGE • DATE ET VISA")
+	elif document_id.begins_with("diary_"):
+		var diary_index := int(document_id.trim_prefix("diary_"))
+		var diary: Array = project.get("site_diary", [])
+		if diary_index >= 0 and diary_index < diary.size():
+			var entry: Dictionary = diary[diary_index]
+			_add_document_card(layout, "JOURNAL DE CHANTIER • JOUR " + str(entry.get("day", 0)), str(entry.get("title", "Compte rendu")) + "\n\n" + str(entry.get("description", "")), "CONDUCTEUR DE TRAVAUX • VISA")
+	elif document_id.begins_with("payment_"):
+		var payment_index := int(document_id.trim_prefix("payment_"))
+		var payments: Array = project.get("payment_ledger", [])
+		if payment_index >= 0 and payment_index < payments.size():
+			var payment: Dictionary = payments[payment_index]
+			_add_document_card(layout, "SITUATION DE TRAVAUX", "OPÉRATION : " + str(project.get("title", "Travaux")) + "\nDÉSIGNATION : " + str(payment.get("label", "Situation")) + "\nDATE DE CERTIFICATION : JOUR " + str(payment.get("certified_day", 0)) + "\nMONTANT : " + _format_money(int(payment.get("amount", 0))) + "\nSTATUT : " + ("RÉGLÉ" if str(payment.get("status", "")) == "paid" else "À RÉGLER"), "ENTREPRISE • MAÎTRE D’ŒUVRE • VISA")
+	elif document_id == "reception":
+		_add_reception_minutes(layout, project)
+	_add_button(layout, "RETOUR AU REGISTRE DOCUMENTAIRE", Callable(self, "_show_project_documents").bind(project_index), true)
+	_add_button(layout, "RETOUR AU CHANTIER", Callable(self, "_open_project").bind(project_index), true)
+
+
 func _show_project_site_3d(project_index: int) -> void:
 	if project_index < 0 or project_index >= projects.size():
 		_show_projects()
@@ -4018,6 +4156,7 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, str(project.get("title", "Chantier")), 27)
 	_add_label(layout, "Montant du marché : " + _format_money(contract_amount), 16, ACCENT)
 	_add_button(layout, "VISITER CE CHANTIER EN 3D", Callable(self, "_show_project_site_3d").bind(project_index), true)
+	_add_button(layout, "OUVRIR LE REGISTRE DOCUMENTAIRE", Callable(self, "_show_project_documents").bind(project_index), true)
 	_add_label(layout, "DOSSIER TECHNIQUE ET FINANCIER • PIÈCES DU MARCHÉ", 13, ACCENT)
 	_add_project_dqe_bpu(layout, project)
 	var overall_progress := 100 if phase_index >= PROJECT_PHASES.size() else mini(phase_index * 25 + int(round(float(mini(int(project.get("phase_work_progress", 0)), 28)) / 28.0 * 25.0)), 99)
