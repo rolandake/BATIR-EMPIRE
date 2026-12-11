@@ -886,6 +886,55 @@ func _build_office() -> void:
 			_animate_employee_role_pose(actor, float(i), role)
 
 
+	_build_headquarters_compound()
+
+
+func _build_headquarters_compound() -> void:
+	# Parcelle bornée : l'extension agrandit le terrain utile, sans laisser le siège flotter dans un décor vide.
+	var west := -10.4
+	var east := 18.4 if office_expansion_level > 0 else 10.4
+	var back := -8.5
+	var front := 11.4
+	var fence_color := Color("#46535D")
+	var wall_color := Color("#AEB6B8")
+	_add_box("Headquarters forecourt paving", Vector3((west + east) * 0.5, -0.075, 9.15), Vector3(east - west, 0.16, 4.5), Color("#737B7E"))
+	_add_box("Property rear boundary wall", Vector3((west + east) * 0.5, 0.62, back), Vector3(east - west, 1.24, 0.24), wall_color)
+	_add_box("Property front boundary wall left", Vector3(west + (east - west) * 0.22, 0.52, front), Vector3((east - west) * 0.44, 1.04, 0.24), wall_color)
+	_add_box("Property front boundary wall right", Vector3(east - (east - west) * 0.22, 0.52, front), Vector3((east - west) * 0.44, 1.04, 0.24), wall_color)
+	_add_box("Property east boundary wall", Vector3(east, 0.62, (back + front) * 0.5), Vector3(0.24, 1.24, front - back), wall_color)
+	_add_box("Property west boundary wall rear", Vector3(west, 0.62, (back + 2.8) * 0.5), Vector3(0.24, 1.24, 2.8 - back), wall_color)
+	_add_box("Property west boundary wall front", Vector3(west, 0.62, (front + 6.3) * 0.5), Vector3(0.24, 1.24, front - 6.3), wall_color)
+	for x in range(int(ceil(west)), int(floor(east)) + 1, 2):
+		for z in [back, front]:
+			_add_box("Compound fence post", Vector3(float(x), 1.45, z), Vector3(0.12, 1.05, 0.12), fence_color)
+	for z_index in range(10):
+		var fence_z := back + 1.0 + float(z_index) * 1.9
+		_add_box("Compound east fence post", Vector3(east, 1.45, fence_z), Vector3(0.12, 1.05, 0.12), fence_color)
+	for z in [back + 0.2, back + 0.72, front - 0.2, front - 0.72]:
+		_add_box("Compound fence rail", Vector3((west + east) * 0.5, 1.45, z), Vector3(east - west, 0.07, 0.07), fence_color)
+	for z in [2.8, 6.3]:
+		_add_box("Headquarters entrance gate pillar", Vector3(west, 1.3, z), Vector3(0.42, 2.6, 0.42), DARK_MAT)
+		_add_box("Headquarters gate pillar cap", Vector3(west, 2.65, z), Vector3(0.58, 0.16, 0.58), GOLD_MAT)
+	_add_box("Sliding entrance gate upper rail", Vector3(west + 0.08, 2.0, 4.55), Vector3(0.12, 0.12, 3.0), fence_color)
+	_add_box("Sliding entrance gate lower rail", Vector3(west + 0.08, 0.65, 4.55), Vector3(0.12, 0.12, 3.0), fence_color)
+	for bar_index in range(9):
+		_add_box("Sliding entrance gate vertical bar", Vector3(west + 0.08, 1.32, 3.15 + float(bar_index) * 0.35), Vector3(0.12, 1.25, 0.055), fence_color)
+	for bay_index in range(2):
+		var bay_x := -0.8 + float(bay_index) * 3.2
+		_add_box("Headquarters parking bay left line", Vector3(bay_x - 1.25, 0.018, 9.0), Vector3(0.045, 0.025, 3.2), Color("#E8E4D8"))
+		_add_box("Headquarters parking bay right line", Vector3(bay_x + 1.25, 0.018, 9.0), Vector3(0.045, 0.025, 3.2), Color("#E8E4D8"))
+	_add_box("Headquarters compound sign backing", Vector3((west + east) * 0.5, 1.95, front + 0.15), Vector3(4.8, 0.85, 0.18), DARK_MAT)
+	var compound_sign := Label3D.new()
+	compound_sign.name = "Headquarters property sign"
+	compound_sign.text = company_display_name.to_upper()
+	compound_sign.font_size = 30
+	compound_sign.pixel_size = 0.006
+	compound_sign.modulate = GOLD_MAT
+	compound_sign.position = Vector3((west + east) * 0.5, 1.95, front + 0.27)
+	compound_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(compound_sign)
+
+
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
 	follow_camera.position = Vector3(0, 15.5, 14.5)
