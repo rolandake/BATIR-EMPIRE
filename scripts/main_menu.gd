@@ -514,34 +514,119 @@ func _add_label(parent: VBoxContainer, value: String, size: int = 18, color: Col
 	parent.add_child(label)
 	return label
 
-func _add_document_card(parent: VBoxContainer, heading: String, body: String) -> void:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = PANEL
-	panel_style.set_corner_radius_all(10)
-	panel_style.content_margin_left = 14
-	panel_style.content_margin_right = 14
-	panel_style.content_margin_top = 12
-	panel_style.content_margin_bottom = 12
-	panel.add_theme_stylebox_override("panel", panel_style)
+func _add_document_card(parent: VBoxContainer, heading: String, body: String, signature_label: String = "") -> void:
+	# Feuille A4 simulée : fond papier blanc, encre noire, marges, en-tête et pied de page.
+	var paper := PanelContainer.new()
+	paper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paper.custom_minimum_size = Vector2(0, 210)
+	var paper_style := StyleBoxFlat.new()
+	paper_style.bg_color = Color("#FFFEFA")
+	paper_style.border_color = Color("#D8D5CD")
+	paper_style.set_border_width_all(1)
+	paper_style.set_corner_radius_all(2)
+	paper_style.shadow_color = Color(0, 0, 0, 0.22)
+	paper_style.shadow_size = 7
+	paper_style.shadow_offset = Vector2(0, 3)
+	paper_style.content_margin_left = 30
+	paper_style.content_margin_right = 30
+	paper_style.content_margin_top = 22
+	paper_style.content_margin_bottom = 20
+	paper.add_theme_stylebox_override("panel", paper_style)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	panel.add_child(content)
+	content.add_theme_constant_override("separation", 9)
+	paper.add_child(content)
+
+	var masthead := HBoxContainer.new()
+	var brand := Label.new()
+	brand.text = company_name.to_upper()
+	brand.add_theme_font_size_override("font_size", 13)
+	brand.add_theme_color_override("font_color", Color("#20252A"))
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	masthead.add_child(brand)
+	var doc_type := Label.new()
+	doc_type.text = "DOCUMENT OFFICIEL"
+	doc_type.add_theme_font_size_override("font_size", 10)
+	doc_type.add_theme_color_override("font_color", Color("#626A70"))
+	masthead.add_child(doc_type)
+	content.add_child(masthead)
+
+	var top_rule := ColorRect.new()
+	top_rule.color = Color("#B58A4A")
+	top_rule.custom_minimum_size.y = 2
+	content.add_child(top_rule)
+
 	var title_label := Label.new()
-	title_label.text = heading
+	title_label.text = heading.to_upper()
 	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_label.add_theme_font_size_override("font_size", 15)
-	title_label.add_theme_color_override("font_color", ACCENT)
+	title_label.add_theme_font_size_override("font_size", 16)
+	title_label.add_theme_color_override("font_color", Color("#171B1F"))
 	content.add_child(title_label)
+
 	var body_label := Label.new()
 	body_label.text = body
 	body_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body_label.add_theme_font_size_override("font_size", 13)
-	body_label.add_theme_color_override("font_color", TEXT_MAIN)
+	body_label.add_theme_font_size_override("font_size", 14)
+	body_label.add_theme_color_override("font_color", Color("#25292D"))
+	body_label.add_theme_constant_override("line_spacing", 4)
 	content.add_child(body_label)
-	parent.add_child(panel)
+
+	if not signature_label.is_empty():
+		var spacer := Control.new()
+		spacer.custom_minimum_size.y = 12
+		content.add_child(spacer)
+		var signature_row := HBoxContainer.new()
+		signature_row.add_theme_constant_override("separation", 24)
+		var company_sign := VBoxContainer.new()
+		company_sign.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var company_caption := Label.new()
+		company_caption.text = "POUR " + company_name.to_upper()
+		company_caption.add_theme_font_size_override("font_size", 10)
+		company_caption.add_theme_color_override("font_color", Color("#555D63"))
+		company_sign.add_child(company_caption)
+		var company_ink := Label.new()
+		company_ink.text = "✍ " + player_name
+		company_ink.add_theme_font_size_override("font_size", 17)
+		company_ink.add_theme_color_override("font_color", Color("#244D83"))
+		company_sign.add_child(company_ink)
+		var client_sign := VBoxContainer.new()
+		client_sign.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var client_caption := Label.new()
+		client_caption.text = signature_label.to_upper()
+		client_caption.add_theme_font_size_override("font_size", 10)
+		client_caption.add_theme_color_override("font_color", Color("#555D63"))
+		client_sign.add_child(client_caption)
+		var client_line := Label.new()
+		client_line.text = "________________________"
+		client_line.add_theme_font_size_override("font_size", 14)
+		client_line.add_theme_color_override("font_color", Color("#343A40"))
+		client_sign.add_child(client_line)
+		signature_row.add_child(company_sign)
+		signature_row.add_child(client_sign)
+		content.add_child(signature_row)
+
+	var footer_rule := ColorRect.new()
+	footer_rule.color = Color("#D8D5CD")
+	footer_rule.custom_minimum_size.y = 1
+	content.add_child(footer_rule)
+	var footer := Label.new()
+	footer.text = "BÂTIR EMPIRE  •  EXEMPLAIRE DE SIMULATION  •  À CONSERVER AU DOSSIER"
+	footer.add_theme_font_size_override("font_size", 9)
+	footer.add_theme_color_override("font_color", Color("#777D82"))
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(footer)
+	parent.add_child(paper)
+
+
+func _add_signed_contract_sheet(parent: VBoxContainer, case_item: Dictionary) -> void:
+	var contract_body := "ENTRE LES SOUSSIGNÉS :\\n"
+	contract_body += "Le maître d’ouvrage : " + str(case_item.get("contact", "Client")) + "\\n"
+	contract_body += "Et l’entreprise : " + company_name + ", représentée par " + player_name + ".\\n\\n"
+	contract_body += "OBJET DU CONTRAT\\n" + str(case_item.get("subject", "Travaux")) + "\\n\\n"
+	contract_body += "MONTANT CONVENU : " + _format_money(int(case_item.get("quote_amount", case_item.get("budget", 0)))) + "\\n"
+	contract_body += "Les parties conviennent de faire exécuter les prestations décrites au dossier, conformément aux pièces techniques, au prix et aux délais validés. Toute modification fera l’objet d’un écrit accepté par les deux parties.\\n\\n"
+	contract_body += "Le présent contrat prend effet après accord des deux parties."
+	_add_document_card(parent, "CONTRAT DE TRAVAUX • " + str(case_item.get("id", "")).to_upper(), contract_body, "BON POUR ACCORD DU CLIENT • DATE ET SIGNATURE")
 
 func _add_button(parent: VBoxContainer, value: String, callback: Callable, secondary: bool = false) -> Button:
 	var button := Button.new()
@@ -1060,6 +1145,8 @@ func _show_ceo_case(case_id: String) -> void:
 		_add_label(layout, "Budget annoncé par le client : " + _format_money(int(case_item.get("budget", 0))), 16, ACCENT)
 	var status := str(case_item.get("status", ""))
 	_add_label(layout, "État : " + status, 14, ACCENT)
+	if status.begins_with("Contrat signé"):
+		_add_signed_contract_sheet(layout, case_item)
 	if str(case_item.get("type", "")) == "client_project":
 		if status.begins_with("Étude prête"):
 			_add_label(layout, "Estimation du bureau d'études : " + _format_money(int(case_item.get("quote_amount", 0))), 18, ACCENT)
