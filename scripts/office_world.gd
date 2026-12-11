@@ -720,21 +720,6 @@ func _build_office() -> void:
 	_add_box("Entrance feature orange accent", Vector3(-8.70, 2.0, 3.12), Vector3(0.06, 2.9, 0.10), GOLD_MAT)
 	_build_purchased_rooms()
 
-	var desk_positions := [Vector3(-4.6, 0, -2.0), Vector3(-0.8, 0, -2.0), Vector3(5.0, 0, -4.5), Vector3(-4.6, 0, 1.0), Vector3(0.0, 0, 3.0), Vector3(5.0, 0, 1.0)]
-	if office_expansion_level > 0:
-		desk_positions.append_array([Vector3(10.5,0,-4.5),Vector3(14.0,0,-4.5),Vector3(10.5,0,-1.0),Vector3(14.0,0,-1.0),Vector3(10.5,0,3.0),Vector3(14.0,0,3.0)])
-	var desk_count := int(office_inventory.get("desk", 0))
-	var chair_count := int(office_inventory.get("chair", 0))
-	var computer_count := int(office_inventory.get("computer", 0))
-	for i in range(mini(desk_count, desk_positions.size())):
-		_add_desk_structure(desk_positions[i])
-	for i in range(mini(chair_count, desk_positions.size() + 4)):
-		var chair_pos: Vector3 = desk_positions[i % desk_positions.size()] + Vector3(0, 0, 1.05)
-		_add_chair(chair_pos)
-	for i in range(mini(computer_count, desk_count)):
-		_add_computer(desk_positions[i])
-		_add_interaction("Poste informatique", desk_positions[i] + Vector3(0, 0, -0.45), "desk", desk_positions[i] + Vector3(0, 0, 0.85), 0.0)
-
 	if true:
 		# Bureau fermé de direction préexistant : vitrage, entrée dégagée et mobilier dédié.
 		_add_box("CEO office glass front left", Vector3(-6.45, 1.55, -2.72), Vector3(4.3, 2.9, 0.07), GLASS_MAT)
@@ -802,6 +787,7 @@ func _build_office() -> void:
 		_add_desk_structure(base_position)
 		_add_computer(base_position)
 		_add_chair(base_position + Vector3(0, 0, 0.95))
+		_add_interaction("Poste de travail", base_position + Vector3(0, 0, -0.45), "desk", base_position + Vector3(0, 0, 0.85), 0.0)
 
 	player = _create_person("Dirigeant", PLAYER_MAT, Color("#252D38"), Vector3(-2.0, 0, 3.0), 1.0)
 	# Chaque salarié occupe un poste métier identifiable ; pas de déambulation aléatoire.
