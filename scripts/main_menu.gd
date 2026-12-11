@@ -618,6 +618,86 @@ func _add_document_card(parent: VBoxContainer, heading: String, body: String, si
 	parent.add_child(paper)
 
 
+func _add_document_table(parent: VBoxContainer, heading: String, headers: Array, rows: Array) -> void:
+	var paper := PanelContainer.new()
+	paper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#FFFEFA")
+	style.border_color = Color("#D8D5CD")
+	style.set_border_width_all(1)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
+	paper.add_theme_stylebox_override("panel", style)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	paper.add_child(content)
+	var title := Label.new()
+	title.text = heading.to_upper()
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", Color("#171B1F"))
+	content.add_child(title)
+	var grid := GridContainer.new()
+	grid.columns = headers.size()
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 7)
+	content.add_child(grid)
+	for header in headers:
+		var cell := Label.new()
+		cell.text = str(header)
+		cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cell.add_theme_font_size_override("font_size", 11)
+		cell.add_theme_color_override("font_color", Color("#FFFFFF"))
+		cell.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+		var header_bg := StyleBoxFlat.new()
+		header_bg.bg_color = Color("#343A40")
+		header_bg.content_margin_left = 5
+		header_bg.content_margin_right = 5
+		header_bg.content_margin_top = 5
+		header_bg.content_margin_bottom = 5
+		cell.add_theme_stylebox_override("normal", header_bg)
+		grid.add_child(cell)
+	for row in rows:
+		for value in row:
+			var cell := Label.new()
+			cell.text = str(value)
+			cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cell.add_theme_font_size_override("font_size", 11)
+			cell.add_theme_color_override("font_color", Color("#25292D"))
+			grid.add_child(cell)
+	parent.add_child(paper)
+
+
+func _add_project_dqe_bpu(parent: VBoxContainer, project: Dictionary) -> void:
+	var contract_amount := int(project.get("contract_amount", 0))
+	var dqe_rows: Array = []
+	var bpu_rows: Array = []
+	for phase in PROJECT_PHASES:
+		var phase_name := str(phase.get("name", "Prestation"))
+		var phase_amount := int(round(float(contract_amount) * float(phase.get("cost_rate", 0.0))))
+		dqe_rows.append([phase_name, "Forfait", "1", _format_money(phase_amount)])
+		bpu_rows.append([phase_name, "Forfait", _format_money(phase_amount)])
+	_add_document_table(parent, "DQE • Détail quantitatif et estimatif", ["Désignation des travaux", "Unité", "Qté", "Montant estimatif"], dqe_rows)
+	_add_document_table(parent, "BPU • Bordereau des prix unitaires", ["Désignation", "Unité", "Prix unitaire"], bpu_rows)
+
+
+func _add_reception_minutes(parent: VBoxContainer, project: Dictionary) -> void:
+	var nl := char(10)
+	var total := int(project.get("contract_amount", 0))
+	var received := int(project.get("revenue_received", 0))
+	var body := "MAÎTRE D’OUVRAGE : " + str(project.get("client", "Client")) + nl
+	body += "ENTREPRISE : " + company_name + nl
+	body += "OPÉRATION : " + str(project.get("title", "Travaux")) + nl
+	body += "DATE DE RÉCEPTION : Jour " + str(game_day) + nl + nl
+	body += "CONSTAT : Les phases de travaux enregistrées dans le suivi du chantier sont achevées. Les parties procèdent à la réception dans le cadre de cette simulation." + nl + nl
+	body += "MONTANT DU MARCHÉ : " + _format_money(total) + nl
+	body += "ENCAISSEMENTS ENREGISTRÉS : " + _format_money(received) + nl
+	body += "RÉSERVES : Aucune réserve n’est enregistrée dans le présent procès-verbal simulé." + nl + nl
+	body += "La levée de réserves, le décompte général définitif et les garanties éventuelles restent des étapes distinctes lorsqu’elles sont prévues au marché."
+	_add_document_card(parent, "PROCÈS-VERBAL DE RÉCEPTION • " + str(project.get("id", "")).to_upper(), body, "MAÎTRE D’OUVRAGE • ENTREPRISE • MAÎTRE D’ŒUVRE • DATES ET SIGNATURES")
+
+
 func _add_signed_contract_sheet(parent: VBoxContainer, case_item: Dictionary) -> void:
 	var nl := char(10)
 	var contract_body := "ENTRE LES SOUSSIGNÉS :" + nl
@@ -3931,6 +4011,8 @@ func _open_project(project_index: int) -> void:
 	_add_label(layout, str(project.get("title", "Chantier")), 27)
 	_add_label(layout, "Montant du marché : " + _format_money(contract_amount), 16, ACCENT)
 	_add_button(layout, "VISITER CE CHANTIER EN 3D", Callable(self, "_show_project_site_3d").bind(project_index), true)
+	_add_label(layout, "DOSSIER TECHNIQUE ET FINANCIER • PIÈCES DU MARCHÉ", 13, ACCENT)
+	_add_project_dqe_bpu(layout, project)
 	var overall_progress := 100 if phase_index >= PROJECT_PHASES.size() else mini(phase_index * 25 + int(round(float(mini(int(project.get("phase_work_progress", 0)), 28)) / 28.0 * 25.0)), 99)
 	_add_label(layout, "Avancement physique estimé : " + str(overall_progress) + " %", 18)
 	var overall_bar := ProgressBar.new()
@@ -4075,6 +4157,7 @@ func _open_project(project_index: int) -> void:
 		_add_button(layout, "ENGAGER LA PHASE ET FAIRE AVANCER LE CHANTIER", Callable(self, "_advance_project").bind(project_index))
 	else:
 		_add_label(layout, "CHANTIER TERMINÉ • RÉCEPTION EFFECTUÉE", 17, Color("#79C99A"))
+		_add_reception_minutes(layout, project)
 		_add_label(layout, "Résultat brut simulé : " + _format_money(revenue_received - expenses), 16, ACCENT)
 	_add_button(layout, "RETOUR AUX CHANTIERS", _show_projects, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
