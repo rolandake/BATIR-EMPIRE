@@ -334,7 +334,7 @@ func set_project_snapshot(title: String, phase_index: int, progress_percent: int
 		var work_spot: Vector3 = crew_positions[crew_index]
 		var route: Array[Vector3] = [work_spot + Vector3(0.7, 0, 0.0), work_spot + Vector3(-0.55, 0, 0.45)]
 		var activity_names := ["Pose de matériaux", "Contrôle des ouvrages", "Travaux de finition", "Relevés techniques"]
-		var activity := activity_names[crew_index % activity_names.size()]
+		var activity: String = activity_names[crew_index % activity_names.size()]
 		workers.append({"actor": actor, "points": route, "target": 0, "speed": 0.62 + float(crew_index % 3) * 0.1, "offset": float(crew_index) * 1.3, "task": "assigned_work", "work_clock": 0.0, "work_pause": 0.0, "activity": activity})
 	if status_label != null:
 		status_label.text = "CHANTIER : " + title.left(28) + " • " + str(clampi(progress_percent, 0, 100)) + " %"
