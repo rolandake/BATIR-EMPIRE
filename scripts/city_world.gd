@@ -33,6 +33,11 @@ var tree_crowns: Array[MeshInstance3D] = []
 var city_clouds: Array[Node3D] = []
 var vehicle_headlights: Array[OmniLight3D] = []
 var traffic_vehicles: Array[Dictionary] = []
+var player_appearance_index := 0
+var material_cache: Dictionary = {}
+var lighting_refresh_timer := 0.0
+var signal_refresh_timer := 0.0
+var ambient_refresh_timer := 0.0
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
@@ -51,9 +56,7 @@ func _ready() -> void:
 	env.ambient_light_energy = 0.82
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.08
-	env.glow_enabled = true
-	env.glow_intensity = 0.18
-	env.glow_strength = 0.45
+	env.glow_enabled = false
 	city_environment = env
 	world.environment = city_environment
 	add_child(world)
@@ -62,12 +65,14 @@ func _ready() -> void:
 	city_sun.light_energy = 1.18
 	city_sun.light_color = Color("#FFF1DD")
 	city_sun.shadow_enabled = true
-	city_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	city_sun.directional_shadow_max_distance = 70.0
+	city_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	city_sun.directional_shadow_max_distance = 42.0
 	city_sun.light_angular_distance = 0.45
 	add_child(city_sun)
 	_build_city()
-	player = _person("Joueur", Color("#C68E68"), Color("#263C50"))
+	var player_skins: Array[Color] = [Color("#A66F4D"), Color("#8D5E42"), Color("#C18A65"), Color("#A96F4D")]
+	var player_outfits: Array[Color] = [Color("#252D38"), Color("#263E57"), Color("#7A4055"), Color("#3C5949")]
+	player = _person("Joueur-%d" % player_appearance_index, player_skins[player_appearance_index], player_outfits[player_appearance_index])
 	player.position = Vector3(0, 0, 3)
 	add_child(player)
 	camera = Camera3D.new()
@@ -79,6 +84,9 @@ func _ready() -> void:
 	_build_people()
 	_build_vehicle_lights()
 	_build_traffic()
+
+func set_player_appearance(value: int) -> void:
+	player_appearance_index = clampi(value, 0, 3)
 
 func set_personal_state(balance: int, owns_car: bool) -> void:
 	personal_cash = balance
@@ -98,7 +106,14 @@ func set_move_direction(direction: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
-	_update_city_lighting()
+	lighting_refresh_timer -= delta
+	if lighting_refresh_timer <= 0.0:
+		lighting_refresh_timer = 0.25
+		_update_city_lighting()
+	signal_refresh_timer -= delta
+	if signal_refresh_timer <= 0.0:
+		signal_refresh_timer = 0.5
+		_update_traffic_signals()
 	if player == null: return
 	var forward := -camera.global_transform.basis.z
 	var right := camera.global_transform.basis.x
@@ -133,14 +148,17 @@ func _process(delta: float) -> void:
 	camera.global_position = camera.global_position.lerp(player.global_position + (Vector3(0, 8, 13) if driving else Vector3(0, 7, 10)), delta * 4)
 	camera.look_at(player.global_position + Vector3(0, 1, 0))
 	_update_nearby()
-	for crown in tree_crowns:
-		if is_instance_valid(crown):
-			crown.rotation.z = sin(clock * 0.7 + crown.position.x) * 0.018
-	for cloud in city_clouds:
-		if is_instance_valid(cloud):
-			cloud.position.x += delta * 0.42
-			if cloud.position.x > 48.0:
-				cloud.position.x = -48.0
+	ambient_refresh_timer -= delta
+	if ambient_refresh_timer <= 0.0:
+		ambient_refresh_timer = 0.10
+		for crown in tree_crowns:
+			if is_instance_valid(crown):
+				crown.rotation.z = sin(clock * 0.7 + crown.position.x) * 0.018
+		for cloud in city_clouds:
+			if is_instance_valid(cloud):
+				cloud.position.x += 0.042
+				if cloud.position.x > 48.0:
+					cloud.position.x = -48.0
 	for vehicle in traffic_vehicles:
 		var traffic_car: Node3D = vehicle["actor"]
 		traffic_car.position.x += float(vehicle["speed"]) * delta
@@ -466,7 +484,7 @@ func _traffic_signal(pos: Vector3) -> void:
 func _build_people() -> void:
 	var skin_tones := [Color("#8D5A3C"),Color("#A96F4D"),Color("#C18A65"),Color("#70452F")]
 	var outfits := [Color("#344F68"),Color("#8D573B"),Color("#5C765B"),Color("#6B547B"),Color("#B1A18A")]
-	for i in range(16):
+	for i in range(10):
 		# Deux flux de piétons répartis sur les trottoirs de l'avenue.
 		var start := Vector3(-30.0+float(i)*4.0,0,5.7 if i%2==0 else -5.7)
 		var npc := _person("Passant %02d" % (i+1),skin_tones[i%skin_tones.size()],outfits[i%outfits.size()])
@@ -483,7 +501,7 @@ func _build_people() -> void:
 		[Vector3(-3.5,0,21.5),Vector3(-1.5,0,19.8),Vector3(1.8,0,21.0),Vector3(3.4,0,19.3)],
 		[Vector3(3.8,0,15.8),Vector3(1.6,0,17.2),Vector3(-1.8,0,16.0),Vector3(-3.6,0,18.0)]
 	]
-	for i in range(plaza_routes.size()):
+	for i in range(mini(plaza_routes.size(), 2)):
 		var route: Array = plaza_routes[i]
 		var npc := _person("Habitant place %02d" % (i+1),skin_tones[(i+1)%skin_tones.size()],outfits[(i+2)%outfits.size()])
 		npc.scale = Vector3(0.94,0.98,0.94)
@@ -687,6 +705,9 @@ func _set_npc_sitting_pose(actor: Node3D, phase: float) -> void:
 	actor.position.y = 0.0
 
 func _animate_actor(actor: Node3D, phase: float, moving: bool) -> void:
+	# Les piétons secondaires sont animés à fréquence réduite ; le joueur reste fluide.
+	if actor != player and fposmod(clock, 0.10) > 0.045:
+		return
 	var stride := sin(phase * 7.0) * (0.48 if moving else 0.035)
 	var head := actor.get_node_or_null("Tete") as Node3D
 	# Clignement discret des yeux pour rendre les visages moins statiques.
@@ -729,7 +750,6 @@ func _update_city_lighting() -> void:
 	for headlight in vehicle_headlights:
 		if is_instance_valid(headlight):
 			headlight.light_energy = lerpf(1.8,0.0,daylight) if driving else 0.0
-	_update_traffic_signals()
 
 func _update_traffic_signals() -> void:
 	for group_index in range(traffic_signal_groups.size()):
@@ -1097,8 +1117,12 @@ func _cylinder(pos: Vector3,radius: float,height: float,color: Color) -> void:
 	add_child(node)
 
 func _mat(color: Color) -> StandardMaterial3D:
+	var key := color.to_html(true)
+	if material_cache.has(key):
+		return material_cache[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = 0.62
 	m.metallic = 0.035
+	material_cache[key] = m
 	return m
