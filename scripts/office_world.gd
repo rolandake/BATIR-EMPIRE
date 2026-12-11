@@ -923,6 +923,45 @@ func _build_headquarters_compound() -> void:
 		var bay_x := -0.8 + float(bay_index) * 3.2
 		_add_box("Headquarters parking bay left line", Vector3(bay_x - 1.25, 0.018, 9.0), Vector3(0.045, 0.025, 3.2), Color("#E8E4D8"))
 		_add_box("Headquarters parking bay right line", Vector3(bay_x + 1.25, 0.018, 9.0), Vector3(0.045, 0.025, 3.2), Color("#E8E4D8"))
+	# Cheminement piéton depuis le portail jusqu'à l'entrée du siège.
+	for tile_index in range(5):
+		var tile := MeshInstance3D.new()
+		tile.name = "Entrance pedestrian paving tile"
+		var tile_mesh := BoxMesh.new()
+		tile_mesh.size = Vector3(0.72, 0.055, 0.72)
+		tile.mesh = tile_mesh
+		tile.position = Vector3(-9.45 + float(tile_index) * 0.72, 0.035, 4.55)
+		tile.material_override = _material(Color("#C9C5BA"))
+		add_child(tile)
+	# Massifs compacts placés en bordure de parcelle, sans empiéter sur les zones de travail.
+	var garden_x := east - 1.0
+	for garden_index in range(3):
+		var garden_z := -5.8 + float(garden_index) * 6.2
+		_add_box("Headquarters planted border", Vector3(garden_x, 0.12, garden_z), Vector3(1.25, 0.24, 2.25), Color("#5B5143"))
+		var trunk := MeshInstance3D.new()
+		trunk.name = "Headquarters ornamental tree trunk"
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.13
+		trunk_mesh.bottom_radius = 0.19
+		trunk_mesh.height = 1.65
+		trunk.mesh = trunk_mesh
+		trunk.position = Vector3(garden_x, 1.0, garden_z)
+		trunk.material_override = _material(Color("#76533A"))
+		add_child(trunk)
+		var crown := MeshInstance3D.new()
+		crown.name = "Headquarters ornamental tree crown"
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 0.78
+		crown_mesh.height = 1.45
+		crown.mesh = crown_mesh
+		crown.position = Vector3(garden_x, 2.0, garden_z)
+		crown.material_override = _material(Color("#58765A"))
+		add_child(crown)
+	# Bornes lumineuses basses pour rendre le cheminement extérieur lisible.
+	for light_index in range(4):
+		var light_z := -4.5 + float(light_index) * 4.2
+		_add_box("Headquarters courtyard bollard", Vector3(-7.4, 0.48, light_z), Vector3(0.22, 0.9, 0.22), DARK_MAT)
+		_add_box("Headquarters bollard light", Vector3(-7.4, 0.94, light_z), Vector3(0.25, 0.12, 0.25), GOLD_MAT)
 	_add_box("Headquarters compound sign backing", Vector3((west + east) * 0.5, 1.95, front + 0.15), Vector3(4.8, 0.85, 0.18), DARK_MAT)
 	var compound_sign := Label3D.new()
 	compound_sign.name = "Headquarters property sign"
