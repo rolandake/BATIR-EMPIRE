@@ -716,7 +716,7 @@ func _add_signed_contract_sheet(parent: VBoxContainer, case_item: Dictionary) ->
 	contract_body += "Le présent contrat prend effet après accord des deux parties."
 	_add_document_card(parent, "CONTRAT DE TRAVAUX • " + str(case_item.get("id", "")).to_upper(), contract_body, "BON POUR ACCORD DU CLIENT • DATE ET SIGNATURE")
 
-func _add_button(parent: VBoxContainer, value: String, callback: Callable, secondary: bool = false) -> Button:
+func _add_button(parent: Container, value: String, callback: Callable, secondary: bool = false) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size = Vector2(0, 56)
