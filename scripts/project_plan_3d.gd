@@ -98,9 +98,9 @@ func _build_building(concrete: Material, wall: Material, glass: Material, dark: 
 		_box(self, "Arbre", Vector3(x, 1.0, -9.2), Vector3(1.3, 2.0, 1.3), green)
 
 func _build_road(ground_mat: Material, concrete: Material, asphalt: Material, green: Material) -> void:
-	_box(self, "Emprise", Vector3(0, -0.5, 0), Vector3(40, 0.5, 18), ground_mat)
-	_box(self, "Chaussée", Vector3(0, -0.15, 0), Vector3(38, 0.18, 8), asphalt)
-	_box(self, "Trottoir Nord", Vector3(0, 0.0, -5), Vector3(38, 0.25, 2), concrete)
+	_box(self, "Emprise", Vector3(0, -0.5, 0), Vector3(34, 0.5, 18), ground_mat)
+	_box(self, "Chaussée", Vector3(0, -0.15, 0), Vector3(34, 0.18, 8), asphalt)
+	_box(self, "Trottoir Nord", Vector3(0, 0.0, -5), Vector3(34, 0.25, 2), concrete)
 	_box(self, "Trottoir Sud", Vector3(0, 0.0, 5), Vector3(38, 0.25, 2), concrete)
 	for x in range(-17, 19, 4):
 		_box(self, "Marquage axial", Vector3(x, -0.045, 0), Vector3(2, 0.025, 0.12), _material(Color("#F5E8A8")))
