@@ -253,8 +253,9 @@ class OfficeFloorPlan extends Control:
 	func _draw() -> void:
 		var margin := 12.0
 		var gap := 8.0
+		var header_h := 42.0
 		var cell_w := (size.x - margin * 2.0 - gap) / 2.0
-		var cell_h := (size.y - margin * 2.0 - gap * 2.0) / 3.0
+		var cell_h := (size.y - margin * 2.0 - header_h - gap * 3.0) / 3.0
 		var cells := [
 			{"id":"room_architects","name":"ARCHITECTES","x":0,"y":0,"color":Color("#64869A")},
 			{"id":"room_technicians","name":"TECHNICIENS","x":1,"y":0,"color":Color("#648B79")},
@@ -265,8 +266,13 @@ class OfficeFloorPlan extends Control:
 		]
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#202A32"), true)
 		draw_rect(Rect2(Vector2(margin, margin), Vector2(size.x - margin * 2.0, size.y - margin * 2.0)), Color("#303C44"), true)
+		var core_rect := Rect2(margin + 4.0, margin + 4.0, size.x - margin * 2.0 - 8.0, header_h - 4.0)
+		draw_rect(core_rect, Color("#46545E"), true)
+		draw_rect(core_rect, Color("#87939B"), false, 2.0)
+		draw_string(get_theme_default_font(), core_rect.position + Vector2(10, 16), "ACCUEIL • DIRECTION", HORIZONTAL_ALIGNMENT_LEFT, core_rect.size.x * 0.48, 12, Color("#FFFFFF"))
+		draw_string(get_theme_default_font(), core_rect.position + Vector2(10, 32), "POSTES COMMUNS • CIRCULATION", HORIZONTAL_ALIGNMENT_LEFT, core_rect.size.x - 16, 10, Color("#D5DEE3"))
 		for cell in cells:
-			var rect := Rect2(margin + float(cell["x"]) * (cell_w + gap), margin + float(cell["y"]) * (cell_h + gap), cell_w, cell_h)
+			var rect := Rect2(margin + float(cell["x"]) * (cell_w + gap), margin + header_h + gap + float(cell["y"]) * (cell_h + gap), cell_w, cell_h)
 			var installed := int(rooms.get(str(cell["id"]), 0)) > 0
 			var tint: Color = cell["color"] if installed else Color("#58616A")
 			draw_rect(rect, tint.darkened(0.24) if installed else tint.darkened(0.35), true)
