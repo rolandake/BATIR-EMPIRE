@@ -1761,9 +1761,19 @@ func _animate_employee_role_pose(actor: Node3D, time_value: float, role: String)
 func _animate_work_pose(actor: Node3D, time_value: float) -> void:
 	var limbs: Array = actor.get_meta("limbs", [])
 	if limbs.size() == 4:
+		# Alternance légère entre frappe au clavier et consultation des documents.
 		var typing := sin(time_value * 13.0) * 0.07
+		var document_cycle := sin(time_value * 0.72 + float(actor.get_instance_id() % 11))
+		var right_arm_target := 0.85 - typing
+		if document_cycle > 0.72:
+			right_arm_target = 0.48 + sin(time_value * 2.4) * 0.10
 		limbs[0].rotation.x = 0.85 + typing
-		limbs[1].rotation.x = 0.85 - typing
+		limbs[1].rotation.x = right_arm_target
+		limbs[0].rotation.z = sin(time_value * 1.7) * 0.035
+		limbs[1].rotation.z = -sin(time_value * 1.4) * 0.025
+	var head := actor.get_node_or_null("Head") as MeshInstance3D
+	if head != null:
+		head.rotation.x = sin(time_value * 0.65 + float(actor.get_instance_id() % 7)) * 0.035
 	actor.position.y = 0.0
 
 func _animate_person(actor: Node3D, time_value: float, amount: float) -> void:
