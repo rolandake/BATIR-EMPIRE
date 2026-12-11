@@ -1687,10 +1687,15 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	_add_person_mesh(root, "Hair side right", SphereMesh.new(), Vector3(0.235, 2.02, 0.015), Vector3(0.075, 0.18, 0.12), hair_color)
 	if formal:
 		_add_person_mesh(root, "Shirt front", BoxMesh.new(), Vector3(0, 1.43, 0.158), Vector3(0.19, 0.46, 0.035), Color("#E6E8E9"))
-		_add_person_mesh(root, "Tie", BoxMesh.new(), Vector3(0, 1.38, 0.185), Vector3(0.075, 0.34, 0.035), Color("#B58A35"))
+		var tie_colors: Array[Color] = [Color("#B58A35"), Color("#7E3038"), Color("#263E57"), Color("#3C5949")]
+		var tie_color: Color = tie_colors[identity_seed % tie_colors.size()]
+		_add_person_mesh(root, "Tie", BoxMesh.new(), Vector3(0, 1.38, 0.185), Vector3(0.075, 0.34, 0.035), tie_color)
+		_add_person_mesh(root, "Tie knot", BoxMesh.new(), Vector3(0, 1.59, 0.205), Vector3(0.09, 0.09, 0.045), tie_color)
+		_add_person_mesh(root, "Jacket pocket", BoxMesh.new(), Vector3(0.15, 1.49, 0.177), Vector3(0.12, 0.10, 0.025), clothing.darkened(0.12))
+		_add_person_mesh(root, "Pocket square", BoxMesh.new(), Vector3(0.15, 1.535, 0.195), Vector3(0.075, 0.035, 0.018), Color("#E6E8E9"))
+		_add_person_mesh(root, "Jacket button upper", SphereMesh.new(), Vector3(0.04, 1.34, 0.18), Vector3(0.025, 0.025, 0.018), Color("#C7A66B"))
 		_add_person_mesh(root, "Left shirt collar", BoxMesh.new(), Vector3(-0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
 		_add_person_mesh(root, "Right shirt collar", BoxMesh.new(), Vector3(0.075, 1.62, 0.19), Vector3(0.12, 0.13, 0.045), Color("#F3F4F2"))
-		_add_person_mesh(root, "Tie knot", BoxMesh.new(), Vector3(0, 1.59, 0.205), Vector3(0.09, 0.09, 0.045), Color("#B58A35"))
 		_add_person_mesh(root, "Jacket waist button", SphereMesh.new(), Vector3(0.0, 1.18, 0.165), Vector3(0.035, 0.035, 0.025), Color("#D6B56D"))
 		_add_person_mesh(root, "Left lapel", BoxMesh.new(), Vector3(-0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
 		_add_person_mesh(root, "Right lapel", BoxMesh.new(), Vector3(0.13, 1.48, 0.17), Vector3(0.10, 0.40, 0.045), clothing.darkened(0.12))
@@ -1714,7 +1719,18 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 		_add_person_mesh(root, "Pupil %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.085, 1.98, 0.269), Vector3(0.012, 0.019, 0.008), Color("#171412"))
 		_add_person_mesh(root, "Eye highlight %s" % eye_side, SphereMesh.new(), Vector3(eye_side * 0.092, 1.991, 0.276), Vector3(0.008, 0.008, 0.006), Color("#FFFFFF"))
 	_add_person_mesh(root, "Left eyebrow", BoxMesh.new(), Vector3(-0.085, 2.045, 0.235), Vector3(0.075, 0.018, 0.025), Color("#302720"))
-	_add_person_mesh(root, "Right eyebrow", BoxMesh.new(), Vector3(0.085, 2.045, 0.235), Vector3(0.075, 0.018, 0.025), Color("#302720"))
+	_add_person_mesh(root, "Right eyebrow", BoxMesh.new(), Vector3(0.085, 2.045, 0.235), Vector3(0.075, 0.018, 0.025), hair_color.lightened(0.04))
+	# Variantes faciales supplémentaires : lunettes, barbe courte ou bouc selon l'identité du personnage.
+	if identity_seed % 4 == 0:
+		var frame_color := Color("#252A2D")
+		for lens_side in [-1.0, 1.0]:
+			_add_person_mesh(root, "Glasses rim %s" % lens_side, BoxMesh.new(), Vector3(lens_side * 0.085, 1.985, 0.276), Vector3(0.105, 0.075, 0.018), frame_color)
+			_add_person_mesh(root, "Glasses lens %s" % lens_side, BoxMesh.new(), Vector3(lens_side * 0.085, 1.985, 0.287), Vector3(0.078, 0.052, 0.006), Color("#B9CDD0", 0.22))
+		_add_person_mesh(root, "Glasses bridge", BoxMesh.new(), Vector3(0, 1.99, 0.281), Vector3(0.055, 0.012, 0.012), frame_color)
+	elif identity_seed % 4 == 1:
+		_add_person_mesh(root, "Trimmed moustache", SphereMesh.new(), Vector3(0, 1.875, 0.266), Vector3(0.105, 0.035, 0.035), hair_color)
+	elif identity_seed % 4 == 2:
+		_add_person_mesh(root, "Goatee", SphereMesh.new(), Vector3(0, 1.825, 0.25), Vector3(0.095, 0.085, 0.07), hair_color)
 	_add_person_mesh(root, "Nose bridge", CapsuleMesh.new(), Vector3(0, 1.94, 0.255), Vector3(0.035, 0.10, 0.035), skin.darkened(0.04))
 	_add_person_mesh(root, "Nose tip", SphereMesh.new(), Vector3(0, 1.895, 0.282), Vector3(0.048, 0.040, 0.040), skin.darkened(0.08))
 	_add_person_mesh(root, "Left shoe", BoxMesh.new(), Vector3(-0.15, 0.12, 0.08), Vector3(0.22, 0.16, 0.38), Color("#25272B"))
