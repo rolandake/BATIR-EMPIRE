@@ -1148,8 +1148,11 @@ func _show_ceo_case(case_id: String) -> void:
 	_add_label(layout, "État : " + status, 14, ACCENT)
 	if status.begins_with("Contrat signé"):
 		_add_signed_contract_sheet(layout, case_item)
+		_add_document_card(layout, "ORDRE DE SERVICE • " + case_id.to_upper(), "Maître d’ouvrage : " + str(case_item.get("contact", "Client")) + "\\nEntreprise : " + company_name + "\\nObjet : " + str(case_item.get("subject", "Travaux")) + "\\nDate de notification : Jour " + str(game_day) + "\\nMontant du marché : " + _format_money(int(case_item.get("quote_amount", case_item.get("budget", 0)))) + "\\n\\nPar le présent ordre, l’entreprise est autorisée à préparer le démarrage des prestations conformément au contrat signé. Le démarrage effectif reste soumis aux autorisations et conditions du marché.", "VISA DU MAÎTRE D’OUVRAGE • DATE")
 	if str(case_item.get("type", "")) == "client_project":
 		if status.begins_with("Étude prête"):
+			var quote_body := "CLIENT : " + str(case_item.get("contact", "Client")) + "\\nOBJET : " + str(case_item.get("subject", "Travaux")) + "\\nDATE : Jour " + str(game_day) + "\\n\\nDÉSIGNATION : Études, préparation et exécution des prestations décrites dans la demande du client.\\nMONTANT HT INDICATIF : " + _format_money(int(case_item.get("quote_amount", 0))) + "\\nTVA (18 %) : " + _format_money(int(round(float(case_item.get("quote_amount", 0)) * 0.18))) + "\\nTOTAL TTC : " + _format_money(int(round(float(case_item.get("quote_amount", 0)) * 1.18))) + "\\n\\nValidité et calendrier à confirmer avec le maître d’ouvrage. Les quantités et conditions définitives sont celles du devis détaillé annexé."
+			_add_document_card(layout, "DEVIS ESTIMATIF • " + case_id.to_upper(), quote_body, "BON POUR ACCORD • DATE ET SIGNATURE DU CLIENT")
 			_add_label(layout, "Estimation du bureau d'études : " + _format_money(int(case_item.get("quote_amount", 0))), 18, ACCENT)
 			_add_button(layout, "ENVOYER LE DEVIS AU CLIENT", Callable(self, "_send_client_quote").bind(case_id))
 			_add_button(layout, "PROPOSER UN GESTE COMMERCIAL DE 5 %", Callable(self, "_send_discounted_client_quote").bind(case_id), true)
@@ -3749,6 +3752,8 @@ func _show_tender_result(result: Dictionary) -> void:
 	var won := bool(result["won"])
 	_add_label(layout, "PROCÈS-VERBAL D'OUVERTURE ET D'ÉVALUATION", 13, ACCENT)
 	_add_label(layout, "MARCHÉ ATTRIBUÉ" if won else "CANDIDATURE NON RETENUE", 27, Color("#79C99A") if won else TEXT_MAIN)
+	var pv_body := "CONSULTATION : " + str(result.get("title", "Marché")) + "\\nRÉFÉRENCE : " + str(result.get("id", "")) + "\\nDATE DE SÉANCE : Jour " + str(game_day) + "\\n\\nOFFRE DU CANDIDAT : " + _format_money(int(result.get("bid", 0))) + "\\nNOTE TECHNIQUE : " + str(result.get("technical_score", 0.0)) + " / 100\\nCONFORMITÉ ADMINISTRATIVE : " + str(result.get("administrative_score", 0.0)) + " / 100\\nNOTE GLOBALE : " + str(result.get("player_score", 0.0)) + " / 100\\n\\nDÉCISION : " + str(result.get("status", "")) + "\\nMOTIF : " + str(result.get("reason", "Offre classée première selon les critères simulés.")) + "\\n\\nLe présent procès-verbal consigne le résultat de la commission simulée."
+	_add_document_card(layout, "PROCÈS-VERBAL • " + str(result.get("id", "")).to_upper(), pv_body, "PRÉSIDENT DE LA COMMISSION • SIGNATURE")
 	_add_label(layout, str(result["title"]), 19)
 	_add_label(layout, "Offre déposée : " + _format_money(int(result["bid"])), 16)
 	_add_label(layout, "Note technique : " + str(result.get("technical_score", 0.0)) + " / 100", 14)
@@ -3783,12 +3788,14 @@ func _show_suppliers() -> void:
 	for material in MATERIALS:
 		var material_id := str(material["id"])
 		_add_label(layout, str(material["name"]) + " : " + str(int(inventory.get(material_id, 0))) + " " + str(material["unit"]), 14)
-	_add_label(layout, "HISTORIQUE DES ACHATS", 13, ACCENT)
+	_add_label(layout, "HISTORIQUE DES ACHATS • PIÈCES JUSTIFICATIVES", 13, ACCENT)
 	if purchase_ledger.is_empty():
 		_add_label(layout, "Aucun achat enregistré.", 13, TEXT_MUTED)
 	else:
-		for purchase in purchase_ledger:
-			_add_label(layout, str(purchase.get("material", "Matériau")) + " • " + str(purchase.get("quantity", 0)) + " " + str(purchase.get("unit", "")) + " — " + _format_money(int(purchase.get("total", 0))), 13, TEXT_MUTED)
+		for purchase_index in range(purchase_ledger.size()):
+			var purchase: Dictionary = purchase_ledger[purchase_index]
+			var invoice_body := "FACTURE FOURNISSEUR N° ACH-" + str(purchase_index + 1).pad_zeros(4) + "\\nFOURNISSEUR : " + str(purchase.get("supplier", "Fournisseur")) + "\\nCLIENT : " + company_name + "\\nDATE : Jour " + str(game_day) + "\\n\\nDÉSIGNATION : " + str(purchase.get("material", "Matériau")) + "\\nQUANTITÉ : " + str(purchase.get("quantity", 0)) + " " + str(purchase.get("unit", "")) + "\\nPRIX UNITAIRE : " + _format_money(int(purchase.get("unit_price", 0))) + "\\nTOTAL TTC : " + _format_money(int(purchase.get("total", 0))) + "\\n\\nRèglement : achat réglé comptant dans la simulation."
+			_add_document_card(layout, "FACTURE D'ACHAT • ACH-" + str(purchase_index + 1).pad_zeros(4), invoice_body)
 	_add_label(layout, "FOURNISSEURS DISPONIBLES", 13, ACCENT)
 	for material in MATERIALS:
 		var card := PanelContainer.new()
