@@ -244,7 +244,13 @@ func _process(delta: float) -> void:
 		var flat := target - actor.position
 		if flat.length() > 0.08:
 			actor.rotation.y = atan2(flat.x, flat.z)
-		_animate_person(actor, elapsed * 3.0 + float(worker["offset"]), 0.55 if actor.position.distance_to(target) > 0.1 else 0.08)
+			_animate_person(actor, elapsed * 3.0 + float(worker["offset"]), 0.55)
+		else:
+			var role_name := str(worker.get("role", ""))
+			if role_name.to_lower().contains("ouvrier") or role_name.to_lower().contains("maçon") or role_name.to_lower().contains("chantier"):
+				_animate_worksite_role_pose(actor, elapsed + float(worker["offset"]), role_name)
+			else:
+				_animate_person(actor, elapsed * 3.0 + float(worker["offset"]), 0.08)
 	for vehicle in city_traffic:
 		var car: Node3D = vehicle["actor"]
 		car.position.z += float(vehicle["speed"]) * delta
@@ -1850,6 +1856,55 @@ func _animate_employee_role_pose(actor: Node3D, time_value: float, role: String)
 		return
 	actor.position.y = 0.0
 
+func _animate_worksite_role_pose(actor: Node3D, time_value: float, role: String) -> void:
+	var limbs: Array = actor.get_meta("limbs", [])
+	if limbs.size() != 4:
+		return
+	var normalized_role := role.to_lower()
+	var work_cycle := sin(time_value * 2.8)
+	# Les gestes sont différenciés : coups de truelle pour le maçon, contrôle du chantier pour l'autre ouvrier.
+	if normalized_role.contains("maçon"):
+		limbs[0].rotation.x = -0.95 + maxf(work_cycle, 0.0) * 0.78
+		limbs[1].rotation.x = 0.28 + sin(time_value * 1.4) * 0.10
+		limbs[0].rotation.z = -0.12
+		limbs[1].rotation.z = 0.08
+		actor.rotation.x = 0.035 + maxf(work_cycle, 0.0) * 0.025
+	else:
+		limbs[0].rotation.x = 0.38 + sin(time_value * 1.1) * 0.14
+		limbs[1].rotation.x = -0.42 + maxf(work_cycle, 0.0) * 0.52
+		limbs[0].rotation.z = -0.10
+		limbs[1].rotation.z = 0.12
+		actor.rotation.x = sin(time_value * 0.8) * 0.018
+	var head := actor.get_node_or_null("Head") as MeshInstance3D
+	if head != null:
+		head.rotation.x = -0.10 + sin(time_value * 0.9) * 0.045
+	actor.position.y = absf(sin(time_value * 2.8)) * 0.018
+
+func _attach_worksite_tool(actor: Node3D, role: String) -> void:
+	var limbs: Array = actor.get_meta("limbs", [])
+	if limbs.size() != 4:
+		return
+	var hand: Node3D = limbs[0]
+	var handle := MeshInstance3D.new()
+	handle.name = "Worksite tool handle"
+	var handle_mesh := BoxMesh.new()
+	handle_mesh.size = Vector3(0.045, 0.62, 0.045)
+	handle.mesh = handle_mesh
+	handle.position = Vector3(0.015, -0.56, 0.02)
+	handle.material_override = _material(Color("#8B633D"))
+	hand.add_child(handle)
+	var tool_head := MeshInstance3D.new()
+	tool_head.name = "Worksite tool head"
+	var head_mesh := BoxMesh.new()
+	if role.contains("maçon"):
+		head_mesh.size = Vector3(0.24, 0.075, 0.09)
+	else:
+		head_mesh.size = Vector3(0.19, 0.10, 0.13)
+	tool_head.mesh = head_mesh
+	tool_head.position = Vector3(0.015, -0.84, 0.02)
+	tool_head.material_override = _material(Color("#AEB5B8"))
+	hand.add_child(tool_head)
+
 func _animate_work_pose(actor: Node3D, time_value: float) -> void:
 	var limbs: Array = actor.get_meta("limbs", [])
 	if limbs.size() == 4:
@@ -1883,7 +1938,9 @@ func _add_staff(role: String, skin: Color, clothing: Color, position: Vector3, p
 	var normalized_role := role.to_lower()
 	var requires_ppe := normalized_role.contains("ouvrier") or normalized_role.contains("maçon") or normalized_role.contains("chantier") or normalized_role.contains("travaux") or normalized_role.contains("chef d\u0027équipe")
 	var actor := _create_person(role, skin, clothing, position, 0.9, not requires_ppe, requires_ppe)
-	staff.append({"actor": actor, "points": points, "speed": speed, "offset": offset})
+	if requires_ppe:
+		_attach_worksite_tool(actor, normalized_role)
+	staff.append({"actor": actor, "points": points, "speed": speed, "offset": offset, "role": role})
 
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
