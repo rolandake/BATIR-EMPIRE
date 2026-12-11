@@ -1371,11 +1371,14 @@ func _surface_material(color: Color, roughness: float, metallic: float, transpar
 func _build_purchased_rooms() -> void:
 	if office_expansion_level <= 0:
 		return
+	# Six pièces professionnelles réparties sur un plan lisible de deux colonnes et trois travées.
 	var room_defs := [
-		{"id":"room_admin","title":"ADMINISTRATION","x":11.0,"z":-3.35,"color":Color("#D8D0BF"),"kind":"admin"},
-		{"id":"room_studies","title":"BUREAU D’ÉTUDES","x":15.0,"z":-3.35,"color":Color("#CBD8DD"),"kind":"studies"},
-		{"id":"room_meeting","title":"SALLE DE RÉUNION","x":11.0,"z":3.35,"color":Color("#D8D3C8"),"kind":"meeting"},
-		{"id":"room_archive","title":"ARCHIVES","x":15.0,"z":3.35,"color":Color("#D5D0C5"),"kind":"archive"}
+		{"id":"room_architects","title":"BUREAU DES ARCHITECTES","x":11.0,"z":-4.65,"color":Color("#C6D5D8"),"kind":"architects"},
+		{"id":"room_technicians","title":"BUREAU DES TECHNICIENS","x":15.0,"z":-4.65,"color":Color("#C8D5CB"),"kind":"technicians"},
+		{"id":"room_admin","title":"ADMINISTRATION","x":11.0,"z":0.0,"color":Color("#D8D0BF"),"kind":"admin"},
+		{"id":"room_finance","title":"COMPTABILITÉ & FINANCES","x":15.0,"z":0.0,"color":Color("#D0C9D8"),"kind":"finance"},
+		{"id":"room_purchases","title":"ACHATS & APPROVISIONNEMENT","x":11.0,"z":4.65,"color":Color("#D8CDBD"),"kind":"purchases"},
+		{"id":"room_meeting","title":"SALLE DE RÉUNION","x":15.0,"z":4.65,"color":Color("#D8D3C8"),"kind":"meeting"}
 	]
 	var install_index := 0
 	for room in room_defs:
@@ -1383,44 +1386,49 @@ func _build_purchased_rooms() -> void:
 			continue
 		var center := Vector3(float(room["x"]), 0, float(room["z"]))
 		var room_name := str(room["title"])
-		_add_box(room_name + " floor", center + Vector3(0, 0.025, 0), Vector3(3.7, 0.05, 6.0), room["color"])
-		# Cloisons basses vitrées : le joueur conserve la vue plongeante sur toute l’aile.
-		_add_box(room_name + " north partition", center + Vector3(0, 0.78, -3.0), Vector3(3.7, 1.55, 0.10), GLASS_MAT)
-		_add_box(room_name + " south partition", center + Vector3(0, 0.78, 3.0), Vector3(3.7, 1.55, 0.10), GLASS_MAT)
-		_add_box(room_name + " west partition", center + Vector3(-1.85, 0.78, 0), Vector3(0.10, 1.55, 6.0), GLASS_MAT)
-		_add_box(room_name + " east partition", center + Vector3(1.85, 0.78, 0), Vector3(0.10, 1.55, 6.0), GLASS_MAT)
+		_add_box(room_name + " floor", center + Vector3(0, 0.025, 0), Vector3(3.7, 0.05, 4.35), room["color"])
+		# Cloisons vitrées basses, portes ouvertes côté circulation : les volumes restent visibles.
+		_add_box(room_name + " rear glass partition", center + Vector3(0, 0.88, -2.18), Vector3(3.7, 1.75, 0.10), GLASS_MAT)
+		_add_box(room_name + " front glass partition", center + Vector3(0, 0.88, 2.18), Vector3(3.7, 1.75, 0.10), GLASS_MAT)
+		_add_box(room_name + " left glass partition", center + Vector3(-1.85, 0.88, 0), Vector3(0.10, 1.75, 4.35), GLASS_MAT)
+		_add_box(room_name + " right glass partition", center + Vector3(1.85, 0.88, 0), Vector3(0.10, 1.75, 4.35), GLASS_MAT)
 		var label := Label3D.new()
 		label.text = room_name
-		label.font_size = 24
+		label.font_size = 21
 		label.pixel_size = 0.008
 		label.modulate = GOLD_MAT
-		label.position = center + Vector3(0, 1.9, -2.65)
+		label.position = center + Vector3(0, 1.92, -1.88)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(label)
-		# Les meubles sont regroupés pour jouer une courte séquence de livraison/installation.
-		# Leurs transformations globales sont conservées lors du regroupement.
 		var furniture_group := Node3D.new()
-		furniture_group.name = "Furniture installation • " + room_name
+		furniture_group.name = "Complete turnkey fitout • " + room_name
 		furniture_group.position = center
 		add_child(furniture_group)
 		var first_furniture_child := get_child_count()
 		match str(room["kind"]):
-			"admin":
-				for dx in [-0.9, 0.9]:
-					_add_desk_structure(center + Vector3(dx, 0, -0.5))
-					_add_computer(center + Vector3(dx, 0, -0.5))
-					_add_chair(center + Vector3(dx, 0, 0.75))
-			"studies":
-				for dx in [-0.9, 0.9]:
-					_add_desk_structure(center + Vector3(dx, 0, -0.5))
-					_add_computer(center + Vector3(dx, 0, -0.5))
-					_add_chair(center + Vector3(dx, 0, 0.75))
-				_add_whiteboard(center + Vector3(1.25, 0, -1.5))
+			"architects":
+				for dx in [-0.95, 0.95]:
+					_add_desk_structure(center + Vector3(dx, 0, -0.35))
+					_add_computer(center + Vector3(dx, 0, -0.35))
+					_add_chair(center + Vector3(dx, 0, 0.62))
+				_add_whiteboard(center + Vector3(0, 0, -1.55))
+				_add_cabinet(center + Vector3(1.35, 0, 1.45))
+			"technicians":
+				for dx in [-0.95, 0.95]:
+					_add_desk_structure(center + Vector3(dx, 0, -0.35))
+					_add_computer(center + Vector3(dx, 0, -0.35))
+					_add_chair(center + Vector3(dx, 0, 0.62))
+				_add_whiteboard(center + Vector3(0, 0, -1.55))
+				_add_cabinet(center + Vector3(1.35, 0, 1.45))
+			"admin", "finance", "purchases":
+				for dx in [-0.95, 0.95]:
+					_add_desk_structure(center + Vector3(dx, 0, -0.35))
+					_add_computer(center + Vector3(dx, 0, -0.35))
+					_add_chair(center + Vector3(dx, 0, 0.62))
+				_add_cabinet(center + Vector3(1.35, 0, 1.45))
 			"meeting":
 				_add_meeting_table(center)
-			"archive":
-				for dz in [-1.8, -0.4, 1.0]:
-					_add_cabinet(center + Vector3(0, 0, dz))
+				_add_whiteboard(center + Vector3(0, 0, -1.65))
 		var new_furniture: Array[Node] = []
 		for child_index in range(first_furniture_child, get_child_count()):
 			new_furniture.append(get_child(child_index))
@@ -1429,14 +1437,14 @@ func _build_purchased_rooms() -> void:
 			remove_child(furniture_node)
 			furniture_group.add_child(furniture_node)
 			furniture_node.global_transform = saved_transform
-		furniture_group.scale = Vector3(0.82, 0.82, 0.82)
-		furniture_group.position = center + Vector3(0, -0.22, 0)
+		furniture_group.scale = Vector3(0.84, 0.84, 0.84)
+		furniture_group.position = center + Vector3(0, -0.18, 0)
 		var install_tween := create_tween()
-		install_tween.tween_interval(float(install_index) * 0.42)
+		install_tween.tween_interval(float(install_index) * 0.25)
 		install_tween.set_trans(Tween.TRANS_BACK)
 		install_tween.set_ease(Tween.EASE_OUT)
-		install_tween.tween_property(furniture_group, "scale", Vector3.ONE, 0.62)
-		install_tween.parallel().tween_property(furniture_group, "position", center, 0.62)
+		install_tween.tween_property(furniture_group, "scale", Vector3.ONE, 0.55)
+		install_tween.parallel().tween_property(furniture_group, "position", center, 0.55)
 		install_index += 1
 
 
