@@ -3999,6 +3999,10 @@ func _project_plan_kind(project: Dictionary) -> String:
 	var title := str(project.get("title", "")).to_lower()
 	if title.contains("voie") or title.contains("route") or title.contains("chaussée") or title.contains("assainissement"):
 		return "road"
+	if title.contains("école") or title.contains("scolaire"):
+		return "school"
+	if title.contains("santé") or title.contains("sante") or title.contains("centre de santé"):
+		return "health"
 	return "building"
 
 
