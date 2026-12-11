@@ -842,7 +842,19 @@ func _build_office() -> void:
 		var preferred_index := -1
 		for j in range(mini(workstations.size(), mini(desk_total, chair_total))):
 			var station_role := str(workstations[j]["role"]).to_lower()
-			if (station_role in role_lower or role_lower in station_role) and not occupied_stations.has(j):
+			var role_matches_station := station_role in role_lower or role_lower in station_role
+			match station_role:
+				"architecte":
+					role_matches_station = role_lower.contains("architect") or role_lower.contains("étude") or role_lower.contains("dessin") or role_lower.contains("ingénieur")
+				"technicien":
+					role_matches_station = role_lower.contains("technicien") or role_lower.contains("conducteur") or role_lower.contains("chantier") or role_lower.contains("méthode") or role_lower.contains("maçon")
+				"administratif":
+					role_matches_station = role_lower.contains("administr") or role_lower.contains("secrét") or role_lower.contains("ressources humaines")
+				"comptable":
+					role_matches_station = role_lower.contains("comptab") or role_lower.contains("finance")
+				"achats":
+					role_matches_station = role_lower.contains("achat") or role_lower.contains("approvision")
+			if role_matches_station and not occupied_stations.has(j):
 				preferred_index = j
 				break
 		var chosen_index := -1
