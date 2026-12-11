@@ -13,6 +13,11 @@ const PLAYER_MAT := Color("#D89A55")
 var player: Node3D
 var staff: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
+var director_auto_targets: Array[Vector3] = []
+var director_auto_target_index := 0
+var director_auto_pause := 0.0
+var player_appearance_index := 0
+var material_cache: Dictionary = {}
 var walk_clock := 0.0
 var elapsed := 0.0
 var status_label: Label3D
@@ -61,10 +66,12 @@ func _ready() -> void:
 	_build_environment()
 	_build_city_exterior()
 	_build_office()
-	_build_architectural_finishings()
-	_build_hq_public_realm()
+	if not office_inventory.is_empty():
+		_build_architectural_finishings()
+		_build_hq_public_realm()
 	_build_personal_property()
 	_build_camera()
+	_setup_director_auto_route()
 
 func set_company_name(value: String) -> void:
 	company_display_name = value.strip_edges()
@@ -73,6 +80,9 @@ func set_company_name(value: String) -> void:
 
 func set_personal_assets(value: Array) -> void:
 	owned_personal_assets = value.duplicate(true)
+
+func set_player_appearance(value: int) -> void:
+	player_appearance_index = clampi(value, 0, 3)
 
 func set_office_inventory(value: Dictionary) -> void:
 	office_inventory = value.duplicate(true)
@@ -172,13 +182,16 @@ func _process(delta: float) -> void:
 				if str(interaction_points[point_index].get("kind", "")) == "personal_car":
 					interaction_points[point_index]["position"] = personal_car.position + Vector3(-1.8, 0, 0)
 					interaction_points[point_index]["action_position"] = personal_car.position + Vector3(-1.8, 0, 0)
-		elif action_state == "idle" and move_direction.length() > 0.05:
-			var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
-			var forward := -camera_basis.z
-			var right := camera_basis.x
-			forward.y = 0.0
-			right.y = 0.0
-			direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
+		elif action_state == "idle":
+			if move_direction.length() > 0.05:
+				var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
+				var forward := -camera_basis.z
+				var right := camera_basis.x
+				forward.y = 0.0
+				right.y = 0.0
+				direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
+			else:
+				direction = _director_auto_direction(delta)
 		if action_state != "driving" and direction.length() > 0.05:
 			player.position += direction * 3.5 * delta
 			_keep_player_inside_compound()
@@ -722,6 +735,10 @@ func _build_office() -> void:
 		_add_box("Right half wall", Vector3(9.0, 1.2, 0), Vector3(0.25, 2.4, 14), WALL_MAT)
 		if expansion_under_construction:
 			_build_expansion_construction_site()
+	# Un siège loué ou acheté reste un plateau vide tant qu’aucun service n’a été aménagé.
+	if office_inventory.is_empty():
+		player = _create_director()
+		return
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
@@ -822,7 +839,7 @@ func _build_office() -> void:
 		_add_chair(base_position + Vector3(0, 0, 0.95))
 		_add_interaction("Poste de travail", base_position + Vector3(0, 0, -0.45), "desk", base_position + Vector3(0, 0, 0.85), 0.0)
 
-	player = _create_person("Dirigeant", PLAYER_MAT, Color("#252D38"), Vector3(-2.0, 0, 3.0), 1.0)
+	player = _create_director()
 	# Chaque salarié occupe un poste métier identifiable ; pas de déambulation aléatoire.
 	var workstations: Array[Dictionary] = []
 	# Les postes des services aménagés passent en priorité : chaque équipe rejoint son bureau dédié.
@@ -1104,6 +1121,41 @@ func _build_camera() -> void:
 	status_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	status_label.position = Vector3(0, 3.0, 0)
 	player.add_child(status_label)
+
+func _create_director() -> Node3D:
+	var skin_tones: Array[Color] = [Color("#A66F4D"), Color("#8D5E42"), Color("#C18A65"), Color("#A96F4D")]
+	var outfit_colors: Array[Color] = [Color("#252D38"), Color("#263E57"), Color("#7A4055"), Color("#3C5949")]
+	return _create_person("Dirigeant", skin_tones[player_appearance_index], outfit_colors[player_appearance_index], Vector3(-2.0, 0, 3.0), 1.0)
+
+func _setup_director_auto_route() -> void:
+	director_auto_targets.clear()
+	if office_inventory.is_empty():
+		director_auto_targets = [Vector3(-2.0,0,3.0), Vector3(3.0,0,3.0), Vector3(3.0,0,-3.0), Vector3(-3.0,0,-3.0)]
+	else:
+		director_auto_targets.append(Vector3(-4.25,0,-3.2))
+		for room_id in ["room_architects","room_technicians","room_admin","room_finance","room_purchases","room_meeting"]:
+			if int(office_inventory.get(room_id, 0)) > 0 and office_expansion_level > 0:
+				var centers := {"room_architects":Vector3(11.0,0,-4.65),"room_technicians":Vector3(15.0,0,-4.65),"room_admin":Vector3(11.0,0,0.0),"room_finance":Vector3(15.0,0,0.0),"room_purchases":Vector3(11.0,0,4.65),"room_meeting":Vector3(15.0,0,4.65)}
+				director_auto_targets.append(centers[room_id])
+		if director_auto_targets.size() == 1:
+			director_auto_targets.append(Vector3(0.0,0,2.0))
+	director_auto_target_index = 0
+	director_auto_pause = 0.8
+
+func _director_auto_direction(delta: float) -> Vector3:
+	if director_auto_targets.is_empty():
+		return Vector3.ZERO
+	if director_auto_pause > 0.0:
+		director_auto_pause = maxf(0.0, director_auto_pause - delta)
+		return Vector3.ZERO
+	var target := director_auto_targets[director_auto_target_index]
+	var offset := target - player.position
+	offset.y = 0.0
+	if offset.length() < 0.22:
+		director_auto_target_index = (director_auto_target_index + 1) % director_auto_targets.size()
+		director_auto_pause = 1.4
+		return Vector3.ZERO
+	return offset.normalized()
 
 func _keep_player_inside_compound() -> void:
 	if player == null or property_inside:
@@ -1664,6 +1716,8 @@ func _create_person(person_name: String, skin: Color, clothing: Color, position:
 	root.scale = Vector3.ONE * scale_factor
 	add_child(root)
 	var identity_seed := absi(person_name.hash())
+	if person_name == "Dirigeant":
+		identity_seed = [0, 1, 5, 6][player_appearance_index]
 	var body_variant := identity_seed % 4
 	var shoulder_width: float = [0.52, 0.58, 0.48, 0.55][body_variant]
 	var torso_width: float = [0.46, 0.50, 0.44, 0.48][body_variant]
@@ -1943,6 +1997,9 @@ func _add_staff(role: String, skin: Color, clothing: Color, position: Vector3, p
 	staff.append({"actor": actor, "points": points, "speed": speed, "offset": offset, "role": role})
 
 func _material(color: Color) -> StandardMaterial3D:
+	var key := color.to_html(true)
+	if material_cache.has(key):
+		return material_cache[key] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.58
@@ -1952,6 +2009,7 @@ func _material(color: Color) -> StandardMaterial3D:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.roughness = 0.16
 		material.metallic = 0.12
+	material_cache[key] = material
 	return material
 
 
