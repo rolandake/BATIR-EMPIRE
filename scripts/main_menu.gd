@@ -163,7 +163,7 @@ class MarketPreview extends Control:
 		# Glass partitions frame three visible work areas.
 		draw_rect(Rect2(w * 0.36, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
 		draw_rect(Rect2(w * 0.64, h * 0.15, w * 0.012, h * 0.60), Color("#668F9C"))
-		if market_type == "Officeroom_admin" or market_type == "Officeroom_studies" or market_type == "Officeroom_meeting" or market_type == "Officeroom_archive":
+		if market_type in ["Officeroom_admin", "Officeroom_studies", "Officeroom_meeting", "Officeroom_archive", "Officeroom_architects", "Officeroom_technicians", "Officeroom_finance", "Officeroom_purchases"]:
 			_draw_dedicated_room(w, h, market_type)
 			return
 		if market_type == "OfficeRenovation":
@@ -204,13 +204,13 @@ class MarketPreview extends Control:
 		draw_rect(Rect2(w * 0.06, h * 0.08, w * 0.88, h * 0.82), Color("#B99B79"))
 		draw_rect(Rect2(w * 0.09, h * 0.11, w * 0.82, h * 0.76), Color("#E8E4D9"))
 		draw_rect(Rect2(w * 0.09, h * 0.11, w * 0.82, h * 0.035), Color("#557F91"))
-		if room_type == "Officeroom_admin":
+		if room_type == "Officeroom_admin" or room_type == "Officeroom_finance" or room_type == "Officeroom_purchases":
 			for i in range(3):
 				var x := w * (0.18 + float(i) * 0.24)
 				draw_rect(Rect2(x, h * 0.30, w * 0.17, h * 0.11), Color("#956A48"))
 				draw_rect(Rect2(x + w * 0.055, h * 0.23, w * 0.06, h * 0.06), Color("#303B44"))
 				draw_circle(Vector2(x + w * 0.085, h * 0.50), h * 0.05, Color("#59656A"))
-		elif room_type == "Officeroom_studies":
+		elif room_type == "Officeroom_studies" or room_type == "Officeroom_architects" or room_type == "Officeroom_technicians":
 			draw_rect(Rect2(w * 0.16, h * 0.28, w * 0.30, h * 0.15), Color("#956A48"))
 			draw_rect(Rect2(w * 0.54, h * 0.28, w * 0.30, h * 0.15), Color("#956A48"))
 			for x in [w * 0.23, w * 0.61]:
