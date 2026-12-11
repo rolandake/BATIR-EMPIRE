@@ -323,6 +323,7 @@ var office_expansion_under_construction := false
 var office_expansion_days_remaining := 0
 const OFFICE_EXPANSION_DURATION_DAYS := 21
 var office_equipment: Dictionary = {}
+var selected_office_room := "room_architects"
 var ceo_monthly_salary := 200000
 var bank_interest_rate := 0.02
 var bank_loan_ledger: Array = []
@@ -1413,8 +1414,12 @@ func _show_office_market() -> void:
 		_add_label(layout, "PLAN D’AMÉNAGEMENT DU SIÈGE", 15, ACCENT)
 		var floor_plan := OfficeFloorPlan.new()
 		floor_plan.rooms = office_equipment.duplicate(true)
+		floor_plan.selected_id = selected_office_room
 		floor_plan.custom_minimum_size = Vector2(0, 245)
+		floor_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		floor_plan.room_selected.connect(_on_office_room_selected)
 		layout.add_child(floor_plan)
+		_add_office_room_details(layout, selected_office_room)
 		_add_label(layout, "BUREAUX PROFESSIONNELS CLÉS EN MAIN", 15, ACCENT)
 		_add_label(layout, "Chaque achat comprend les cloisons, bureaux, sièges, ordinateurs, rangements et équipements adaptés au service. Aucun achat de mobilier à l’unité.", 13, TEXT_MUTED)
 		for item in _office_catalog():
@@ -1428,6 +1433,59 @@ func _show_office_market() -> void:
 				_add_button(layout, "OUVRIR ET AMÉNAGER CE BUREAU", Callable(self, "_purchase_office_item").bind(item_id))
 		_add_button(layout, "ENTRER DANS MON SIÈGE", _show_office_3d, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
+
+
+func _on_office_room_selected(room_id: String) -> void:
+	selected_office_room = room_id
+	_show_office_market()
+
+
+func _office_room_info(room_id: String) -> Dictionary:
+	var rooms := {
+		"room_architects":{"name":"Bureau des architectes","description":"Conception architecturale, plans, dessins et études techniques.","roles":["architect","architecte","dessin","étude","ingenieur","ingénieur"],"capacity":3},
+		"room_technicians":{"name":"Bureau des techniciens","description":"Conduite des travaux, méthodes, suivi et exécution des chantiers.","roles":["technicien","conducteur","chantier","méthode","maçon"],"capacity":3},
+		"room_admin":{"name":"Bureau administratif","description":"Secrétariat, administration du personnel et gestion quotidienne.","roles":["administr","secrét","ressources humaines"],"capacity":3},
+		"room_finance":{"name":"Comptabilité & finances","description":"Comptabilité, trésorerie, facturation et contrôle financier.","roles":["comptab","finance"],"capacity":3},
+		"room_purchases":{"name":"Achats & approvisionnement","description":"Consultation fournisseurs, commandes et approvisionnement.","roles":["achat","approvision"],"capacity":3},
+		"room_meeting":{"name":"Salle de réunion","description":"Réunions de coordination, échanges d'équipe et rendez-vous.","roles":[],"capacity":8}
+	}
+	return rooms.get(room_id, rooms["room_architects"])
+
+
+func _office_room_staff(room_id: String) -> Array:
+	var info := _office_room_info(room_id)
+	var keywords: Array = info["roles"]
+	var assigned: Array = []
+	for staff_id in hired_candidates:
+		var employee := _find_candidate(staff_id)
+		if employee.is_empty():
+			continue
+		var role := str(employee.get("role", "Collaborateur")).to_lower()
+		for keyword in keywords:
+			if role.contains(str(keyword)):
+				assigned.append({"name":str(employee.get("name","Salarié")),"role":str(employee.get("role","Collaborateur"))})
+				break
+	return assigned
+
+
+func _add_office_room_details(layout: VBoxContainer, room_id: String) -> void:
+	var info := _office_room_info(room_id)
+	var installed := int(office_equipment.get(room_id, 0)) > 0
+	var employees := _office_room_staff(room_id)
+	_add_label(layout, "ESPACE SÉLECTIONNÉ • " + str(info["name"]).to_upper(), 16, ACCENT)
+	_add_label(layout, str(info["description"]), 13, TEXT_MUTED)
+	_add_label(layout, "Statut : " + ("Aménagé et opérationnel" if installed else "Espace non encore aménagé"), 14, Color("#79C99A") if installed else Color("#E5A13A"))
+	_add_label(layout, "Capacité : " + str(info["capacity"]) + (" collaborateurs" if room_id != "room_meeting" else " places assises"), 13)
+	if room_id == "room_meeting":
+		_add_label(layout, "Les collaborateurs utilisent leur bureau de service ; cette salle est réservée aux réunions.", 12, TEXT_MUTED)
+	elif employees.is_empty():
+		_add_label(layout, "Personnel affecté : aucun pour le moment.", 12, TEXT_MUTED)
+	else:
+		_add_label(layout, "PERSONNEL AFFECTÉ", 12, ACCENT)
+		for employee in employees:
+			_add_label(layout, "• " + str(employee["name"]) + " — " + str(employee["role"]), 12)
+	if installed:
+		_add_button(layout, "VISITER CET ESPACE EN 3D", Callable(self, "_show_office_3d").bind(room_id), true)
 
 
 func _office_catalog() -> Array:
@@ -1522,7 +1580,7 @@ func _purchase_office_item(item_id: String) -> void:
 		return
 
 
-func _show_office_3d() -> void:
+func _show_office_3d(focus_room_id: String = "") -> void:
 	_clear_screen()
 	var viewport_container := SubViewportContainer.new()
 	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1547,6 +1605,8 @@ func _show_office_3d() -> void:
 			active_staff.append({"name": str(employee.get("name", "Salarié")), "role": str(employee.get("role", "Collaborateur"))})
 	office.call("set_hired_staff", active_staff)
 	sub_viewport.add_child(office)
+	if not focus_room_id.is_empty():
+		office.call("set_department_focus", focus_room_id)
 
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
