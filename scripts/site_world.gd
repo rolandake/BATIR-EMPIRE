@@ -84,6 +84,8 @@ func _process(delta: float) -> void:
 		_update_interaction_hint()
 	for worker in workers:
 		var actor: Node3D = worker["actor"]
+		if not is_instance_valid(actor):
+			continue
 		if actor == engaged_worker:
 			var toward := player.global_position - actor.global_position
 			toward.y = 0.0
@@ -312,8 +314,13 @@ func set_project_snapshot(title: String, phase_index: int, progress_percent: int
 		if not assigned_equipment_names.is_empty():
 			crew_text += "\\nENGINS : " + ", ".join(PackedStringArray(assigned_equipment_names.slice(0, 3)))
 		project_crew_label.text = crew_text
+	# Remove previous project crew from the movement registry before freeing their 3D actors.
+	# Otherwise the next process frame can keep stale references and animate freed nodes.
 	for actor in project_staff_actors:
 		if is_instance_valid(actor):
+			for worker_index in range(workers.size() - 1, -1, -1):
+				if workers[worker_index].get("actor") == actor:
+					workers.remove_at(worker_index)
 			actor.queue_free()
 	project_staff_actors.clear()
 	var crew_positions := [Vector3(-1.0, 0, 2.2), Vector3(2.0, 0, 1.2), Vector3(4.2, 0, -1.2), Vector3(6.0, 0, 2.4), Vector3(1.0, 0, -3.2), Vector3(7.0, 0, -2.0)]
