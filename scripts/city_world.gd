@@ -64,7 +64,7 @@ func _ready() -> void:
 	city_sun.shadow_enabled = true
 	city_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	city_sun.directional_shadow_max_distance = 70.0
-	city_sun.angular_distance = 0.45
+	city_sun.light_angular_distance = 0.45
 	add_child(city_sun)
 	_build_city()
 	player = _person("Joueur", Color("#C68E68"), Color("#263C50"))
