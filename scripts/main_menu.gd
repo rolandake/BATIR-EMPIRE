@@ -1348,7 +1348,7 @@ func _create_client_contract(case_item: Dictionary) -> void:
 		return
 	var advance_payment := int(round(float(contract_amount) * 0.10))
 	projects.append({
-		"id": "client_" + case_id, "title": str(case_item.get("subject", "Projet client")), "client": str(case_item.get("contact", "Client")),
+		"id": "client_" + case_id, "title": str(case_item.get("subject", "Projet client")), "client": str(case_item.get("contact", "Client")), "contract_day": game_day,
 		"contract_amount": contract_amount, "phase": 0, "expenses": 0,
 		"advance_received": advance_payment, "revenue_certified": advance_payment,
 		"revenue_received": advance_payment,
