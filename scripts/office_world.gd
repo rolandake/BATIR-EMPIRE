@@ -2,8 +2,8 @@ extends Node3D
 signal reception_case_received(case_data: Dictionary)
 ## First playable 3D office slice: procedural furniture, people and continuous animation.
 
-const FLOOR_MAT := Color("#A9A49A")
-const WALL_MAT := Color("#D9DDE0")
+const FLOOR_MAT := Color("#686D69")
+const WALL_MAT := Color("#898D88")
 const DARK_MAT := Color("#303844")
 const WOOD_MAT := Color("#805A3B")
 const GOLD_MAT := Color("#F2A900")
@@ -160,8 +160,7 @@ func _process(delta: float) -> void:
 			direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
 		if action_state != "driving" and direction.length() > 0.05:
 			player.position += direction * 3.5 * delta
-			player.position.x = clampf(player.position.x, -7.2, 22.0)
-			player.position.z = clampf(player.position.z, -5.7, 14.0)
+			_keep_player_inside_compound()
 			player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), minf(delta * 10.0, 1.0))
 			walk_clock += delta * 9.0
 			_animate_person(player, walk_clock, 1.0)
@@ -171,6 +170,7 @@ func _process(delta: float) -> void:
 			_animate_meeting_pose(player, elapsed)
 		else:
 			_animate_person(player, elapsed, 0.12)
+		_keep_player_inside_compound()
 		_update_follow_camera(delta)
 		_update_interaction_hint()
 	for i in range(staff.size()):
@@ -253,11 +253,11 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.62
-	environment.ambient_light_color = Color("#DCE4EA")
+	environment.ambient_light_energy = 0.42
+	environment.ambient_light_color = Color("#AEB7B5")
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 0.98
+	environment.tonemap_exposure = 0.84
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.22
 	environment.glow_strength = 0.55
@@ -266,8 +266,8 @@ func _build_environment() -> void:
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.05
-	sun.light_color = Color("#FFF0D9")
+	sun.light_energy = 0.78
+	sun.light_color = Color("#E8DCC8")
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 55.0
@@ -976,11 +976,11 @@ func _build_headquarters_compound() -> void:
 
 func _build_camera() -> void:
 	follow_camera = Camera3D.new()
-	follow_camera.position = Vector3(0, 15.5, 14.5)
-	follow_camera.fov = 62.0
+	follow_camera.position = Vector3(0, 10.0, 9.0)
+	follow_camera.fov = 48.0
 	follow_camera.current = true
 	add_child(follow_camera)
-	follow_camera.global_position = player.global_position + Vector3(0, 15.5, 14.5)
+	follow_camera.global_position = player.global_position + Vector3(0, 10.0, 9.0)
 	follow_camera.look_at(player.global_position + Vector3(0, 0.6, 0), Vector3.UP)
 	status_label = Label3D.new()
 	status_label.text = "Approche-toi d’un poste pour interagir."
@@ -990,10 +990,21 @@ func _build_camera() -> void:
 	status_label.position = Vector3(0, 3.0, 0)
 	player.add_child(status_label)
 
+func _keep_player_inside_compound() -> void:
+	if player == null or property_inside:
+		return
+	# Les limites suivent l'emprise réelle du siège et de son extension.
+	var west := -10.4
+	var east := 18.4 if office_expansion_level > 0 else 10.4
+	var back := -8.5
+	var front := 11.4
+	player.position.x = clampf(player.position.x, west + 0.85, east - 0.85)
+	player.position.z = clampf(player.position.z, back + 0.85, front - 0.85)
+
 func _update_follow_camera(delta: float) -> void:
 	if follow_camera == null or player == null:
 		return
-	var desired := player.global_position + Vector3(0, 15.5, 14.5)
+	var desired := player.global_position + Vector3(0, 10.0, 9.0)
 	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
 	follow_camera.look_at(player.global_position + Vector3(0, 0.6, 0), Vector3.UP)
 
