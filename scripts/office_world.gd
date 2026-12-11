@@ -719,6 +719,13 @@ func _build_office() -> void:
 	_add_box("Window glass", Vector3(-8.84, 2.5, -1.2), Vector3(0.06, 1.8, 4.2), GLASS_MAT)
 	_add_box("Window frame", Vector3(-8.78, 2.5, -1.2), Vector3(0.12, 0.08, 4.35), DARK_MAT)
 	_add_box("Meeting room divider", Vector3(2.2, 1.3, -3.0), Vector3(0.12, 2.6, 7.2), GLASS_MAT)
+	# Cadres aluminium et bande de sécurité : le vitrage est lisible en mouvement.
+	for divider_z in [-6.45, -4.65, -2.85, -1.05]:
+		_add_box("Meeting glass vertical aluminium mullion", Vector3(2.12, 1.35, divider_z), Vector3(0.10, 2.72, 0.055), Color("#394954"))
+	for rail_y in [0.12, 2.58]:
+		_add_box("Meeting glass horizontal aluminium rail", Vector3(2.12, rail_y, -3.0), Vector3(0.10, 0.07, 7.28), Color("#394954"))
+	_add_box("Meeting glass frosted privacy band", Vector3(2.105, 1.42, -3.0), Vector3(0.035, 0.34, 7.12), Color("#D6E0E2", 0.72))
+	_add_box("Meeting room door handle", Vector3(2.02, 1.05, -0.05), Vector3(0.055, 0.42, 0.055), GOLD_MAT)
 	# Signalétique intérieure : les espaces restent lisibles même lorsque le bureau est équipé.
 	_add_office_wall_sign("DIRECTION & ADMINISTRATION", Vector3(-5.45, 3.18, -6.82), 4.8, GOLD_MAT)
 	_add_office_wall_sign("ÉTUDES & TECHNIQUE", Vector3(-0.65, 3.18, -6.82), 3.7, Color("#78AFC2"))
