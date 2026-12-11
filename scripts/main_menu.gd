@@ -644,20 +644,21 @@ func _add_document_table(parent: VBoxContainer, heading: String, headers: Array,
 	grid.add_theme_constant_override("v_separation", 7)
 	content.add_child(grid)
 	for header in headers:
-		var cell := Label.new()
-		cell.text = str(header)
-		cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cell.add_theme_font_size_override("font_size", 11)
-		cell.add_theme_color_override("font_color", Color("#FFFFFF"))
-		cell.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+		var header_panel := PanelContainer.new()
 		var header_bg := StyleBoxFlat.new()
 		header_bg.bg_color = Color("#343A40")
 		header_bg.content_margin_left = 5
 		header_bg.content_margin_right = 5
 		header_bg.content_margin_top = 5
 		header_bg.content_margin_bottom = 5
-		cell.add_theme_stylebox_override("normal", header_bg)
-		grid.add_child(cell)
+		header_panel.add_theme_stylebox_override("panel", header_bg)
+		var cell := Label.new()
+		cell.text = str(header)
+		cell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cell.add_theme_font_size_override("font_size", 11)
+		cell.add_theme_color_override("font_color", Color("#FFFFFF"))
+		header_panel.add_child(cell)
+		grid.add_child(header_panel)
 	for row in rows:
 		for value in row:
 			var cell := Label.new()
@@ -673,13 +674,19 @@ func _add_project_dqe_bpu(parent: VBoxContainer, project: Dictionary) -> void:
 	var contract_amount := int(project.get("contract_amount", 0))
 	var dqe_rows: Array = []
 	var bpu_rows: Array = []
+	var total_rate := 0.0
 	for phase in PROJECT_PHASES:
+		total_rate += float(phase.get("cost_rate", 0.0))
+	var allocated := 0
+	for phase_index in range(PROJECT_PHASES.size()):
+		var phase: Dictionary = PROJECT_PHASES[phase_index]
 		var phase_name := str(phase.get("name", "Prestation"))
-		var phase_amount := int(round(float(contract_amount) * float(phase.get("cost_rate", 0.0))))
+		var phase_amount := contract_amount - allocated if phase_index == PROJECT_PHASES.size() - 1 else int(round(float(contract_amount) * float(phase.get("cost_rate", 0.0)) / maxf(total_rate, 0.001)))
+		allocated += phase_amount
 		dqe_rows.append([phase_name, "Forfait", "1", _format_money(phase_amount)])
 		bpu_rows.append([phase_name, "Forfait", _format_money(phase_amount)])
-	_add_document_table(parent, "DQE • Détail quantitatif et estimatif", ["Désignation des travaux", "Unité", "Qté", "Montant estimatif"], dqe_rows)
-	_add_document_table(parent, "BPU • Bordereau des prix unitaires", ["Désignation", "Unité", "Prix unitaire"], bpu_rows)
+	_add_document_table(parent, "DQE • Détail quantitatif et estimatif", ["Désignation des travaux", "Unité", "Qté", "Montant"], dqe_rows)
+	_add_document_table(parent, "BPU • Bordereau des prix unitaires", ["Désignation", "Unité", "Prix forfaitaire"], bpu_rows)
 
 
 func _add_reception_minutes(parent: VBoxContainer, project: Dictionary) -> void:
