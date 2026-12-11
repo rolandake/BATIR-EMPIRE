@@ -247,6 +247,40 @@ var player_name := ""
 var specialty := "Génie civil"
 var company_name := ""
 var starting_cash := 2500000
+class OfficeFloorPlan extends Control:
+	var rooms: Dictionary = {}
+
+	func _draw() -> void:
+		var margin := 12.0
+		var gap := 8.0
+		var cell_w := (size.x - margin * 2.0 - gap) / 2.0
+		var cell_h := (size.y - margin * 2.0 - gap * 2.0) / 3.0
+		var cells := [
+			{"id":"room_architects","name":"ARCHITECTES","x":0,"y":0,"color":Color("#64869A")},
+			{"id":"room_technicians","name":"TECHNICIENS","x":1,"y":0,"color":Color("#648B79")},
+			{"id":"room_admin","name":"ADMINISTRATION","x":0,"y":1,"color":Color("#9A815E")},
+			{"id":"room_finance","name":"COMPTABILITÉ","x":1,"y":1,"color":Color("#8B759B")},
+			{"id":"room_purchases","name":"ACHATS","x":0,"y":2,"color":Color("#A77D55")},
+			{"id":"room_meeting","name":"RÉUNION","x":1,"y":2,"color":Color("#718A9A")}
+		]
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#202A32"), true)
+		draw_rect(Rect2(Vector2(margin, margin), Vector2(size.x - margin * 2.0, size.y - margin * 2.0)), Color("#303C44"), true)
+		for cell in cells:
+			var rect := Rect2(margin + float(cell["x"]) * (cell_w + gap), margin + float(cell["y"]) * (cell_h + gap), cell_w, cell_h)
+			var installed := int(rooms.get(str(cell["id"]), 0)) > 0
+			var tint: Color = cell["color"] if installed else Color("#58616A")
+			draw_rect(rect, tint.darkened(0.24) if installed else tint.darkened(0.35), true)
+			draw_rect(rect, tint if installed else Color("#77818A"), false, 2.0)
+			var font := get_theme_default_font()
+			draw_string(font, rect.position + Vector2(10, 23), str(cell["name"]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 16, 13, Color("#FFFFFF"))
+			var status := "AMÉNAGÉ" if installed else "À AMÉNAGER"
+			draw_string(font, rect.position + Vector2(10, rect.size.y - 10), status, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 16, 11, Color("#AEE0C1") if installed else Color("#D5D9DC"))
+			for desk in range(3):
+				var dx := rect.position.x + 12.0 + float(desk) * 28.0
+				var dy := rect.position.y + rect.size.y * 0.52
+				draw_rect(Rect2(Vector2(dx, dy), Vector2(18, 8)), Color("#D7B58C") if installed else Color("#879096"), true)
+				draw_circle(Vector2(dx + 9, dy + 15), 4.0, Color("#29323A"))
+
 var cash_balance := 2500000
 var projects: Array = []
 var inventory: Dictionary = {}
@@ -1350,37 +1384,34 @@ func _show_office_market() -> void:
 			else:
 				_add_label(layout, "Agrandis les locaux pour installer davantage de postes, organiser les services et accueillir une équipe plus importante.", 13, TEXT_MUTED)
 				_add_button(layout, "LANCER L’EXTENSION • 2,5 M • 21 JOURS", _buy_office_expansion)
-		_add_label(layout, "ÉQUIPEMENT ACTUEL", 13, ACCENT)
+		_add_label(layout, "PLAN D’AMÉNAGEMENT DU SIÈGE", 15, ACCENT)
+		var floor_plan := OfficeFloorPlan.new()
+		floor_plan.rooms = office_equipment.duplicate(true)
+		floor_plan.custom_minimum_size = Vector2(0, 245)
+		layout.add_child(floor_plan)
+		_add_label(layout, "BUREAUX PROFESSIONNELS CLÉS EN MAIN", 15, ACCENT)
+		_add_label(layout, "Chaque achat comprend les cloisons, bureaux, sièges, ordinateurs, rangements et équipements adaptés au service. Aucun achat de mobilier à l’unité.", 13, TEXT_MUTED)
 		for item in _office_catalog():
 			var item_id := str(item["id"])
-			_add_office_market_preview(layout, "Office" + item_id, _office_catalog().find(item))
 			var count := int(office_equipment.get(item_id, 0))
-			if bool(item.get("room", false)) and office_expansion_level == 0:
-				_add_label(layout, "Nécessite l’extension du siège livrée.", 12, Color("#E5A13A"))
-			_add_label(layout, str(item["name"]) + " • " + str(count) + " possédé(s) • " + _format_money(int(item["price"])), 14)
-			_add_button(layout, "ACHETER : " + str(item["name"]), Callable(self, "_purchase_office_item").bind(item_id))
+			_add_office_market_preview(layout, "Office" + item_id, _office_catalog().find(item))
+			_add_label(layout, str(item["name"]) + " • " + ("Installé" if count > 0 else "À aménager") + " • " + _format_money(int(item["price"])), 14)
+			if count > 0:
+				_add_label(layout, "Ce service est déjà aménagé sur le plan du siège.", 12, Color("#79C99A"))
+			else:
+				_add_button(layout, "OUVRIR ET AMÉNAGER CE BUREAU", Callable(self, "_purchase_office_item").bind(item_id))
 		_add_button(layout, "ENTRER DANS MON SIÈGE", _show_office_3d, true)
 	_add_button(layout, "RETOUR AU SIÈGE", _show_dashboard, true)
 
 
 func _office_catalog() -> Array:
 	return [
-		{"id":"desk","name":"Bureau professionnel","price":85000},
-		{"id":"ceo_office","name":"Bureau privé du dirigeant (cloison vitrée, mobilier et poste informatique)","price":1250000},
-		{"id":"chair","name":"Chaise de bureau","price":35000},
-		{"id":"computer","name":"Ordinateur complet","price":250000},
-		{"id":"meeting_table","name":"Table de réunion","price":180000},
-		{"id":"filing_cabinet","name":"Armoire de classement","price":95000},
-		{"id":"whiteboard","name":"Tableau de planification","price":65000},
-		{"id":"plant","name":"Plante décorative","price":18000},
-		{"id":"canteen","name":"Réfectoire équipé (tables, chaises, point d’eau)","price":650000},
-		{"id":"workstation_pro","name":"Poste informatique professionnel","price":480000},
-		{"id":"printer","name":"Imprimante multifonction","price":175000},
-		{"id":"server","name":"Serveur et réseau interne","price":950000},
-		{"id":"room_admin","name":"Local dédié • Administration","price":850000,"room":true},
-		{"id":"room_studies","name":"Local dédié • Bureau d’études","price":1250000,"room":true},
-		{"id":"room_meeting","name":"Local dédié • Salle de réunion","price":1100000,"room":true},
-		{"id":"room_archive","name":"Local dédié • Archives et documentation","price":600000,"room":true}
+		{"id":"room_architects","name":"Bureau des architectes • conception et plans","price":1850000,"room":true},
+		{"id":"room_technicians","name":"Bureau des techniciens • méthodes et exécution","price":1750000,"room":true},
+		{"id":"room_admin","name":"Bureau administratif • secrétariat et gestion","price":1450000,"room":true},
+		{"id":"room_finance","name":"Bureau comptabilité & finances","price":1450000,"room":true},
+		{"id":"room_purchases","name":"Bureau achats & approvisionnement","price":1350000,"room":true},
+		{"id":"room_meeting","name":"Salle de réunion & coordination","price":1250000,"room":true}
 	]
 
 
@@ -1446,15 +1477,18 @@ func _purchase_office_item(item_id: String) -> void:
 	for item in _office_catalog():
 		if str(item["id"]) != item_id:
 			continue
+		if office_equipment.has(item_id) and int(office_equipment.get(item_id, 0)) > 0:
+			_show_validation_error("Ce bureau est déjà installé sur le plan du siège.")
+			return
 		if bool(item.get("room", false)) and (office_expansion_level == 0 or office_expansion_under_construction):
-			_show_validation_error("Cette pièce nécessite une extension du siège terminée.")
+			_show_validation_error("Termine d’abord l’extension du siège pour aménager les bureaux spécialisés.")
 			return
 		var price := int(item["price"])
 		if cash_balance < price:
 			_show_validation_error("Trésorerie insuffisante pour acheter cet équipement.")
 			return
 		cash_balance -= price
-		office_equipment[item_id] = int(office_equipment.get(item_id, 0)) + 1
+		office_equipment[item_id] = 1
 		purchase_ledger.append({"day":game_day,"item":str(item["name"]),"amount":price})
 		_save_game()
 		_show_office_market()
