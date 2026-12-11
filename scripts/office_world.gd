@@ -2,8 +2,8 @@ extends Node3D
 signal reception_case_received(case_data: Dictionary)
 ## First playable 3D office slice: procedural furniture, people and continuous animation.
 
-const FLOOR_MAT := Color("#686D69")
-const WALL_MAT := Color("#898D88")
+const FLOOR_MAT := Color("#555E5D")
+const WALL_MAT := Color("#808681")
 const DARK_MAT := Color("#303844")
 const WOOD_MAT := Color("#805A3B")
 const GOLD_MAT := Color("#F2A900")
@@ -254,11 +254,11 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.42
+	environment.ambient_light_energy = 0.36
 	environment.ambient_light_color = Color("#AEB7B5")
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_exposure = 0.84
+	environment.tonemap_exposure = 0.80
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.22
 	environment.glow_strength = 0.55
@@ -267,7 +267,7 @@ func _build_environment() -> void:
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 0.78
+	sun.light_energy = 0.76
 	sun.light_color = Color("#E8DCC8")
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -314,7 +314,7 @@ func _build_city_exterior() -> void:
 		_add_box("Roof parapet", Vector3(float(data["x"]), float(data["h"]) + 0.18, float(data["z"]) + float(data["d"]) * 0.48), Vector3(float(data["w"]), 0.38, 0.12), Color("#303B46"))
 		# Distinct roof language separates office towers from residential blocks.
 		if str(data["district"]) == "RESIDENTIAL":
-			_add_box("Residential rooftop terrace", Vector3(float(data["x"]), float(data["h"]) + 0.34, float(data["z"])), Vector3(float(data["w"]) * 0.72, 0.10, float(data["d"]) * 0.62), Color("#B9B2A7"))
+			_add_box("Residential rooftop terrace", Vector3(float(data["x"]), float(data["h"]) + 0.34, float(data["z"])), Vector3(float(data["w"]) * 0.72, 0.10, float(data["d"]) * 0.62), Color("#8E8A80"))
 			_add_box("Residential rooftop water tank", Vector3(float(data["x"]) - float(data["w"]) * 0.22, float(data["h"]) + 1.0, float(data["z"]) - float(data["d"]) * 0.18), Vector3(0.85, 1.25, 0.85), Color("#697D88"))
 			for solar_index in range(2):
 				var panel := _add_box("Residential solar panel", Vector3(float(data["x"]) + float(solar_index) * 0.9, float(data["h"]) + 0.48, float(data["z"]) + float(data["d"]) * 0.18), Vector3(0.72, 0.06, 1.0), Color("#263F55"))
@@ -681,7 +681,7 @@ func _build_office() -> void:
 			expansion_light.name = "Expansion warm ceiling light %d" % light_index
 			expansion_light.position = Vector3(light_x, 3.65, -0.4)
 			expansion_light.light_color = Color("#FFE6BF")
-			expansion_light.light_energy = 0.7
+			expansion_light.light_energy = 0.52
 			expansion_light.omni_range = 8.0
 			expansion_light.shadow_enabled = light_index == 0
 			add_child(expansion_light)
@@ -710,12 +710,12 @@ func _build_office() -> void:
 		office_light.name = "Warm office ceiling light %d" % light_index
 		office_light.position = Vector3(light_x, 3.65, -0.4)
 		office_light.light_color = Color("#FFE6BF")
-		office_light.light_energy = 0.7
+		office_light.light_energy = 0.52
 		office_light.omni_range = 8.0
 		office_light.shadow_enabled = light_index == 1
 		add_child(office_light)
 	_add_box("Main circulation floor inlay", Vector3(0.0, 0.012, 0.8), Vector3(1.35, 0.025, 10.5), Color("#B9B2A7"))
-	_add_box("Meeting room privacy band", Vector3(2.12, 1.55, -3.0), Vector3(0.035, 0.42, 6.9), Color("#D7E1E4"))
+	_add_box("Meeting room privacy band", Vector3(2.12, 1.55, -3.0), Vector3(0.035, 0.42, 6.9), Color("#A6B1B2"))
 	_add_box("Office entrance feature panel", Vector3(-8.78, 2.0, 4.7), Vector3(0.10, 2.9, 3.2), DARK_MAT)
 	_add_box("Entrance feature orange accent", Vector3(-8.70, 2.0, 3.12), Vector3(0.06, 2.9, 0.10), GOLD_MAT)
 	_build_purchased_rooms()
@@ -897,7 +897,7 @@ func _build_headquarters_compound() -> void:
 	var back := -8.5
 	var front := 11.4
 	var fence_color := Color("#46535D")
-	var wall_color := Color("#AEB6B8")
+	var wall_color := Color("#879092")
 	_add_box("Headquarters forecourt paving", Vector3((west + east) * 0.5, -0.075, 9.15), Vector3(east - west, 0.16, 4.5), Color("#737B7E"))
 	_add_box("Property rear boundary wall", Vector3((west + east) * 0.5, 0.62, back), Vector3(east - west, 1.24, 0.24), wall_color)
 	_add_box("Property front boundary wall left", Vector3(west + (east - west) * 0.22, 0.52, front), Vector3((east - west) * 0.44, 1.04, 0.24), wall_color)
