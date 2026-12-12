@@ -78,6 +78,7 @@ func _auto_player_direction(delta: float) -> Vector3:
 	return offset.normalized()
 
 func _process(delta: float) -> void:
+	delta *= GameSimulation.speed
 	elapsed += delta
 	interaction_cooldown = maxf(interaction_cooldown - delta, 0.0)
 	_update_day_night()
