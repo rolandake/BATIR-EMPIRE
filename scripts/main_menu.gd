@@ -2129,7 +2129,7 @@ func _add_tutorial_panel(parent: Control) -> void:
 	parent.add_child(panel)
 
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
+	content.add_theme_constant_override("separation", 8)
 	panel.add_child(content)
 
 	var eyebrow := Label.new()
@@ -2148,7 +2148,7 @@ func _add_tutorial_panel(parent: Control) -> void:
 	var body := Label.new()
 	body.text = str(data["body"])
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.y = 145
+	body.custom_minimum_size.y = 125
 	body.add_theme_font_size_override("font_size", 16)
 	body.add_theme_color_override("font_color", Color("#D7DEE5"))
 	content.add_child(body)
@@ -2162,7 +2162,7 @@ func _add_tutorial_panel(parent: Control) -> void:
 	var objective := Label.new()
 	objective.text = str(data["objective"])
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	objective.custom_minimum_size.y = 58
+	objective.custom_minimum_size.y = 48
 	objective.add_theme_font_size_override("font_size", 15)
 	objective.add_theme_color_override("font_color", Color("#FFFFFF"))
 	content.add_child(objective)
@@ -2196,7 +2196,7 @@ func _add_tutorial_panel(parent: Control) -> void:
 	var skip_button := Button.new()
 	skip_button.text = "Masquer le tutoriel"
 	skip_button.flat = true
-	skip_button.custom_minimum_size.y = 34
+	skip_button.custom_minimum_size.y = 30
 	skip_button.pressed.connect(_skip_tutorial)
 	content.add_child(skip_button)
 
