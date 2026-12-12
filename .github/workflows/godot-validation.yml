@@ -46,6 +46,16 @@ jobs:
             exit 1
           fi
           grep -q "GAME_SIMULATION_TESTS: PASS" godot-simulation-tests.log
+      - name: Test camera modes and autonomous city navigation
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_world_camera_navigation.gd 2>&1 | tee godot-world-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-world-tests.log; then
+            echo "World camera/navigation tests failed."
+            exit 1
+          fi
+          grep -q "WORLD_CAMERA_NAVIGATION_TESTS: PASS" godot-world-tests.log
       - name: Launch main scene and fail on script errors
         shell: bash
         run: |
