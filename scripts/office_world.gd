@@ -13,6 +13,10 @@ const GOLD_MAT := Color("#F2A900")
 const GLASS_MAT := Color("#6E9BAA")
 const PLAYER_MAT := Color("#D89A55")
 
+var tutorial_guide_gender := "woman"
+var tutorial_guide_actor: Node3D
+var tutorial_guide_dialogue: Label3D
+
 var player: Node3D
 var navigation_planner
 var navigation_path: Array[Vector3] = []
@@ -85,6 +89,38 @@ func _ready() -> void:
 	_build_navigation_planner()
 	_build_camera()
 	_setup_director_auto_route()
+	_build_tutorial_guide()
+
+func set_tutorial_guide(value: String) -> void:
+	tutorial_guide_gender = "man" if value == "man" else "woman"
+
+func _build_tutorial_guide() -> void:
+	var is_woman := tutorial_guide_gender == "woman"
+	var guide_name := "Conseillère personnelle" if is_woman else "Conseiller personnel"
+	var skin := Color("#8C5B43") if is_woman else Color("#A66F50")
+	var outfit := Color("#222A32")
+	tutorial_guide_actor = _create_person(guide_name, skin, outfit, Vector3(-2.2, 0.0, 3.0), 1.0, true, false)
+	if tutorial_guide_actor == null:
+		return
+	tutorial_guide_actor.name = "Tutorial Guide"
+	var badge := Label3D.new()
+	badge.name = "Guide name badge"
+	badge.text = "CONSEILLÈRE" if is_woman else "CONSEILLER"
+	badge.font_size = 30
+	badge.pixel_size = 0.006
+	badge.modulate = Color("#F2C47D")
+	badge.position = Vector3(0.0, 2.35, 0.0)
+	tutorial_guide_actor.add_child(badge)
+	tutorial_guide_dialogue = Label3D.new()
+	tutorial_guide_dialogue.name = "Guide welcome dialogue"
+	tutorial_guide_dialogue.text = "Bienvenue au siège. Je suis là pour te guider."
+	tutorial_guide_dialogue.font_size = 34
+	tutorial_guide_dialogue.pixel_size = 0.007
+	tutorial_guide_dialogue.modulate = Color("#FFFFFF")
+	tutorial_guide_dialogue.position = Vector3(0.0, 3.15, 0.0)
+	tutorial_guide_dialogue.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tutorial_guide_actor.add_child(tutorial_guide_dialogue)
+	CharacterAnimationDriver.play(tutorial_guide_actor, "idle")
 
 func set_company_name(value: String) -> void:
 	company_display_name = value.strip_edges()
