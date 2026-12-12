@@ -1207,7 +1207,7 @@ func _keep_player_inside_compound() -> void:
 func _update_follow_camera(delta: float) -> void:
 	if follow_camera == null or player == null:
 		return
-	if department_camera_focus:
+	if department_camera_focus and camera_mode == "follow":
 		var focused_position := department_focus_target + Vector3(0, 5.2, 6.0)
 		follow_camera.global_position = follow_camera.global_position.lerp(focused_position, minf(delta * 4.0, 1.0))
 		follow_camera.look_at(department_focus_target, Vector3.UP)
