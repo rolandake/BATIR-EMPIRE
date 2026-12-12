@@ -2094,6 +2094,13 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	fitout_button.add_theme_font_size_override("font_size", 16)
 	fitout_button.pressed.connect(_show_office_market)
 	overlay.add_child(fitout_button)
+	var guide_button := Button.new()
+	guide_button.text = "GUIDE PERSONNEL"
+	guide_button.position = Vector2(24, 464)
+	guide_button.custom_minimum_size = Vector2(190, 52)
+	guide_button.add_theme_font_size_override("font_size", 16)
+	guide_button.pressed.connect(_reopen_tutorial)
+	overlay.add_child(guide_button)
 
 
 
@@ -2223,6 +2230,13 @@ func _advance_tutorial() -> void:
 
 func _skip_tutorial() -> void:
 	tutorial_active = false
+	_save_game()
+	_show_office_3d()
+
+func _reopen_tutorial() -> void:
+	if tutorial_step >= 7:
+		tutorial_step = 0
+	tutorial_active = true
 	_save_game()
 	_show_office_3d()
 
