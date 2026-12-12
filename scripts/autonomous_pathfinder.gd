@@ -25,7 +25,7 @@ func rebuild(world_root: Node3D, world_bounds: Rect2, requested_cell_size: float
 
 func _mark_obstacles_recursive(parent: Node) -> void:
 	for child in parent.get_children():
-		if _is_character_root(child):
+		if bool(child.get_meta("navigation_dynamic", false)) or _is_character_root(child):
 			continue
 		if child is MeshInstance3D:
 			_mark_mesh_obstacle(child as MeshInstance3D)
