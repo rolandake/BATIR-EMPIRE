@@ -122,8 +122,9 @@ func set_expansion_construction_status(active: bool, days_remaining: int) -> voi
 func set_hired_staff(value: Array) -> void:
 	hired_staff_data = value.duplicate(true)
 
-func set_move_direction(direction: Vector2) -> void:
-	move_direction = direction.normalized()
+func set_move_direction(_direction: Vector2) -> void:
+	# Le déplacement manuel est désactivé : le dirigeant suit les itinéraires automatiques.
+	move_direction = Vector2.ZERO
 
 func _process(delta: float) -> void:
 	elapsed += delta
