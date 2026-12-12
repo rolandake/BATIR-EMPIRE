@@ -1,10 +1,16 @@
 extends Node3D
 
+const AutonomousPathfinder = preload("res://scripts/autonomous_pathfinder.gd")
+
 const HumanoidAssetLoader = preload("res://scripts/humanoid_asset_loader.gd")
 
 signal economy_action_requested(action_id: String, amount: int)
 signal social_interaction_requested(contact_name: String)
 var player: Node3D
+var navigation_planner
+var navigation_path: Array[Vector3] = []
+var navigation_path_index := 0
+var navigation_destination := Vector3.INF
 var camera: Camera3D
 var camera_mode := "follow"
 var car: Node3D
@@ -77,6 +83,9 @@ func _ready() -> void:
 	city_sun.light_angular_distance = 0.45
 	add_child(city_sun)
 	_build_city()
+	if car != null:
+		car.set_meta("navigation_dynamic", true)
+	_build_navigation_planner()
 	var player_skins: Array[Color] = [Color("#A66F4D"), Color("#8D5E42"), Color("#C18A65"), Color("#A96F4D")]
 	var player_outfits: Array[Color] = [Color("#252D38"), Color("#263E57"), Color("#7A4055"), Color("#3C5949")]
 	player = _person("Joueur-%d" % player_appearance_index, player_skins[player_appearance_index], player_outfits[player_appearance_index])
@@ -91,6 +100,34 @@ func _ready() -> void:
 	_build_people()
 	_build_vehicle_lights()
 	_build_traffic()
+
+func _build_navigation_planner() -> void:
+	navigation_planner = AutonomousPathfinder.new()
+	navigation_planner.rebuild(self, Rect2(Vector2(-40.0, -40.0), Vector2(80.0, 80.0)), 0.5)
+	navigation_path.clear()
+	navigation_path_index = 0
+	navigation_destination = Vector3.INF
+
+func _navigation_direction(target: Vector3) -> Vector3:
+	if player == null or navigation_planner == null:
+		var fallback := target - player.position if player != null else Vector3.ZERO
+		fallback.y = 0.0
+		return fallback.normalized()
+	if navigation_path.is_empty() or navigation_destination.distance_to(target) > 0.8:
+		navigation_destination = target
+		navigation_path = navigation_planner.find_path(player.position, target)
+		navigation_path_index = 0
+	if navigation_path.is_empty():
+		var direct := target - player.position
+		direct.y = 0.0
+		return direct.normalized()
+	while navigation_path_index < navigation_path.size() and player.position.distance_to(navigation_path[navigation_path_index]) < 0.55:
+		navigation_path_index += 1
+	if navigation_path_index >= navigation_path.size():
+		return Vector3.ZERO
+	var waypoint_offset := navigation_path[navigation_path_index] - player.position
+	waypoint_offset.y = 0.0
+	return waypoint_offset.normalized()
 
 func set_player_appearance(value: int) -> void:
 	player_appearance_index = clampi(value, 0, 3)
@@ -972,7 +1009,7 @@ func _auto_city_direction(delta: float) -> Vector3:
 		auto_route_index = (auto_route_index + 1) % auto_route_targets.size()
 		auto_route_pause = 2.0
 		return Vector3.ZERO
-	var desired := offset.normalized()
+	var desired := _navigation_direction(target)
 	return _avoid_city_obstacle(desired, 1.6 if driving else 0.95)
 
 
@@ -1039,7 +1076,7 @@ func _pending_city_interaction_direction() -> Vector3:
 		pending_city_interaction.clear()
 		call_deferred("interact")
 		return Vector3.ZERO
-	return _avoid_city_obstacle(offset.normalized(), 0.95)
+	return _avoid_city_obstacle(_navigation_direction(target_position), 0.95)
 
 func _update_nearby() -> void:
 	var p := player.position
