@@ -157,7 +157,8 @@ Still outstanding:
 
 - Ajout de `scripts/autonomous_pathfinder.gd`, un planificateur A* sur grille `AStarGrid2D` construit à partir des `BoxMesh` présents dans les scènes procédurales.
 - Résolution de grille : 0,5 m ; marge de sécurité autour des obstacles : 0,35 m ; les sols et éléments hors hauteur de marche sont ignorés.
-- Le dirigeant utilise ce planificateur pour ses trajets automatiques et ses déplacements vers les interactions dans le siège et sur le chantier.
-- Les obstacles sont échantillonnés au démarrage de chaque scène. Les personnages procéduraux sont ignorés ; les obstacles dynamiques et les changements de décor après initialisation ne sont pas encore recalculés.
+- Le dirigeant utilise ce planificateur pour ses trajets automatiques et ses déplacements vers les interactions dans le siège, sur le chantier et dans la ville.
+- Les obstacles sont échantillonnés au démarrage de chaque scène. Les personnages, véhicules mobiles et autres acteurs marqués dynamiques sont ignorés ; les obstacles dynamiques et les changements de décor après initialisation ne sont pas encore recalculés.
 - Test automatisé : trajet autour d'un mur, contrôle des points intermédiaires et des extrémités (`tests/test_autonomous_pathfinder.gd`).
-- Limite technique explicite : cette passe utilise A* sur grille, pas encore `NavigationAgent3D` ni une `NavigationRegion3D` avec navmesh cuite. La ville conserve son évitement local existant ; une navigation globale de ville, le recalcul dynamique et la validation visuelle sur appareil Android restent à faire.
+- La ville combine maintenant ce trajet A* avec le contrôle local de collision existant pour éviter les obstacles au dernier moment.
+- Limite technique explicite : cette passe utilise A* sur grille, pas encore `NavigationAgent3D` ni une `NavigationRegion3D` avec navmesh cuite. Le recalcul dynamique des obstacles, les comportements de foule et la validation visuelle sur appareil Android restent à faire.
