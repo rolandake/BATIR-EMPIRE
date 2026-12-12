@@ -45,6 +45,9 @@ var personal_car_door_open := false
 var personal_car: Node3D
 var personal_car_wheels: Array[Node3D] = []
 var driving_speed := 0.0
+var personal_car_route_targets: Array[Vector3] = [Vector3(18.0, 0.12, 1.0), Vector3(18.0, 0.12, 9.0), Vector3(10.0, 0.12, 9.0), Vector3(10.0, 0.12, 1.0)]
+var personal_car_route_index := 0
+var personal_car_route_pause := 0.0
 var office_inventory: Dictionary = {}
 var office_expansion_level := 0
 var expansion_under_construction := false
@@ -186,12 +189,22 @@ func _process(delta: float) -> void:
 	if player != null:
 		var direction := Vector3.ZERO
 		if action_state == "driving" and personal_car != null:
-			var throttle := -move_direction.y
-			var steering := move_direction.x
-			driving_speed = move_toward(driving_speed, throttle * 7.0, delta * 5.0)
-			personal_car.rotation.y -= steering * delta * clampf(absf(driving_speed) / 7.0, 0.15, 1.0) * 1.35
-			var car_forward := -personal_car.global_transform.basis.z
-			personal_car.position += car_forward * driving_speed * delta
+			if personal_car_route_pause > 0.0:
+				personal_car_route_pause = maxf(personal_car_route_pause - delta, 0.0)
+				driving_speed = move_toward(driving_speed, 0.0, delta * 5.0)
+			else:
+				var car_target := personal_car_route_targets[personal_car_route_index]
+				var car_offset := car_target - personal_car.position
+				car_offset.y = 0.0
+				if car_offset.length() < 0.85:
+					personal_car_route_index = (personal_car_route_index + 1) % personal_car_route_targets.size()
+					personal_car_route_pause = 0.55
+				else:
+					var car_heading := atan2(-car_offset.x, -car_offset.z)
+					personal_car.rotation.y = lerp_angle(personal_car.rotation.y, car_heading, minf(delta * 2.4, 1.0))
+					driving_speed = move_toward(driving_speed, 3.8, delta * 2.8)
+					var car_forward := -personal_car.global_transform.basis.z
+					personal_car.position += car_forward * driving_speed * delta
 			personal_car.position.x = clampf(personal_car.position.x, 7.5, 22.0)
 			personal_car.position.z = clampf(personal_car.position.z, -5.0, 13.0)
 			player.position = personal_car.position + Vector3(0, 0.1, 0)
@@ -1409,7 +1422,9 @@ func interact() -> String:
 			player.position = personal_car.position + Vector3(0, 0.1, 0)
 			personal_car_door.rotation.y = 0.0
 			personal_car_door_open = false
-			return "Tu prends le volant. Utilise le joystick pour accélérer, reculer et tourner."
+			personal_car_route_index = 0
+			personal_car_route_pause = 0.0
+			return "Tu prends place dans le véhicule. Il circule automatiquement sur le parcours privé du siège ; appuie sur INTERAGIR pour descendre."
 		personal_car_door_open = true
 		if personal_car_door != null:
 			personal_car_door.rotation.y = -0.95
