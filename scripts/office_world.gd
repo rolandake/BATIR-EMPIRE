@@ -24,6 +24,7 @@ var walk_clock := 0.0
 var elapsed := 0.0
 var status_label: Label3D
 var follow_camera: Camera3D
+var camera_mode := "follow"
 var department_camera_focus := false
 var department_focus_target := Vector3.ZERO
 var interaction_points: Array[Dictionary] = []
@@ -96,6 +97,13 @@ func set_player_appearance(value: int) -> void:
 func set_office_inventory(value: Dictionary) -> void:
 	office_inventory = value.duplicate(true)
 
+
+func toggle_camera_mode() -> String:
+	camera_mode = "cinematic" if camera_mode == "follow" else "follow"
+	return "CAMÉRA : CINÉMATIQUE" if camera_mode == "cinematic" else "CAMÉRA : SUIVI"
+
+func get_camera_mode_label() -> String:
+	return "CAMÉRA : CINÉMATIQUE" if camera_mode == "cinematic" else "CAMÉRA : SUIVI"
 
 func set_department_focus(room_id: String) -> void:
 	var room_centers := {
@@ -1204,9 +1212,18 @@ func _update_follow_camera(delta: float) -> void:
 		follow_camera.global_position = follow_camera.global_position.lerp(focused_position, minf(delta * 4.0, 1.0))
 		follow_camera.look_at(department_focus_target, Vector3.UP)
 		return
-	var desired := player.global_position + Vector3(0, 10.0, 9.0)
-	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
-	follow_camera.look_at(player.global_position + Vector3(0, 0.6, 0), Vector3.UP)
+	var camera_target := player.global_position + Vector3(0, 0.6, 0)
+	var desired: Vector3
+	if camera_mode == "cinematic":
+		var behind := player.global_transform.basis * Vector3(0, 4.2, 7.2)
+		desired = player.global_position + behind
+		camera_target += player.global_transform.basis * Vector3(0, 0.9, -1.2)
+		follow_camera.fov = lerpf(follow_camera.fov, 64.0, minf(delta * 2.0, 1.0))
+	else:
+		desired = player.global_position + Vector3(0, 10.0, 9.0)
+		follow_camera.fov = lerpf(follow_camera.fov, 70.0, minf(delta * 2.0, 1.0))
+	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * (3.2 if camera_mode == "cinematic" else 5.0), 1.0))
+	follow_camera.look_at(camera_target, Vector3.UP)
 
 func _add_interaction(label: String, position: Vector3, kind: String, action_position: Vector3, facing: float) -> void:
 	interaction_points.append({"label": label, "position": position, "kind": kind, "action_position": action_position, "facing": facing})
@@ -1273,8 +1290,12 @@ func interact() -> String:
 		_start_meeting()
 		return "Réunion en cours : l’équipe rejoint la table. Appuie sur INTERAGIR pour clôturer la réunion."
 	var action_position: Vector3 = nearby_interaction.get("action_position", player.position)
-	player.position = action_position
-	player.rotation.y = float(nearby_interaction.get("facing", 0.0))
+	var action_offset := action_position - player.position
+	action_offset.y = 0.0
+	if action_offset.length() > 0.05:
+		player.rotation.y = atan2(action_offset.x, action_offset.z)
+	else:
+		player.rotation.y = float(nearby_interaction.get("facing", 0.0))
 	if kind == "desk":
 		action_state = "working"
 		_apply_sitting_pose(player, true)
