@@ -1,6 +1,7 @@
 extends Node3D
 
 const HumanoidAssetLoader = preload("res://scripts/humanoid_asset_loader.gd")
+const AutonomousPathfinder = preload("res://scripts/autonomous_pathfinder.gd")
 signal reception_case_received(case_data: Dictionary)
 ## First playable 3D office slice: procedural furniture, people and continuous animation.
 
@@ -13,6 +14,10 @@ const GLASS_MAT := Color("#6E9BAA")
 const PLAYER_MAT := Color("#D89A55")
 
 var player: Node3D
+var navigation_planner
+var navigation_path: Array[Vector3] = []
+var navigation_path_index := 0
+var navigation_destination := Vector3.INF
 var staff: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
 var director_auto_targets: Array[Vector3] = []
@@ -77,6 +82,7 @@ func _ready() -> void:
 		_build_architectural_finishings()
 		_build_hq_public_realm()
 	_build_personal_property()
+	_build_navigation_planner()
 	_build_camera()
 	_setup_director_auto_route()
 
@@ -1176,6 +1182,35 @@ func _create_director() -> Node3D:
 	var outfit_colors: Array[Color] = [Color("#252D38"), Color("#263E57"), Color("#7A4055"), Color("#3C5949")]
 	return _create_person("Dirigeant", skin_tones[player_appearance_index], outfit_colors[player_appearance_index], Vector3(-2.0, 0, 3.0), 1.0)
 
+func _build_navigation_planner() -> void:
+	navigation_planner = AutonomousPathfinder.new()
+	var width := 26.0 if office_expansion_level > 0 else 18.0
+	navigation_planner.rebuild(self, Rect2(Vector2(-9.0, -7.0), Vector2(width, 14.0)), 0.5)
+	navigation_path.clear()
+	navigation_path_index = 0
+	navigation_destination = Vector3.INF
+
+func _navigation_direction(target: Vector3) -> Vector3:
+	if player == null or navigation_planner == null:
+		var fallback := target - player.position if player != null else Vector3.ZERO
+		fallback.y = 0.0
+		return fallback.normalized()
+	if navigation_path.is_empty() or navigation_destination.distance_to(target) > 0.65:
+		navigation_destination = target
+		navigation_path = navigation_planner.find_path(player.position, target)
+		navigation_path_index = 0
+	if navigation_path.is_empty():
+		var direct := target - player.position
+		direct.y = 0.0
+		return direct.normalized()
+	while navigation_path_index < navigation_path.size() and player.position.distance_to(navigation_path[navigation_path_index]) < 0.42:
+		navigation_path_index += 1
+	if navigation_path_index >= navigation_path.size():
+		return Vector3.ZERO
+	var waypoint_offset := navigation_path[navigation_path_index] - player.position
+	waypoint_offset.y = 0.0
+	return waypoint_offset.normalized()
+
 func _setup_director_auto_route() -> void:
 	director_auto_targets.clear()
 	if not _has_purchased_department():
@@ -1204,7 +1239,7 @@ func _director_auto_direction(delta: float) -> Vector3:
 		director_auto_target_index = (director_auto_target_index + 1) % director_auto_targets.size()
 		director_auto_pause = 1.4
 		return Vector3.ZERO
-	return offset.normalized()
+	return _navigation_direction(target)
 
 func _keep_player_inside_compound() -> void:
 	if player == null or property_inside:
