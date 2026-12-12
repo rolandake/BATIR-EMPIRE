@@ -17,6 +17,9 @@ window/stretch/mode="canvas_items"
 ; Keep a stable 16:9 canvas; letterbox only the excess area on wider screens.
 window/stretch/aspect="keep"
 
+[autoload]
+GameSimulation="*res://scripts/game_simulation.gd"
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
