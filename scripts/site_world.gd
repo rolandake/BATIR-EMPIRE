@@ -14,6 +14,9 @@ const SKIN := Color("#C98E62")
 var player: Node3D
 var workers: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
+var auto_route_targets: Array[Vector3] = []
+var auto_route_index := 0
+var auto_route_pause := 0.8
 var elapsed := 0.0
 var walk_clock := 0.0
 var follow_camera: Camera3D
@@ -48,9 +51,31 @@ func _ready() -> void:
 	_build_environment()
 	_build_site()
 	_build_camera()
+	_setup_player_auto_route()
 
-func set_move_direction(direction: Vector2) -> void:
-	move_direction = direction.normalized()
+func set_move_direction(_direction: Vector2) -> void:
+	# Le joueur choisit des actions, jamais une direction de marche.
+	move_direction = Vector2.ZERO
+
+func _setup_player_auto_route() -> void:
+	auto_route_targets = [Vector3(-1.0, 0, 9.2), Vector3(-3.5, 0, 5.5), Vector3(1.0, 0, 3.0), Vector3(5.0, 0, 3.0), Vector3(5.0, 0, -1.0), Vector3(1.0, 0, 4.0)]
+	auto_route_index = 0
+	auto_route_pause = 1.0
+
+func _auto_player_direction(delta: float) -> Vector3:
+	if player == null or auto_route_targets.is_empty() or action_state != "idle":
+		return Vector3.ZERO
+	if auto_route_pause > 0.0:
+		auto_route_pause = maxf(0.0, auto_route_pause - delta)
+		return Vector3.ZERO
+	var target: Vector3 = auto_route_targets[auto_route_index]
+	var offset := target - player.position
+	offset.y = 0.0
+	if offset.length() < 0.3:
+		auto_route_index = (auto_route_index + 1) % auto_route_targets.size()
+		auto_route_pause = 1.8
+		return Vector3.ZERO
+	return offset.normalized()
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -63,14 +88,7 @@ func _process(delta: float) -> void:
 	if delivery_active:
 		_update_delivery(delta)
 	if player != null:
-		var direction := Vector3.ZERO
-		if action_state == "idle" and move_direction.length() > 0.05:
-			var basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
-			var forward := -basis.z
-			var right := basis.x
-			forward.y = 0.0
-			right.y = 0.0
-			direction = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
+		var direction := _auto_player_direction(delta)
 		if direction.length() > 0.05:
 			player.position += direction * 4.0 * delta
 			player.position.x = clampf(player.position.x, -13.0, 13.0)
