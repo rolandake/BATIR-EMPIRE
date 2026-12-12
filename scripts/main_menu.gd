@@ -245,6 +245,7 @@ const SAVE_PATH := "user://batir_empire_save.cfg"
 var simulation_clock_labels: Array[Label] = []
 var simulation_pause_buttons: Array[Button] = []
 var simulation_speed_buttons: Array[Button] = []
+var simulation_camera_buttons: Array[Button] = []
 
 var game_mode := "career"
 var player_name := ""
@@ -342,6 +343,7 @@ var game_day := 1
 var current_site_node: Node3D
 var current_site_project_index := -1
 var current_city_node: Node3D
+var active_camera_world: Node3D
 var selected_tender: Dictionary = {}
 var bid_discount_select: OptionButton
 var bid_preview_label: Label
@@ -479,6 +481,8 @@ func _clear_screen() -> void:
 	simulation_clock_labels.clear()
 	simulation_pause_buttons.clear()
 	simulation_speed_buttons.clear()
+	simulation_camera_buttons.clear()
+	active_camera_world = null
 	for child in get_children():
 		child.queue_free()
 
@@ -1811,7 +1815,7 @@ func _purchase_office_item(item_id: String) -> void:
 func _add_simulation_controls(overlay: Control) -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(960, 16)
-	panel.size = Vector2(306, 104)
+	panel.size = Vector2(306, 144)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#111820")
 	style.bg_color.a = 0.94
@@ -1847,8 +1851,23 @@ func _add_simulation_controls(overlay: Control) -> void:
 		speed_button.pressed.connect(Callable(GameSimulation, "set_speed").bind(speed_value))
 		row.add_child(speed_button)
 		simulation_speed_buttons.append(speed_button)
+	var camera_button := Button.new()
+	camera_button.text = str(active_camera_world.call("get_camera_mode_label")) if active_camera_world != null and active_camera_world.has_method("get_camera_mode_label") else "CAMÉRA : SUIVI"
+	camera_button.custom_minimum_size = Vector2(296, 30)
+	camera_button.pressed.connect(_toggle_active_camera_mode)
+	column.add_child(camera_button)
+	simulation_camera_buttons.append(camera_button)
 	_on_simulation_pause_changed(GameSimulation.is_paused)
 	_on_simulation_speed_changed(GameSimulation.speed)
+
+
+func _toggle_active_camera_mode() -> void:
+	if active_camera_world == null or not is_instance_valid(active_camera_world) or not active_camera_world.has_method("toggle_camera_mode"):
+		return
+	var label := str(active_camera_world.call("toggle_camera_mode"))
+	for button in simulation_camera_buttons:
+		if is_instance_valid(button):
+			button.text = label
 
 
 func _on_simulation_clock_changed(day: int, hour: int, minute: int) -> void:
@@ -1965,6 +1984,7 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	var office := Node3D.new()
 	office.set_script(preload("res://scripts/office_world.gd"))
 	office.process_mode = Node.PROCESS_MODE_PAUSABLE
+	active_camera_world = office
 	office.connect("reception_case_received", Callable(self, "_on_office_reception_case_received"))
 	office.call("set_company_name", company_name)
 	office.call("set_player_appearance", player_appearance)
@@ -2069,6 +2089,7 @@ func _show_city_3d() -> void:
 	city.connect("economy_action_requested", Callable(self, "_apply_city_purchase"))
 	city.connect("social_interaction_requested", Callable(self, "_apply_city_social"))
 	current_city_node = city
+	active_camera_world = city
 	sub_viewport.add_child(city)
 
 	var overlay := Control.new()
@@ -2227,6 +2248,7 @@ func _show_site_3d() -> void:
 	site.connect("decision_selected", Callable(self, "_apply_site_decision"))
 	site.connect("delivery_visualized", Callable(self, "_on_site_delivery_visualized"))
 	current_site_node = site
+	active_camera_world = site
 	site.call("set_inventory_snapshot", int(inventory.get("cement", 0)))
 	sub_viewport.add_child(site)
 	if current_site_project_index >= 0 and current_site_project_index < projects.size():
