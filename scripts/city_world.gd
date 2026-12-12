@@ -111,6 +111,7 @@ func set_move_direction(_direction: Vector2) -> void:
 	move_direction = Vector2.ZERO
 
 func _process(delta: float) -> void:
+	delta *= GameSimulation.speed
 	clock += delta
 	lighting_refresh_timer -= delta
 	if lighting_refresh_timer <= 0.0:
