@@ -143,7 +143,7 @@ Implemented in the current milestone:
 - Automatic vehicle travel in the city rather than manual directional driving, with local detours around blocked building footprints.
 - Automatic private-car circuit in the headquarters compound; entering the vehicle no longer implies joystick steering.
 - Follow/cinematic camera selection in the office, city and worksite.
-- Office interaction requests begin an autonomous walk and no longer teleport the director to the selected workstation.
+- Office, city and worksite interaction requests can initiate an autonomous walk toward the selected nearby target; office workstation actions no longer teleport the director.
 
 Still outstanding:
 - NavigationAgent3D with global pathfinding and baked navigation meshes in office and worksite interiors; current city steering only performs local obstacle avoidance.
