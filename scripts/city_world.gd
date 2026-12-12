@@ -6,6 +6,7 @@ signal economy_action_requested(action_id: String, amount: int)
 signal social_interaction_requested(contact_name: String)
 var player: Node3D
 var camera: Camera3D
+var camera_mode := "follow"
 var car: Node3D
 var pedestrians: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
@@ -106,6 +107,13 @@ func set_socialized_contacts(contacts: Array) -> void:
 		if not contact_name.is_empty() and not socialized_npcs.has(contact_name):
 			socialized_npcs.append(contact_name)
 
+func toggle_camera_mode() -> String:
+	camera_mode = "cinematic" if camera_mode == "follow" else "follow"
+	return get_camera_mode_label()
+
+func get_camera_mode_label() -> String:
+	return "CAMÉRA : CINÉMATIQUE" if camera_mode == "cinematic" else "CAMÉRA : SUIVI"
+
 func set_move_direction(_direction: Vector2) -> void:
 	# Aucun contrôle directionnel : le personnage suit son parcours automatique.
 	move_direction = Vector2.ZERO
@@ -156,8 +164,17 @@ func _process(delta: float) -> void:
 		player.position = seat_position
 		player.rotation.y = seat_rotation
 		_set_sitting_pose()
-	camera.global_position = camera.global_position.lerp(player.global_position + (Vector3(0, 8, 13) if driving else Vector3(0, 7, 10)), delta * 4)
-	camera.look_at(player.global_position + Vector3(0, 1, 0))
+	var camera_target := player.global_position + Vector3(0, 1, 0)
+	var camera_offset: Vector3
+	if camera_mode == "cinematic":
+		camera_offset = player.global_transform.basis * (Vector3(0, 5.2, 10.5) if driving else Vector3(0, 3.8, 6.2))
+		camera_target += player.global_transform.basis * Vector3(0, 0.8, -1.4)
+		camera.fov = lerpf(camera.fov, 61.0 if driving else 64.0, minf(delta * 2.0, 1.0))
+	else:
+		camera_offset = Vector3(0, 8, 13) if driving else Vector3(0, 7, 10)
+		camera.fov = lerpf(camera.fov, 67.0, minf(delta * 2.0, 1.0))
+	camera.global_position = camera.global_position.lerp(player.global_position + camera_offset, minf(delta * (3.0 if camera_mode == "cinematic" else 4.0), 1.0))
+	camera.look_at(camera_target)
 	_update_nearby()
 	ambient_refresh_timer -= delta
 	if ambient_refresh_timer <= 0.0:
@@ -952,7 +969,22 @@ func _auto_city_direction(delta: float) -> Vector3:
 		auto_route_index = (auto_route_index + 1) % auto_route_targets.size()
 		auto_route_pause = 2.0
 		return Vector3.ZERO
-	return offset.normalized()
+	var desired := offset.normalized()
+	var probe_distance := 1.6 if driving else 0.95
+	if not _is_city_obstacle(player.position + desired * probe_distance, driving):
+		return desired
+	var best_direction := Vector3.ZERO
+	var best_score := -INF
+	for angle_degrees in [-120, -90, -60, -35, 35, 60, 90, 120, 180]:
+		var candidate_direction := desired.rotated(Vector3.UP, deg_to_rad(float(angle_degrees))).normalized()
+		var probe := player.position + candidate_direction * probe_distance
+		if _is_city_obstacle(probe, driving):
+			continue
+		var score := candidate_direction.dot(desired) - absf(float(angle_degrees)) * 0.0008
+		if score > best_score:
+			best_score = score
+			best_direction = candidate_direction
+	return best_direction
 
 func _update_nearby() -> void:
 	var p := player.position
