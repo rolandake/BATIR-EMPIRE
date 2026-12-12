@@ -16,6 +16,11 @@ const PLAYER_MAT := Color("#D89A55")
 var tutorial_guide_gender := "woman"
 var tutorial_guide_actor: Node3D
 var tutorial_guide_dialogue: Label3D
+var tutorial_marker: Node3D
+var tutorial_marker_ring: MeshInstance3D
+var tutorial_marker_orb: MeshInstance3D
+var tutorial_marker_label: Label3D
+var tutorial_marker_target := Vector3.ZERO
 
 var player: Node3D
 var navigation_planner
@@ -90,6 +95,7 @@ func _ready() -> void:
 	_build_camera()
 	_setup_director_auto_route()
 	_build_tutorial_guide()
+	_build_tutorial_marker()
 
 func set_tutorial_guide(value: String) -> void:
 	tutorial_guide_gender = "man" if value == "man" else "woman"
@@ -121,6 +127,96 @@ func _build_tutorial_guide() -> void:
 	tutorial_guide_dialogue.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tutorial_guide_actor.add_child(tutorial_guide_dialogue)
 	CharacterAnimationDriver.play(tutorial_guide_actor, "idle")
+
+func _build_tutorial_marker() -> void:
+	tutorial_marker = Node3D.new()
+	tutorial_marker.name = "Tutorial objective beacon"
+	add_child(tutorial_marker)
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.72
+	ring_mesh.outer_radius = 0.88
+	tutorial_marker_ring = MeshInstance3D.new()
+	tutorial_marker_ring.name = "Pulsing objective ring"
+	tutorial_marker_ring.mesh = ring_mesh
+	var ring_material := StandardMaterial3D.new()
+	ring_material.albedo_color = Color("#F2A900")
+	ring_material.emission_enabled = true
+	ring_material.emission = Color("#FFB52E")
+	ring_material.emission_energy_multiplier = 2.2
+	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tutorial_marker_ring.material_override = ring_material
+	tutorial_marker_ring.position.y = 0.10
+	tutorial_marker.add_child(tutorial_marker_ring)
+
+	var beam_mesh := CylinderMesh.new()
+	beam_mesh.top_radius = 0.035
+	beam_mesh.bottom_radius = 0.22
+	beam_mesh.height = 1.75
+	var beam := MeshInstance3D.new()
+	beam.name = "Objective light beam"
+	beam.mesh = beam_mesh
+	var beam_material := StandardMaterial3D.new()
+	beam_material.albedo_color = Color("#FFC247", 0.22)
+	beam_material.emission_enabled = true
+	beam_material.emission = Color("#F2A900")
+	beam_material.emission_energy_multiplier = 1.4
+	beam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam.material_override = beam_material
+	beam.position.y = 1.0
+	tutorial_marker.add_child(beam)
+
+	var orb_mesh := SphereMesh.new()
+	orb_mesh.radius = 0.19
+	orb_mesh.height = 0.38
+	tutorial_marker_orb = MeshInstance3D.new()
+	tutorial_marker_orb.name = "Floating objective orb"
+	tutorial_marker_orb.mesh = orb_mesh
+	var orb_material := StandardMaterial3D.new()
+	orb_material.albedo_color = Color("#FFF0B8")
+	orb_material.emission_enabled = true
+	orb_material.emission = Color("#FFC247")
+	orb_material.emission_energy_multiplier = 3.0
+	orb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tutorial_marker_orb.material_override = orb_material
+	tutorial_marker_orb.position.y = 2.05
+	tutorial_marker.add_child(tutorial_marker_orb)
+
+	tutorial_marker_label = Label3D.new()
+	tutorial_marker_label.name = "Objective beacon label"
+	tutorial_marker_label.text = "OBJECTIF"
+	tutorial_marker_label.font_size = 34
+	tutorial_marker_label.pixel_size = 0.006
+	tutorial_marker_label.modulate = Color("#FFF0B8")
+	tutorial_marker_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tutorial_marker_label.position.y = 2.55
+	tutorial_marker.add_child(tutorial_marker_label)
+	set_tutorial_focus(0)
+
+
+func set_tutorial_focus(step: int) -> void:
+	var targets := [
+		{"position": Vector3(-6.2, 0.0, 3.55), "label": "ACCUEIL"},
+		{"position": Vector3(15.0, 0.0, 0.0), "label": "FINANCES"},
+		{"position": Vector3(11.0, 0.0, 0.0), "label": "RECRUTEMENT"},
+		{"position": Vector3(15.0, 0.0, 4.65), "label": "APPELS D'OFFRES"},
+		{"position": Vector3(4.0, 0.0, 6.0), "label": "CHANTIERS"},
+		{"position": Vector3(4.0, 0.0, 6.0), "label": "LIVRAISON"},
+		{"position": Vector3(11.0, 0.0, -4.65), "label": "INVESTISSEMENTS"}
+	]
+	var index := clampi(step, 0, targets.size() - 1)
+	tutorial_marker_target = targets[index]["position"]
+	if tutorial_marker != null:
+		tutorial_marker.position = tutorial_marker_target
+	if tutorial_marker_label != null:
+		tutorial_marker_label.text = str(targets[index]["label"])
+	if tutorial_guide_actor != null:
+		var direction: Vector3 = tutorial_marker_target - tutorial_guide_actor.position
+		direction.y = 0.0
+		if direction.length() > 0.1:
+			tutorial_guide_actor.rotation.y = atan2(direction.x, direction.z)
+		CharacterAnimationDriver.play(tutorial_guide_actor, "talk")
+
 
 func set_company_name(value: String) -> void:
 	company_display_name = value.strip_edges()
@@ -183,6 +279,11 @@ func set_move_direction(_direction: Vector2) -> void:
 func _process(delta: float) -> void:
 	delta *= GameSimulation.speed
 	elapsed += delta
+	if tutorial_marker != null:
+		var pulse := 1.0 + sin(elapsed * 3.2) * 0.12
+		tutorial_marker_ring.scale = Vector3.ONE * pulse
+		tutorial_marker_ring.rotation.y += delta * 0.65
+		tutorial_marker_orb.position.y = 2.05 + sin(elapsed * 2.4) * 0.16
 	if construction_mixer_drum != null:
 		construction_mixer_drum.rotate_z(delta * 1.8)
 	if construction_hoist_load != null:
