@@ -236,7 +236,7 @@ func _process(delta: float) -> void:
 				interaction_cooldown = 0.0
 				call_deferred("interact")
 			else:
-				direction = offset.normalized()
+				direction = _navigation_direction(target_position)
 		elif action_state == "idle":
 			if move_direction.length() > 0.05:
 				var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
