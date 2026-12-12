@@ -51,10 +51,10 @@ The main game manager listens to day changes and advances business systems:
 
 ## 4. Camera and physical interaction
 
-The camera system supports:
-- Third-person follow for the director.
-- Cinematic framing for meetings, site inspections, project milestones and city overviews.
-- Smooth transitions between presentation modes.
+The camera system supports two in-game modes, switchable from the HUD in the office, city and worksite:
+- Follow: wider, elevated third-person framing for spatial awareness.
+- Cinematic: lower trailing camera, look-ahead and adjusted field of view for a more immersive presentation.
+- Smooth interpolation between modes; office department focus remains available in follow mode.
 
 Interaction flow:
 1. The player selects an interaction from the context button or a management menu.
@@ -62,7 +62,7 @@ Interaction flow:
 3. The director faces the target and starts the appropriate action (meeting, discussion, desk work, inspection, etc.).
 4. A second interaction can cancel an active walk or end an ongoing activity.
 
-The office prototype now routes selected interactions through an autonomous walk state instead of instantly relocating the director. This first pass uses direct target steering; obstacle-aware NavigationAgent3D navigation and a baked navigation mesh remain a later implementation requirement.
+The office prototype routes selected interactions through an autonomous walk state instead of instantly relocating the director. City route steering now probes the next movement segment against building footprints and selects a clear local detour when the direct path is blocked. This is local obstacle avoidance, not full global pathfinding. Obstacle-aware NavigationAgent3D navigation and baked navigation meshes remain a later implementation requirement for office and worksite interiors.
 
 ## 5. Company and employee simulation
 
@@ -140,13 +140,13 @@ Implemented in the current milestone:
 - Central continuous clock, pause, speed and save/restore state.
 - Time controls in the 3D office, city and construction-site overlays.
 - Day-driven updates for office expansion, active project duration, weekly production and equipment operating costs, monthly payroll/interest/rent, client payments, incoming cases and personal construction delivery.
-- Automatic vehicle travel in the city rather than manual directional driving.
-- Office interaction requests begin an autonomous walk instead of teleporting the director.
+- Automatic vehicle travel in the city rather than manual directional driving, with local detours around blocked building footprints.
+- Follow/cinematic camera selection in the office, city and worksite.
+- Office interaction requests begin an autonomous walk and no longer teleport the director to the selected workstation.
 
 Still outstanding:
-- NavigationAgent3D with real obstacle-aware navigation.
+- NavigationAgent3D with global pathfinding and baked navigation meshes in office and worksite interiors; current city steering only performs local obstacle avoidance.
 - Rigged humanoid assets with licensed animation sets.
 - Full employee task scheduler independent of scene visibility.
-- Camera mode selector and cinematic transitions.
 - Daily/weekly simulation coverage for all economic events, with dedicated automated tests.
 - Broader performance and playability tests on physical Android devices.
