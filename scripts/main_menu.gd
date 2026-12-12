@@ -2030,6 +2030,8 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	sub_viewport.add_child(office)
 	if not focus_room_id.is_empty():
 		office.call("set_department_focus", focus_room_id)
+	if tutorial_active:
+		office.call("set_tutorial_focus", tutorial_step)
 
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -2174,6 +2176,12 @@ func _add_tutorial_panel(parent: Control) -> void:
 	objective.add_theme_color_override("font_color", Color("#FFFFFF"))
 	content.add_child(objective)
 
+	var marker_button := Button.new()
+	marker_button.text = "MONTRER LE REPÈRE 3D"
+	marker_button.custom_minimum_size.y = 38
+	marker_button.pressed.connect(_show_tutorial_marker)
+	content.add_child(marker_button)
+
 	var progress := ProgressBar.new()
 	progress.min_value = 0
 	progress.max_value = 7
@@ -2206,6 +2214,11 @@ func _add_tutorial_panel(parent: Control) -> void:
 	skip_button.custom_minimum_size.y = 30
 	skip_button.pressed.connect(_skip_tutorial)
 	content.add_child(skip_button)
+
+func _show_tutorial_marker() -> void:
+	if active_camera_world != null and is_instance_valid(active_camera_world):
+		active_camera_world.call("set_tutorial_focus", tutorial_step)
+
 
 func _open_tutorial_action() -> void:
 	var action := str(_tutorial_step_data().get("action", ""))
