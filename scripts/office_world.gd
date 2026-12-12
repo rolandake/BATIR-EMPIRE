@@ -127,6 +127,7 @@ func set_move_direction(_direction: Vector2) -> void:
 	move_direction = Vector2.ZERO
 
 func _process(delta: float) -> void:
+	delta *= GameSimulation.speed
 	elapsed += delta
 	if construction_mixer_drum != null:
 		construction_mixer_drum.rotate_z(delta * 1.8)
