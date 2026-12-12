@@ -36,6 +36,16 @@ jobs:
             exit 1
           fi
           grep -q "CHARACTER_ANIMATION_DRIVER_TESTS: PASS" godot-animation-tests.log
+      - name: Test continuous game clock, pause, speed and save restore
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_game_simulation.gd 2>&1 | tee godot-simulation-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-simulation-tests.log; then
+            echo "Game simulation tests failed."
+            exit 1
+          fi
+          grep -q "GAME_SIMULATION_TESTS: PASS" godot-simulation-tests.log
       - name: Launch main scene and fail on script errors
         shell: bash
         run: |
