@@ -1,5 +1,7 @@
 extends Node3D
 
+const HumanoidAssetLoader = preload("res://scripts/humanoid_asset_loader.gd")
+
 signal economy_action_requested(action_id: String, amount: int)
 signal social_interaction_requested(contact_name: String)
 var player: Node3D
@@ -527,6 +529,9 @@ func _build_people() -> void:
 		pedestrians.append({"actor":npc,"points":route,"target":1,"speed":0.38+float(i)*0.12,"pause":1.1+float(i)*0.5,"cafe_guest":true,"sitting":false})
 
 func _person(label: String, skin: Color, clothes: Color) -> Node3D:
+	var rigged_actor := HumanoidAssetLoader.instantiate_character("res://assets/characters/city_humanoid.glb", label, Vector3.ZERO)
+	if rigged_actor != null:
+		return rigged_actor
 	var actor := Node3D.new()
 	actor.name = label
 	var body := MeshInstance3D.new()
