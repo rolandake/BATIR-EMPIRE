@@ -131,6 +131,7 @@ func _build_tutorial_guide() -> void:
 func _build_tutorial_marker() -> void:
 	tutorial_marker = Node3D.new()
 	tutorial_marker.name = "Tutorial objective beacon"
+	tutorial_marker.visible = false
 	add_child(tutorial_marker)
 	var ring_mesh := TorusMesh.new()
 	ring_mesh.inner_radius = 0.72
@@ -191,7 +192,6 @@ func _build_tutorial_marker() -> void:
 	tutorial_marker_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tutorial_marker_label.position.y = 2.55
 	tutorial_marker.add_child(tutorial_marker_label)
-	set_tutorial_focus(0)
 
 
 func set_tutorial_focus(step: int) -> void:
@@ -208,6 +208,7 @@ func set_tutorial_focus(step: int) -> void:
 	tutorial_marker_target = targets[index]["position"]
 	if tutorial_marker != null:
 		tutorial_marker.position = tutorial_marker_target
+		tutorial_marker.visible = true
 	if tutorial_marker_label != null:
 		tutorial_marker_label.text = str(targets[index]["label"])
 	if tutorial_guide_actor != null:
