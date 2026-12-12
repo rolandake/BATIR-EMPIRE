@@ -20,6 +20,7 @@ var auto_route_pause := 0.8
 var elapsed := 0.0
 var walk_clock := 0.0
 var follow_camera: Camera3D
+var camera_mode := "follow"
 var status_label: Label3D
 var interaction_points: Array[Dictionary] = []
 var nearby_interaction: Dictionary = {}
@@ -52,6 +53,13 @@ func _ready() -> void:
 	_build_site()
 	_build_camera()
 	_setup_player_auto_route()
+
+func toggle_camera_mode() -> String:
+	camera_mode = "cinematic" if camera_mode == "follow" else "follow"
+	return get_camera_mode_label()
+
+func get_camera_mode_label() -> String:
+	return "CAMÉRA : CINÉMATIQUE" if camera_mode == "cinematic" else "CAMÉRA : SUIVI"
 
 func set_move_direction(_direction: Vector2) -> void:
 	# Le joueur choisit des actions, jamais une direction de marche.
@@ -641,9 +649,17 @@ func _build_camera() -> void:
 	player.add_child(status_label)
 
 func _update_camera(delta: float) -> void:
-	var desired := player.global_position + Vector3(0, 6.0, 8.0)
-	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * 5.0, 1.0))
-	follow_camera.look_at(player.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+	var camera_target := player.global_position + Vector3(0, 1.0, 0)
+	var desired: Vector3
+	if camera_mode == "cinematic":
+		desired = player.global_position + player.global_transform.basis * Vector3(0, 3.8, 6.4)
+		camera_target += player.global_transform.basis * Vector3(0, 0.8, -1.2)
+		follow_camera.fov = lerpf(follow_camera.fov, 62.0, minf(delta * 2.0, 1.0))
+	else:
+		desired = player.global_position + Vector3(0, 6.0, 8.0)
+		follow_camera.fov = lerpf(follow_camera.fov, 65.0, minf(delta * 2.0, 1.0))
+	follow_camera.global_position = follow_camera.global_position.lerp(desired, minf(delta * (3.2 if camera_mode == "cinematic" else 5.0), 1.0))
+	follow_camera.look_at(camera_target, Vector3.UP)
 
 func _add_interaction(label: String, position: Vector3, kind: String) -> void:
 	interaction_points.append({"label": label, "position": position, "kind": kind})
