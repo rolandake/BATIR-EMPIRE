@@ -1863,10 +1863,6 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	overlay.add_child(back)
 
 	_add_hq_navigation(overlay)
-	_add_office_direction_button(overlay, "◀", office, Vector2(-1, 0), Vector4(-72, -94, -8, -30))
-	_add_office_direction_button(overlay, "▲", office, Vector2(0, -1), Vector4(-8, -158, 56, -94))
-	_add_office_direction_button(overlay, "▼", office, Vector2(0, 1), Vector4(-8, -94, 56, -30))
-	_add_office_direction_button(overlay, "▶", office, Vector2(1, 0), Vector4(56, -94, 120, -30))
 	_add_office_interact_button(overlay, office, hint)
 	var city_button := Button.new()
 	city_button.text = "SORTIR EN VILLE"
@@ -1946,10 +1942,6 @@ func _show_city_3d() -> void:
 	back.add_theme_font_size_override("font_size", 16)
 	back.pressed.connect(_show_dashboard)
 	overlay.add_child(back)
-	_add_office_direction_button(overlay, "◀", city, Vector2(-1, 0), Vector4(-72, -94, -8, -30))
-	_add_office_direction_button(overlay, "▲", city, Vector2(0, -1), Vector4(-8, -158, 56, -94))
-	_add_office_direction_button(overlay, "▼", city, Vector2(0, 1), Vector4(-8, -94, 56, -30))
-	_add_office_direction_button(overlay, "▶", city, Vector2(1, 0), Vector4(56, -94, 120, -30))
 
 	var dialogue := PanelContainer.new()
 	dialogue.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -2129,10 +2121,6 @@ func _show_site_3d() -> void:
 	back.pressed.connect(_show_dashboard)
 	overlay.add_child(back)
 
-	_add_office_direction_button(overlay, "◀", site, Vector2(-1, 0), Vector4(-72, -94, -8, -30))
-	_add_office_direction_button(overlay, "▲", site, Vector2(0, -1), Vector4(-8, -158, 56, -94))
-	_add_office_direction_button(overlay, "▼", site, Vector2(0, 1), Vector4(-8, -94, 56, -30))
-	_add_office_direction_button(overlay, "▶", site, Vector2(1, 0), Vector4(56, -94, 120, -30))
 	_add_site_interact_button(overlay, site, hint)
 
 
@@ -2429,32 +2417,6 @@ func _add_office_interact_button(parent: Control, office: Node3D, hint: Label) -
 		button.visible = true
 		hint.text = "Tu peux reprendre tes déplacements."
 	)
-	parent.add_child(button)
-
-func _add_office_direction_button(parent: Control, caption: String, office: Node3D, direction: Vector2, offsets: Vector4) -> void:
-	var button := Button.new()
-	button.text = caption
-	button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	button.anchor_left = 0.08
-	button.anchor_right = 0.08
-	button.anchor_top = 1.0
-	button.anchor_bottom = 1.0
-	# Décale le pavé pour que ses quatre touches restent entièrement visibles à gauche.
-	button.offset_left = offsets.x + 72
-	button.offset_top = offsets.y
-	button.offset_right = offsets.z + 72
-	button.offset_bottom = offsets.w
-	button.add_theme_font_size_override("font_size", 27)
-	button.add_theme_color_override("font_color", Color("#171A20"))
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#F2A900")
-	normal.set_corner_radius_all(14)
-	button.add_theme_stylebox_override("normal", normal)
-	var hover := normal.duplicate()
-	hover.bg_color = Color("#FFC233")
-	button.add_theme_stylebox_override("hover", hover)
-	button.button_down.connect(Callable(office, "set_move_direction").bind(direction))
-	button.button_up.connect(Callable(office, "set_move_direction").bind(Vector2.ZERO))
 	parent.add_child(button)
 
 func _show_bank() -> void:
