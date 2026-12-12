@@ -250,6 +250,7 @@ var simulation_camera_buttons: Array[Button] = []
 var game_mode := "career"
 var player_name := ""
 var player_appearance := 0
+var tutorial_guide_gender := "woman"
 var specialty := "Génie civil"
 var company_name := ""
 var starting_cash := 2500000
@@ -782,7 +783,7 @@ func _start_career() -> void:
 	starting_cash = 2500000
 	_reset_new_game()
 	loan_amount = 0
-	_show_narrative_scene()
+	_show_guide_selection()
 
 func _start_free() -> void:
 	GameSimulation.start_new_game(1)
@@ -791,7 +792,30 @@ func _start_free() -> void:
 	starting_cash = 25000000
 	_reset_new_game()
 	loan_amount = 0
-	_show_creation_form()
+	_show_guide_selection()
+
+func _show_guide_selection() -> void:
+	_clear_screen()
+	var layout := _make_layout()
+	_add_label(layout, "TON ACCOMPAGNATEUR PERSONNEL", 13, ACCENT)
+	_add_label(layout, "Choisis ton guide", 34)
+	_add_label(layout, "Il t'accueillera au siège, te montrera les espaces importants et t'accompagnera dans tes premières décisions. Tu gardes toujours le contrôle de ton entreprise.", 16, TEXT_MUTED)
+	_add_button(layout, "CONSEILLÈRE • FEMME", _choose_woman_guide, true)
+	_add_button(layout, "CONSEILLER • HOMME", _choose_man_guide)
+
+func _choose_woman_guide() -> void:
+	tutorial_guide_gender = "woman"
+	_continue_after_guide_selection()
+
+func _choose_man_guide() -> void:
+	tutorial_guide_gender = "man"
+	_continue_after_guide_selection()
+
+func _continue_after_guide_selection() -> void:
+	if game_mode == "career":
+		_show_narrative_scene()
+	else:
+		_show_creation_form()
 
 func _reset_new_game() -> void:
 	player_name = ""
@@ -1988,6 +2012,7 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	office.connect("reception_case_received", Callable(self, "_on_office_reception_case_received"))
 	office.call("set_company_name", company_name)
 	office.call("set_player_appearance", player_appearance)
+	office.call("set_tutorial_guide", tutorial_guide_gender)
 	office.call("set_personal_assets", personal_assets)
 	office.call("set_office_inventory", office_equipment)
 	office.call("set_office_expansion_level", office_expansion_level)
@@ -3514,6 +3539,7 @@ func _save_game() -> void:
 	config.set_value("game", "mode", game_mode)
 	config.set_value("game", "player_name", player_name)
 	config.set_value("game", "player_appearance", player_appearance)
+	config.set_value("game", "tutorial_guide_gender", tutorial_guide_gender)
 	config.set_value("game", "specialty", specialty)
 	config.set_value("game", "company_name", company_name)
 	config.set_value("game", "starting_cash", starting_cash)
@@ -3573,6 +3599,9 @@ func _load_game() -> void:
 		_show_main_menu()
 		return
 	game_mode = str(config.get_value("game", "mode", "career"))
+	tutorial_guide_gender = str(config.get_value("game", "tutorial_guide_gender", "woman"))
+	if tutorial_guide_gender not in ["woman", "man"]:
+		tutorial_guide_gender = "woman"
 	narrative_stage = int(config.get_value("game", "narrative_stage", 0))
 	career_path = str(config.get_value("game", "career_path", ""))
 	narrative_flags = config.get_value("game", "narrative_flags", {})
