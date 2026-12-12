@@ -1,4 +1,6 @@
 extends Node3D
+
+const HumanoidAssetLoader = preload("res://scripts/humanoid_asset_loader.gd")
 signal reception_case_received(case_data: Dictionary)
 ## First playable 3D office slice: procedural furniture, people and continuous animation.
 
@@ -1718,6 +1720,10 @@ func _add_plant(position: Vector3) -> void:
 	add_child(foliage)
 
 func _create_person(person_name: String, skin: Color, clothing: Color, position: Vector3, scale_factor: float, formal: bool = true, worksite_gear: bool = false) -> Node3D:
+	var rigged_actor := HumanoidAssetLoader.instantiate_character("res://assets/characters/office_humanoid.glb", person_name, position, scale_factor)
+	if rigged_actor != null:
+		add_child(rigged_actor)
+		return rigged_actor
 	var root := Node3D.new()
 	root.name = person_name
 	root.position = position
