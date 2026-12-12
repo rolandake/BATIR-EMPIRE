@@ -24,6 +24,7 @@ var camera_mode := "follow"
 var status_label: Label3D
 var interaction_points: Array[Dictionary] = []
 var nearby_interaction: Dictionary = {}
+var pending_interaction: Dictionary = {}
 var action_state := "idle"
 var interaction_cooldown := 0.0
 var engaged_worker: Node3D
@@ -70,6 +71,26 @@ func _setup_player_auto_route() -> void:
 	auto_route_index = 0
 	auto_route_pause = 1.0
 
+func _pending_action_direction() -> Vector3:
+	if pending_interaction.is_empty() or player == null:
+		return Vector3.ZERO
+	var target_position: Vector3 = pending_interaction.get("position", player.position)
+	if str(pending_interaction.get("kind", "")) == "worker":
+		var target_worker := pending_interaction.get("actor") as Node3D
+		if target_worker != null and is_instance_valid(target_worker):
+			target_position = target_worker.position + Vector3(0, 0, 1.1)
+	var offset := target_position - player.position
+	offset.y = 0.0
+	if offset.length() <= 0.65:
+		nearby_interaction = pending_interaction.duplicate()
+		pending_interaction.clear()
+		action_state = "idle"
+		interaction_cooldown = 0.0
+		call_deferred("interact")
+		return Vector3.ZERO
+	return offset.normalized()
+
+
 func _auto_player_direction(delta: float) -> Vector3:
 	if player == null or auto_route_targets.is_empty() or action_state != "idle":
 		return Vector3.ZERO
@@ -97,7 +118,7 @@ func _process(delta: float) -> void:
 	if delivery_active:
 		_update_delivery(delta)
 	if player != null:
-		var direction := _auto_player_direction(delta)
+		var direction := _pending_action_direction() if action_state == "walking_to_action" else _auto_player_direction(delta)
 		if direction.length() > 0.05:
 			player.position += direction * 4.0 * delta
 			player.position.x = clampf(player.position.x, -13.0, 13.0)
@@ -666,7 +687,7 @@ func _add_interaction(label: String, position: Vector3, kind: String) -> void:
 
 func _update_interaction_hint() -> void:
 	var nearest: Dictionary = {}
-	var nearest_distance := 2.4
+	var nearest_distance := 9.0
 	for point in interaction_points:
 		var distance := Vector2(player.position.x, player.position.z).distance_to(Vector2(point["position"].x, point["position"].z))
 		if distance < nearest_distance:
@@ -692,14 +713,29 @@ func interact() -> String:
 	if interaction_cooldown > 0.0:
 		return ""
 	interaction_cooldown = 0.35
+	if action_state == "walking_to_action":
+		pending_interaction.clear()
+		action_state = "idle"
+		return "Déplacement vers l'interaction annulé."
 	if action_state != "idle":
 		if dialogue_index < dialogue_lines.size() - 1:
 			return advance_dialogue()
 		_end_dialogue()
 		return "__DIALOGUE_END__"
 	if nearby_interaction.is_empty():
-		return "Approche-toi d'un personnage ou d'un équipement pour interagir."
+		return "Choisis un personnage ou un équipement à proximité pour t'y rendre automatiquement."
 	var kind := str(nearby_interaction.get("kind", ""))
+	var target_position: Vector3 = nearby_interaction.get("position", player.position)
+	if kind == "worker":
+		var target_worker := nearby_interaction.get("actor") as Node3D
+		if target_worker != null and is_instance_valid(target_worker):
+			target_position = target_worker.position + Vector3(0, 0, 1.1)
+	var target_offset := target_position - player.position
+	target_offset.y = 0.0
+	if target_offset.length() > 1.25:
+		pending_interaction = nearby_interaction.duplicate()
+		action_state = "walking_to_action"
+		return "Tu te diriges vers " + str(nearby_interaction.get("label", "cette interaction")) + "."
 	var lines: Array[String] = []
 	match kind:
 		"worker":
