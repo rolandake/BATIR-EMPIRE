@@ -21,6 +21,7 @@ var tutorial_marker_ring: MeshInstance3D
 var tutorial_marker_orb: MeshInstance3D
 var tutorial_marker_label: Label3D
 var tutorial_marker_target := Vector3.ZERO
+var tutorial_guide_talk_animation := false
 
 var player: Node3D
 var navigation_planner
@@ -217,7 +218,7 @@ func set_tutorial_focus(step: int) -> void:
 		direction.y = 0.0
 		if direction.length() > 0.1:
 			tutorial_guide_actor.rotation.y = atan2(direction.x, direction.z)
-		CharacterAnimationDriver.play(tutorial_guide_actor, "talk")
+		tutorial_guide_talk_animation = CharacterAnimationDriver.play(tutorial_guide_actor, "talk")
 
 
 func set_company_name(value: String) -> void:
@@ -281,6 +282,16 @@ func set_move_direction(_direction: Vector2) -> void:
 func _process(delta: float) -> void:
 	delta *= GameSimulation.speed
 	elapsed += delta
+	if tutorial_marker != null and tutorial_marker.visible and tutorial_guide_actor != null and not tutorial_guide_talk_animation:
+		var guide_limbs: Array = tutorial_guide_actor.get_meta("limbs", [])
+		if guide_limbs.size() == 4:
+			guide_limbs[0].rotation.x = -1.05 + sin(elapsed * 2.0) * 0.10
+			guide_limbs[0].rotation.z = 0.24
+			guide_limbs[1].rotation.x = 0.10 + sin(elapsed * 1.4) * 0.05
+			guide_limbs[1].rotation.z = -0.05
+		var guide_head := tutorial_guide_actor.get_node_or_null("Head") as MeshInstance3D
+		if guide_head != null:
+			guide_head.rotation.x = sin(elapsed * 1.8) * 0.025
 	if tutorial_marker != null:
 		var pulse := 1.0 + sin(elapsed * 3.2) * 0.12
 		tutorial_marker_ring.scale = Vector3.ONE * pulse
