@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
 	var dir := Vector3.ZERO
 	if move_direction.length() > 0.05:
 		dir = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
-	elif not sitting and not driving:
+	elif not sitting:
 		dir = _auto_city_direction(delta)
 	if dir.length() > 0.05 and not sitting:
 		var travel := dir * (10.0 if driving else 4.2) * delta
@@ -1098,7 +1098,9 @@ func interact() -> String:
 			car.position = player.position
 			car.rotation.y = player.rotation.y
 			car.visible = true
-			return "Tu prends le volant. Les commandes directionnelles te permettent de circuler dans Kandora."
+			auto_route_index = 0
+			auto_route_pause = 0.4
+			return "Tu prends place dans le véhicule. Le trajet en ville se déroule automatiquement ; tu peux observer Kandora sans commandes directionnelles."
 		"exit_car":
 			driving = false
 			player.visible = true
