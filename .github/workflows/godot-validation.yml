@@ -56,6 +56,16 @@ jobs:
             exit 1
           fi
           grep -q "WORLD_CAMERA_NAVIGATION_TESTS: PASS" godot-world-tests.log
+      - name: Test global autonomous path planning around obstacles
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_autonomous_pathfinder.gd 2>&1 | tee godot-pathfinder-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-pathfinder-tests.log; then
+            echo "Autonomous pathfinder tests failed."
+            exit 1
+          fi
+          grep -q "AUTONOMOUS_PATHFINDER_TESTS: PASS" godot-pathfinder-tests.log
       - name: Launch main scene and fail on script errors
         shell: bash
         run: |
