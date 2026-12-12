@@ -242,6 +242,10 @@ const TEXT_MAIN := Color("#F4F6F8")
 const TEXT_MUTED := Color("#AAB3BE")
 const SAVE_PATH := "user://batir_empire_save.cfg"
 
+var simulation_clock_labels: Array[Label] = []
+var simulation_pause_buttons: Array[Button] = []
+var simulation_speed_buttons: Array[Button] = []
+
 var game_mode := "career"
 var player_name := ""
 var player_appearance := 0
@@ -463,10 +467,18 @@ var specialty_select: OptionButton
 var loan_select: OptionButton
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	randomize()
+	GameSimulation.day_advanced.connect(_on_simulation_day_advanced)
+	GameSimulation.clock_changed.connect(_on_simulation_clock_changed)
+	GameSimulation.pause_changed.connect(_on_simulation_pause_changed)
+	GameSimulation.speed_changed.connect(_on_simulation_speed_changed)
 	_show_main_menu()
 
 func _clear_screen() -> void:
+	simulation_clock_labels.clear()
+	simulation_pause_buttons.clear()
+	simulation_speed_buttons.clear()
 	for child in get_children():
 		child.queue_free()
 
@@ -741,6 +753,7 @@ func _add_field_label(parent: VBoxContainer, value: String) -> void:
 	_add_label(parent, value, 15, TEXT_MUTED)
 
 func _show_main_menu() -> void:
+	GameSimulation.set_paused(true)
 	_clear_screen()
 	var layout := _make_layout()
 	_add_label(layout, "SIMULATION ENTREPRENEURIALE • BTP", 13, ACCENT)
@@ -759,6 +772,8 @@ func _show_main_menu() -> void:
 	_add_label(layout, "PROTOTYPE JOUABLE • SAUVEGARDE LOCALE", 11, TEXT_MUTED)
 
 func _start_career() -> void:
+	GameSimulation.start_new_game(1)
+	GameSimulation.set_paused(true)
 	game_mode = "career"
 	starting_cash = 2500000
 	_reset_new_game()
@@ -766,6 +781,8 @@ func _start_career() -> void:
 	_show_narrative_scene()
 
 func _start_free() -> void:
+	GameSimulation.start_new_game(1)
+	GameSimulation.set_paused(true)
 	game_mode = "free"
 	starting_cash = 25000000
 	_reset_new_game()
@@ -996,6 +1013,7 @@ func _create_company() -> void:
 		loan_amount = 0
 	debt = loan_amount
 	cash_balance = starting_cash + loan_amount
+	GameSimulation.set_paused(false)
 	_save_game()
 	_show_dashboard()
 
@@ -1789,6 +1807,151 @@ func _purchase_office_item(item_id: String) -> void:
 		return
 
 
+
+func _add_simulation_controls(overlay: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.position = Vector2(960, 16)
+	panel.size = Vector2(306, 104)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#111820")
+	style.bg_color.a = 0.94
+	style.border_color = Color("#E67E3C")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 5)
+	panel.add_child(column)
+	var clock_label := Label.new()
+	clock_label.text = GameSimulation.get_clock_text()
+	clock_label.add_theme_font_size_override("font_size", 17)
+	clock_label.add_theme_color_override("font_color", Color("#FFFFFF"))
+	column.add_child(clock_label)
+	simulation_clock_labels.append(clock_label)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	column.add_child(row)
+	var pause_button := Button.new()
+	pause_button.text = "REPRENDRE" if GameSimulation.is_paused else "PAUSE"
+	pause_button.custom_minimum_size = Vector2(104, 36)
+	pause_button.pressed.connect(GameSimulation.toggle_pause)
+	row.add_child(pause_button)
+	simulation_pause_buttons.append(pause_button)
+	for speed_value in [1.0, 2.0, 4.0]:
+		var speed_button := Button.new()
+		speed_button.text = str(int(speed_value)) + "×"
+		speed_button.custom_minimum_size = Vector2(48, 36)
+		speed_button.set_meta("simulation_speed", speed_value)
+		speed_button.pressed.connect(Callable(GameSimulation, "set_speed").bind(speed_value))
+		row.add_child(speed_button)
+		simulation_speed_buttons.append(speed_button)
+	_on_simulation_pause_changed(GameSimulation.is_paused)
+	_on_simulation_speed_changed(GameSimulation.speed)
+
+
+func _on_simulation_clock_changed(day: int, hour: int, minute: int) -> void:
+	for label in simulation_clock_labels:
+		if is_instance_valid(label):
+			label.text = "JOUR %d • %02d:%02d" % [day, hour, minute]
+
+
+func _on_simulation_pause_changed(paused: bool) -> void:
+	for button in simulation_pause_buttons:
+		if is_instance_valid(button):
+			button.text = "REPRENDRE" if paused else "PAUSE"
+
+
+func _on_simulation_speed_changed(speed: float) -> void:
+	for button in simulation_speed_buttons:
+		if not is_instance_valid(button):
+			continue
+		var value := float(button.get_meta("simulation_speed", 1.0))
+		button.text = ("✓ " if is_equal_approx(value, speed) else "") + str(int(value)) + "×"
+
+
+func _on_simulation_day_advanced(day: int) -> void:
+	if company_name.strip_edges().is_empty():
+		return
+	game_day = day
+	_process_office_construction()
+	_process_simulation_projects_weekly()
+	_process_client_payments()
+	_process_incoming_cases()
+	_process_personal_construction_events()
+	_process_monthly_company_finances()
+	_charge_office_rent_if_due()
+	if game_day % 7 == 0:
+		_generate_periodic_incoming_case()
+	if _process_deferred_story_events():
+		_save_game()
+		return
+	_save_game()
+
+
+func _process_simulation_projects_weekly() -> void:
+	for index in range(projects.size()):
+		var project: Dictionary = projects[index]
+		if int(project.get("phase", 0)) >= PROJECT_PHASES.size():
+			continue
+		project["elapsed_days"] = int(project.get("elapsed_days", 0)) + 1
+		if game_day % 7 != 0:
+			projects[index] = project
+			continue
+		var equipment_cost := 0
+		var assigned_equipment: Array = project.get("assigned_equipment", [])
+		var broken_equipment: Array = project.get("broken_equipment", [])
+		var wear: Dictionary = project.get("equipment_wear", {})
+		for equipment_id in assigned_equipment:
+			for equipment in EQUIPMENT:
+				if str(equipment.get("id", "")) != str(equipment_id):
+					continue
+				equipment_cost += int(equipment.get("weekly_cost", 0))
+				if not broken_equipment.has(equipment_id):
+					equipment_cost += int(equipment.get("fuel_weekly", 0))
+					var wear_value := mini(int(wear.get(str(equipment_id), 0)) + 8, 100)
+					wear[str(equipment_id)] = wear_value
+					var failure_chance := mini(2 + int(wear_value / 10), 12)
+					if wear_value >= 100 or randi_range(1, 100) <= failure_chance:
+						broken_equipment.append(equipment_id)
+						_append_site_diary(project, game_day, "Panne matérielle", "Un équipement affecté au chantier est tombé en panne. Une intervention de maintenance est nécessaire.")
+		var can_operate := cash_balance >= equipment_cost
+		if equipment_cost > 0 and can_operate:
+			cash_balance -= equipment_cost
+			project["expenses"] = int(project.get("expenses", 0)) + equipment_cost
+			var ledger: Array = project.get("operating_ledger", [])
+			ledger.append({"day": game_day, "equipment": equipment_cost, "total": equipment_cost})
+			project["operating_ledger"] = ledger
+		var productivity_bonus := _calculate_productivity_bonus(project) if can_operate else 0
+		project["phase_work_progress"] = int(project.get("phase_work_progress", 0)) + 7 + productivity_bonus
+		project["equipment_wear"] = wear
+		project["broken_equipment"] = broken_equipment
+		var delay_days := maxi(int(project.get("elapsed_days", 0)) - int(project.get("planned_days", 120)), 0)
+		var previous_penalty_weeks := int(int(project.get("penalty_paid_days", 0)) / 7)
+		var current_penalty_weeks := int(delay_days / 7)
+		var new_penalty_weeks := current_penalty_weeks - previous_penalty_weeks
+		if new_penalty_weeks > 0:
+			var cap := int(float(project.get("contract_amount", 0)) * 0.10)
+			var paid := int(project.get("penalties_paid", 0))
+			var penalty := mini(int(float(project.get("contract_amount", 0)) * 0.005) * new_penalty_weeks, maxi(cap - paid, 0))
+			if penalty > 0:
+				cash_balance -= penalty
+				project["expenses"] = int(project.get("expenses", 0)) + penalty
+				project["penalties_paid"] = paid + penalty
+				reputation = maxi(reputation - 2 * new_penalty_weeks, 0)
+			project["penalty_paid_days"] = current_penalty_weeks * 7
+		var phase_index := int(project.get("phase", 0))
+		var phase_name := str(PROJECT_PHASES[phase_index].get("name", "Travaux"))
+		var work_note := "Production de la phase : " + str(int(project.get("phase_work_progress", 0))) + " / 28 jours productifs."
+		work_note += " Équipe : " + str(project.get("assigned_staff", []).size()) + " salarié(s)."
+		if not can_operate and equipment_cost > 0:
+			work_note += " Activité ralentie : trésorerie insuffisante pour les engins et le carburant."
+			project["operating_cost_arrears"] = int(project.get("operating_cost_arrears", 0)) + equipment_cost
+		_append_site_diary(project, game_day, "Point hebdomadaire • " + phase_name, work_note)
+		projects[index] = project
+
+
 func _show_office_3d(focus_room_id: String = "") -> void:
 	_clear_screen()
 	var viewport_container := SubViewportContainer.new()
@@ -1801,6 +1964,7 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	viewport_container.add_child(sub_viewport)
 	var office := Node3D.new()
 	office.set_script(preload("res://scripts/office_world.gd"))
+	office.process_mode = Node.PROCESS_MODE_PAUSABLE
 	office.connect("reception_case_received", Callable(self, "_on_office_reception_case_received"))
 	office.call("set_company_name", company_name)
 	office.call("set_player_appearance", player_appearance)
@@ -1862,6 +2026,7 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	back.pressed.connect(_show_company_dashboard)
 	overlay.add_child(back)
 
+	_add_simulation_controls(overlay)
 	_add_hq_navigation(overlay)
 	_add_office_interact_button(overlay, office, hint)
 	var city_button := Button.new()
@@ -1893,6 +2058,7 @@ func _show_city_3d() -> void:
 	viewport_container.add_child(sub_viewport)
 	var city := Node3D.new()
 	city.set_script(preload("res://scripts/city_world.gd"))
+	city.process_mode = Node.PROCESS_MODE_PAUSABLE
 	var owns_car := false
 	for asset in personal_assets:
 		if str(asset.get("id", "")) == "used_car":
@@ -1909,6 +2075,7 @@ func _show_city_3d() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(overlay)
+	_add_simulation_controls(overlay)
 	var hud := Panel.new()
 	hud.position = Vector2(14, 14)
 	hud.size = Vector2(540, 92)
@@ -2056,6 +2223,7 @@ func _show_site_3d() -> void:
 	viewport_container.add_child(sub_viewport)
 	var site := Node3D.new()
 	site.set_script(preload("res://scripts/site_world.gd"))
+	site.process_mode = Node.PROCESS_MODE_PAUSABLE
 	site.connect("decision_selected", Callable(self, "_apply_site_decision"))
 	site.connect("delivery_visualized", Callable(self, "_on_site_delivery_visualized"))
 	current_site_node = site
@@ -2083,6 +2251,7 @@ func _show_site_3d() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(overlay)
+	_add_simulation_controls(overlay)
 
 	var hud_panel := Panel.new()
 	hud_panel.position = Vector2(14, 14)
@@ -2791,6 +2960,7 @@ func _process_deferred_story_events() -> bool:
 		if not bool(event.get("resolved", false)) and int(event.get("due_day", 999999)) <= game_day:
 			active_story_event = event
 			deferred_events.remove_at(index)
+			GameSimulation.set_paused(true)
 			_show_story_event(event)
 			return true
 	return false
@@ -2833,6 +3003,7 @@ func _resolve_story_event(option: Dictionary) -> void:
 	choice_history.append({"stage":"deferred_event","event":str(active_story_event.get("id","")),"choice":str(option.get("id","")),"label":str(option.get("label","")),"effects":effects,"day":game_day})
 	last_choice_summary = "ÉVÉNEMENT RÉSOLU : " + str(active_story_event.get("title", "")) + " — " + str(option.get("benefit", "")) + ". Contrepartie : " + str(option.get("cost", "")) + "."
 	active_story_event.clear()
+	GameSimulation.set_paused(false)
 	_save_game()
 	_show_finances()
 
@@ -2863,7 +3034,7 @@ func _advance_calendar_week() -> void:
 func _process_office_construction() -> void:
 	if not office_expansion_under_construction:
 		return
-	office_expansion_days_remaining = maxi(office_expansion_days_remaining - 7, 0)
+	office_expansion_days_remaining = maxi(office_expansion_days_remaining - 1, 0)
 	if office_expansion_days_remaining == 0:
 		office_expansion_under_construction = false
 		office_expansion_level = 1
@@ -2903,7 +3074,7 @@ func _process_monthly_company_finances() -> void:
 func _charge_office_rent_if_due() -> void:
 	if office_property != "rented":
 		return
-	if game_day > 1 and game_day % 30 < 7:
+	if game_day > 1 and game_day % 30 == 1:
 		var monthly_rent := 150000
 		if cash_balance >= monthly_rent:
 			cash_balance -= monthly_rent
@@ -3355,7 +3526,8 @@ func _save_game() -> void:
 	config.set_value("game", "market_refresh_day", market_refresh_day)
 	config.set_value("game", "reputation", reputation)
 	config.set_value("game", "game_day", game_day)
-	config.set_value("game", "save_version", 12)
+	config.set_value("game", "simulation_state", GameSimulation.export_state())
+	config.set_value("game", "save_version", 13)
 	config.set_value("game", "city_social_contacts", city_social_contacts)
 	config.set_value("game", "personal_assets", personal_assets)
 	config.set_value("game", "personal_asset_ledger", personal_asset_ledger)
@@ -3464,6 +3636,7 @@ func _load_game() -> void:
 	market_refresh_day = int(config.get_value("game", "market_refresh_day", 0))
 	reputation = int(config.get_value("game", "reputation", 50))
 	game_day = int(config.get_value("game", "game_day", 1))
+	GameSimulation.restore_state(config.get_value("game", "simulation_state", {"day": game_day, "elapsed_in_day": 0.0, "speed": 1.0}))
 	if game_mode == "career" and company_name.is_empty():
 		if narrative_stage < 3:
 			_show_narrative_scene()
