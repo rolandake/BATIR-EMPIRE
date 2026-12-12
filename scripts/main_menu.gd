@@ -2705,8 +2705,7 @@ func _show_finances() -> void:
 			has_active_project = true
 			break
 	if not has_active_project:
-		_add_label(layout, "Aucun chantier actif. Tu peux faire avancer le calendrier pour gérer les échéances, la paie, les loyers, les intérêts bancaires et les règlements clients.", 12, TEXT_MUTED)
-		_add_button(layout, "AVANCER LE CALENDRIER DE 7 JOURS", _advance_calendar_week)
+		_add_label(layout, "Le calendrier avance automatiquement en temps continu. Utilise les commandes PAUSE, ×1, ×2 et ×4 depuis les environnements 3D pour gérer le rythme.", 12, TEXT_MUTED)
 	_add_label(layout, "TRÉSORERIE MULTI-CHANTIERS", 13, ACCENT)
 	_add_label(layout, "Charges d’exploitation estimées sur 4 semaines (salaires, loyers et carburant) : " + _format_money(four_week_burn), 14)
 	_add_label(layout, "Trésorerie après ces charges estimées : " + _format_money(cash_balance - four_week_burn), 16, Color("#79C99A") if cash_balance >= four_week_burn else Color("#FF9B83"))
