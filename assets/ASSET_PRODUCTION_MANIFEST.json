@@ -5,42 +5,104 @@
   "exchange_format": "glTF 2.0 binary (.glb)",
   "unit_scale": "1 Godot unit = 1 meter",
   "character_root": "ground-centered at feet",
-  "character_height_m": {"min": 1.7, "max": 1.9},
+  "character_height_m": {
+    "min": 1.7,
+    "max": 1.9
+  },
   "rendering_target": "Android GL Compatibility",
   "asset_rules": {
     "keep_source_files": "assets/source/",
     "runtime_characters": "assets/characters/",
     "runtime_animations": "assets/animations/",
-    "max_texture_px": {"hero": 1024, "npc": 512},
+    "max_texture_px": {
+      "hero": 1024,
+      "npc": 512
+    },
     "require_license_record": true,
     "require_visual_scene_review": true
   },
   "character_animation_states": [
-    {"state": "idle", "accepted_clip_names": ["Idle", "StandingIdle", "BreathingIdle", "IdleLoop"]},
-    {"state": "walk", "accepted_clip_names": ["Walk", "Walking", "WalkCycle"]},
-    {"state": "run", "accepted_clip_names": ["Run", "Running", "RunCycle"]},
-    {"state": "sit", "accepted_clip_names": ["Sit", "Sitting", "Seated", "SittingIdle"]},
-    {"state": "work", "accepted_clip_names": ["Work", "Working", "Typing", "Writing", "ComputerWork"]},
-    {"state": "talk", "accepted_clip_names": ["Talk", "Talking", "Conversation", "TalkingGesture"]}
+    {
+      "state": "idle",
+      "accepted_clip_names": [
+        "Idle",
+        "StandingIdle",
+        "BreathingIdle",
+        "IdleLoop"
+      ]
+    },
+    {
+      "state": "walk",
+      "accepted_clip_names": [
+        "Walk",
+        "Walking",
+        "WalkCycle"
+      ]
+    },
+    {
+      "state": "run",
+      "accepted_clip_names": [
+        "Run",
+        "Running",
+        "RunCycle"
+      ]
+    },
+    {
+      "state": "sit",
+      "accepted_clip_names": [
+        "Sit",
+        "Sitting",
+        "Seated",
+        "SittingIdle"
+      ]
+    },
+    {
+      "state": "work",
+      "accepted_clip_names": [
+        "Work",
+        "Working",
+        "Typing",
+        "Writing",
+        "ComputerWork"
+      ]
+    },
+    {
+      "state": "talk",
+      "accepted_clip_names": [
+        "Talk",
+        "Talking",
+        "Conversation",
+        "TalkingGesture"
+      ]
+    }
   ],
   "assets": [
     {
-      "asset_id": "CHAR-RIG-01",
-      "name": "Original humanoid player character",
-      "path": "assets/characters/",
-      "status": "planned",
+      "asset_id": "CHAR-CITY-01",
+      "name": "Rigged city humanoid base",
+      "path": "assets/characters/city_humanoid.glb",
+      "status": "optional_runtime_hook_ready_asset_not_yet_installed",
       "source": null,
       "license": "must_be_verified_before_integration",
-      "notes": "Do not use commercial game rips or assets without explicit redistribution rights."
+      "notes": "Used by city_world.gd when present; otherwise procedural character fallback remains active."
+    },
+    {
+      "asset_id": "CHAR-OFFICE-01",
+      "name": "Rigged office humanoid base",
+      "path": "assets/characters/office_humanoid.glb",
+      "status": "optional_runtime_hook_ready_asset_not_yet_installed",
+      "source": null,
+      "license": "must_be_verified_before_integration",
+      "notes": "Used by office_world.gd when present; otherwise procedural character fallback remains active."
     },
     {
       "asset_id": "CHAR-ANIM-01",
       "name": "Reusable humanoid animation set",
-      "path": "assets/animations/",
+      "path": "embedded_in_rigged_glb_or_assets/animations/",
       "status": "planned",
       "source": null,
       "license": "must_be_verified_before_integration",
-      "notes": "Must be retargetable to the selected humanoid skeleton."
+      "notes": "Must be retargetable to the selected humanoid skeleton and expose the six accepted semantic states."
     }
   ]
 }
