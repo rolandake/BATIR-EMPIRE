@@ -28,6 +28,7 @@ var department_camera_focus := false
 var department_focus_target := Vector3.ZERO
 var interaction_points: Array[Dictionary] = []
 var nearby_interaction: Dictionary = {}
+var pending_interaction: Dictionary = {}
 var interaction_cooldown := 0.0
 var action_state := "idle"
 var engaged_worker: Node3D
@@ -192,6 +193,23 @@ func _process(delta: float) -> void:
 				if str(interaction_points[point_index].get("kind", "")) == "personal_car":
 					interaction_points[point_index]["position"] = personal_car.position + Vector3(-1.8, 0, 0)
 					interaction_points[point_index]["action_position"] = personal_car.position + Vector3(-1.8, 0, 0)
+		elif action_state == "walking_to_action":
+			var target_position: Vector3 = pending_interaction.get("action_position", pending_interaction.get("position", player.position))
+			if str(pending_interaction.get("kind", "")) == "staff":
+				var target_actor := pending_interaction.get("actor") as Node3D
+				if target_actor != null and is_instance_valid(target_actor):
+					target_position = target_actor.position + Vector3(0, 0, 1.15)
+			var offset := target_position - player.position
+			offset.y = 0.0
+			if offset.length() <= 0.55:
+				var arrived_interaction := pending_interaction.duplicate()
+				pending_interaction.clear()
+				action_state = "idle"
+				nearby_interaction = arrived_interaction
+				interaction_cooldown = 0.0
+				call_deferred("interact")
+			else:
+				direction = offset.normalized()
 		elif action_state == "idle":
 			if move_direction.length() > 0.05:
 				var camera_basis := follow_camera.global_transform.basis if follow_camera != null else Basis.IDENTITY
@@ -1215,6 +1233,10 @@ func interact() -> String:
 	if interaction_cooldown > 0.0:
 		return "Patiente un instant avant une autre action."
 	interaction_cooldown = 0.65
+	if action_state == "walking_to_action":
+		pending_interaction.clear()
+		action_state = "idle"
+		return "Tu annules le déplacement vers cette interaction."
 	if action_state == "driving":
 		action_state = "idle"
 		player.visible = true
@@ -1230,6 +1252,16 @@ func interact() -> String:
 	if nearby_interaction.is_empty():
 		return "Aucune interaction à portée. Approche-toi d’un poste ou d’un collègue."
 	var kind := str(nearby_interaction.get("kind", ""))
+	var destination: Vector3 = nearby_interaction.get("action_position", nearby_interaction.get("position", player.position))
+	if kind == "staff":
+		var target_actor := nearby_interaction.get("actor") as Node3D
+		if target_actor != null and is_instance_valid(target_actor):
+			destination = target_actor.position + Vector3(0, 0, 1.15)
+	var distance_to_action := Vector2(player.position.x, player.position.z).distance_to(Vector2(destination.x, destination.z))
+	if distance_to_action > 1.25:
+		pending_interaction = nearby_interaction.duplicate()
+		action_state = "walking_to_action"
+		return "Tu te diriges vers " + str(nearby_interaction.get("label", "l'interaction")) + "."
 	if kind == "staff":
 		engaged_worker = nearby_interaction.get("actor") as Node3D
 		if engaged_worker != null:
