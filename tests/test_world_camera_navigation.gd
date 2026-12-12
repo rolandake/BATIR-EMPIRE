@@ -30,6 +30,7 @@ func _run_tests() -> void:
 	var detour: Vector3 = city.call("_auto_city_direction", 0.016)
 	assert(detour.length() > 0.5, "City navigation must find a detour when a building blocks the direct route")
 	assert(not bool(city.call("_is_city_obstacle", director.position + detour * 0.95, false)), "Chosen city detour must not step into a building")
+	director.position = Vector3(0.0, 0.0, 3.0)
 	city.set("pending_city_interaction", {"kind":"coffee", "position":Vector3(-3.0, 0.0, -11.0), "npc_name":""})
 	var city_action_direction: Vector3 = city.call("_pending_city_interaction_direction")
 	assert(city_action_direction.length() > 0.5, "City destination selection must produce autonomous movement")
