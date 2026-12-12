@@ -1929,7 +1929,7 @@ func _show_city_3d() -> void:
 	overlay.add_child(title)
 	var balance_label := Label.new()
 	balance_label.name = "CityBalance"
-	balance_label.text = "Compte personnel : " + _format_money(personal_cash_balance) + "  •  Déplacements libres"
+	balance_label.text = "Compte personnel : " + _format_money(personal_cash_balance) + "  •  Déplacement automatique"
 	balance_label.position = Vector2(30, 56)
 	balance_label.add_theme_font_size_override("font_size", 16)
 	balance_label.add_theme_color_override("font_color", Color.WHITE)
