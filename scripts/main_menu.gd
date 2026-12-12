@@ -251,6 +251,8 @@ var game_mode := "career"
 var player_name := ""
 var player_appearance := 0
 var tutorial_guide_gender := "woman"
+var tutorial_step := 0
+var tutorial_active := true
 var specialty := "Génie civil"
 var company_name := ""
 var starting_cash := 2500000
@@ -820,6 +822,8 @@ func _continue_after_guide_selection() -> void:
 func _reset_new_game() -> void:
 	player_name = ""
 	player_appearance = 0
+	tutorial_step = 0
+	tutorial_active = true
 	company_name = ""
 	narrative_stage = 0
 	career_path = ""
@@ -2074,6 +2078,8 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	_add_simulation_controls(overlay)
 	_add_hq_navigation(overlay)
 	_add_office_interact_button(overlay, office, hint)
+	if tutorial_active:
+		_add_tutorial_panel(overlay)
 	var city_button := Button.new()
 	city_button.text = "SORTIR EN VILLE"
 	city_button.position = Vector2(24, 340)
@@ -2090,6 +2096,135 @@ func _show_office_3d(focus_room_id: String = "") -> void:
 	overlay.add_child(fitout_button)
 
 
+
+func _tutorial_step_data() -> Dictionary:
+	var steps := [
+		{"title":"Bienvenue au siège", "body":"Voici ton quartier général. Depuis cet espace, tu pilotes ton entreprise. Je suis ton conseiller : je t'explique les outils, mais chaque décision reste la tienne.", "objective":"Repère l'accueil, les bureaux et les accès de navigation.", "action":""},
+		{"title":"1 • Maîtriser la trésorerie", "body":"La trésorerie paie les salaires, les achats, les intérêts et les dépenses de chantier. Un marché rentable peut malgré tout fragiliser l'entreprise si les encaissements arrivent trop tard.", "objective":"Consulte le solde, les dettes, les charges et les mouvements financiers.", "action":"finances"},
+		{"title":"2 • Constituer ton équipe", "body":"Un recrutement engage l'entreprise sur la durée. Lis les CV, vérifie les compétences et compare les rémunérations avant de confirmer une embauche.", "objective":"Découvre les profils disponibles et les postes à pourvoir.", "action":"recruitment"},
+		{"title":"3 • Décrocher un marché", "body":"Étudie le dossier, les délais, les contraintes techniques et les coûts. Ton prix doit couvrir les ressources, les risques et les frais de structure sans devenir irréaliste.", "objective":"Ouvre les opportunités et examine les appels d'offres.", "action":"tenders"},
+		{"title":"4 • Organiser le chantier", "body":"Un chantier se pilote avec une équipe adaptée, des ressources disponibles et un calendrier cohérent. Les retards et les coûts d'exploitation affectent le résultat.", "objective":"Consulte tes projets, leurs phases et leurs ressources.", "action":"projects"},
+		{"title":"5 • Livrer et encaisser", "body":"La production ne suffit pas : il faut achever les travaux, respecter les exigences du marché, faire certifier les prestations et suivre les paiements dus.", "objective":"Suis l'avancement des projets et leurs paiements.", "action":"projects"},
+		{"title":"6 • Développer ton empire", "body":"Quand l'activité le permet, investis progressivement dans les bureaux, les équipements et les actifs utiles. Garde une réserve de trésorerie avant chaque expansion.", "objective":"Découvre les aménagements et les investissements disponibles.", "action":"office_market"}
+	]
+	return steps[clampi(tutorial_step, 0, steps.size() - 1)]
+
+func _add_tutorial_panel(parent: Control) -> void:
+	var data := _tutorial_step_data()
+	var panel := PanelContainer.new()
+	panel.name = "Interactive tutorial panel"
+	panel.position = Vector2(875, 145)
+	panel.size = Vector2(385, 505)
+	panel.custom_minimum_size = Vector2(385, 505)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#151B22", 0.96)
+	style.border_color = Color("#F2A900")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	panel.add_child(content)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "TON GUIDE PERSONNEL  •  ÉTAPE %d/7" % (tutorial_step + 1)
+	eyebrow.add_theme_font_size_override("font_size", 13)
+	eyebrow.add_theme_color_override("font_color", Color("#F2A900"))
+	content.add_child(eyebrow)
+
+	var heading := Label.new()
+	heading.text = str(data["title"])
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.add_theme_font_size_override("font_size", 23)
+	heading.add_theme_color_override("font_color", Color("#FFFFFF"))
+	content.add_child(heading)
+
+	var body := Label.new()
+	body.text = str(data["body"])
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size.y = 145
+	body.add_theme_font_size_override("font_size", 16)
+	body.add_theme_color_override("font_color", Color("#D7DEE5"))
+	content.add_child(body)
+
+	var objective_title := Label.new()
+	objective_title.text = "À FAIRE"
+	objective_title.add_theme_font_size_override("font_size", 13)
+	objective_title.add_theme_color_override("font_color", Color("#F2A900"))
+	content.add_child(objective_title)
+
+	var objective := Label.new()
+	objective.text = str(data["objective"])
+	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective.custom_minimum_size.y = 58
+	objective.add_theme_font_size_override("font_size", 15)
+	objective.add_theme_color_override("font_color", Color("#FFFFFF"))
+	content.add_child(objective)
+
+	var progress := ProgressBar.new()
+	progress.min_value = 0
+	progress.max_value = 7
+	progress.value = tutorial_step + 1
+	progress.show_percentage = false
+	progress.custom_minimum_size.y = 8
+	content.add_child(progress)
+
+	if tutorial_step == 0:
+		var start_button := Button.new()
+		start_button.text = "COMMENCER LA VISITE"
+		start_button.custom_minimum_size.y = 46
+		start_button.pressed.connect(_advance_tutorial)
+		content.add_child(start_button)
+	else:
+		var action_button := Button.new()
+		action_button.text = "OUVRIR LA RUBRIQUE"
+		action_button.custom_minimum_size.y = 46
+		action_button.pressed.connect(_open_tutorial_action)
+		content.add_child(action_button)
+		var next_button := Button.new()
+		next_button.text = "ÉTAPE TERMINÉE • CONTINUER"
+		next_button.custom_minimum_size.y = 42
+		next_button.pressed.connect(_advance_tutorial)
+		content.add_child(next_button)
+
+	var skip_button := Button.new()
+	skip_button.text = "Masquer le tutoriel"
+	skip_button.flat = true
+	skip_button.custom_minimum_size.y = 34
+	skip_button.pressed.connect(_skip_tutorial)
+	content.add_child(skip_button)
+
+func _open_tutorial_action() -> void:
+	var action := str(_tutorial_step_data().get("action", ""))
+	match action:
+		"finances":
+			_show_finances()
+		"recruitment":
+			_show_recruitment()
+		"tenders":
+			_show_tenders()
+		"projects":
+			_show_projects()
+		"office_market":
+			_show_office_market()
+
+func _advance_tutorial() -> void:
+	tutorial_step += 1
+	if tutorial_step >= 7:
+		tutorial_active = false
+	_save_game()
+	_show_office_3d()
+
+func _skip_tutorial() -> void:
+	tutorial_active = false
+	_save_game()
+	_show_office_3d()
 
 func _show_city_3d() -> void:
 	_clear_screen()
@@ -3540,6 +3675,8 @@ func _save_game() -> void:
 	config.set_value("game", "player_name", player_name)
 	config.set_value("game", "player_appearance", player_appearance)
 	config.set_value("game", "tutorial_guide_gender", tutorial_guide_gender)
+	config.set_value("game", "tutorial_step", tutorial_step)
+	config.set_value("game", "tutorial_active", tutorial_active)
 	config.set_value("game", "specialty", specialty)
 	config.set_value("game", "company_name", company_name)
 	config.set_value("game", "starting_cash", starting_cash)
@@ -3602,6 +3739,8 @@ func _load_game() -> void:
 	tutorial_guide_gender = str(config.get_value("game", "tutorial_guide_gender", "woman"))
 	if tutorial_guide_gender not in ["woman", "man"]:
 		tutorial_guide_gender = "woman"
+	tutorial_step = clampi(int(config.get_value("game", "tutorial_step", 0)), 0, 6)
+	tutorial_active = bool(config.get_value("game", "tutorial_active", false))
 	narrative_stage = int(config.get_value("game", "narrative_stage", 0))
 	career_path = str(config.get_value("game", "career_path", ""))
 	narrative_flags = config.get_value("game", "narrative_flags", {})
