@@ -147,6 +147,7 @@ func _build_tutorial_marker() -> void:
 	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tutorial_marker_ring.material_override = ring_material
 	tutorial_marker_ring.position.y = 0.10
+	tutorial_marker_ring.rotation.x = PI * 0.5
 	tutorial_marker.add_child(tutorial_marker_ring)
 
 	var beam_mesh := CylinderMesh.new()
