@@ -7,14 +7,23 @@ config/description="Simulation entrepreneuriale et stratégie dans le secteur du
 run/main_scene="res://scenes/main_menu.tscn"
 
 [display]
-window/size/viewport_width=720
-window/size/viewport_height=1280
-window/size/window_width_override=450
-window/size/window_height_override=800
+; Android : paysage verrouillé pour conserver la disposition 16:9.
+window/handheld/orientation=0
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
 window/stretch/mode="canvas_items"
+; Keep a stable 16:9 canvas; letterbox only the excess area on wider screens.
+window/stretch/aspect="keep"
+
+[autoload]
+GameSimulation="*res://scripts/game_simulation.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
+; Android export requires ETC2/ASTC texture import support.
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.075, 0.082, 0.098, 1)

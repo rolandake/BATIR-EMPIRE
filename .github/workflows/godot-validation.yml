@@ -1,0 +1,77 @@
+name: Godot 4 validation
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches:
+      - develop
+      - "feat/**"
+
+jobs:
+  godot-check:
+    name: Import, animation unit test and runtime smoke test
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Import project and fail on script errors
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:" godot-import.log; then
+            echo "Godot import reported script errors."
+            exit 1
+          fi
+      - name: Test humanoid animation adapter and procedural fallback
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_character_animation_driver.gd 2>&1 | tee godot-animation-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-animation-tests.log; then
+            echo "Character animation tests failed."
+            exit 1
+          fi
+          grep -q "CHARACTER_ANIMATION_DRIVER_TESTS: PASS" godot-animation-tests.log
+      - name: Test continuous game clock, pause, speed and save restore
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_game_simulation.gd 2>&1 | tee godot-simulation-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-simulation-tests.log; then
+            echo "Game simulation tests failed."
+            exit 1
+          fi
+          grep -q "GAME_SIMULATION_TESTS: PASS" godot-simulation-tests.log
+      - name: Test camera modes and autonomous city navigation
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_world_camera_navigation.gd 2>&1 | tee godot-world-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-world-tests.log; then
+            echo "World camera/navigation tests failed."
+            exit 1
+          fi
+          grep -q "WORLD_CAMERA_NAVIGATION_TESTS: PASS" godot-world-tests.log
+      - name: Test global autonomous path planning around obstacles
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script res://tests/test_autonomous_pathfinder.gd 2>&1 | tee godot-pathfinder-tests.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:|Assertion failed" godot-pathfinder-tests.log; then
+            echo "Autonomous pathfinder tests failed."
+            exit 1
+          fi
+          grep -q "AUTONOMOUS_PATHFINDER_TESTS: PASS" godot-pathfinder-tests.log
+      - name: Launch main scene and fail on script errors
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 5 2>&1 | tee godot-runtime.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Parse Error:" godot-runtime.log; then
+            echo "Godot runtime reported script errors."
+            exit 1
+          fi

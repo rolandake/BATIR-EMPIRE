@@ -1,0 +1,8 @@
+asset_id,asset,role,source_type,source_or_url,license,credit,file_path,modifications,verification_status
+CHAR-PROC-01,Personnages procéduraux actuels,Dirigeant et PNJ,Original procedural,Created in project,Original project code,Not applicable,scripts/office_world.gd and scripts/city_world.gd,Procedural primitive meshes and scripted animation,Existing implementation; visual review pending
+CITY-PROC-01,Environnement urbain procédural,Quartier de Kandora,Original procedural,Created in project,Original project code,Not applicable,scripts/city_world.gd,Primitive buildings roads trees and props,Existing implementation; visual review pending
+HQ-PROC-01,Siège procédural,Quartier général et bureaux,Original procedural,Created in project,Original project code,Not applicable,scripts/office_world.gd,Procedural shell and purchasable room fitout,Existing implementation; visual review pending
+CHAR-RIG-01,Personnage humanoïde riggé original,Dirigeant principal,To produce or source,Not selected,To verify before use,To record,assets/characters/,Pending,Not started
+CHAR-ANIM-01,Animations humanoïdes réutilisables,Idle Walk Sit Talk Work,To produce or source,Not selected,To verify before use,To record,assets/animations/,Pending,Not started
+CITY-MOD-01,Modules architecturaux urbains,Façades commerces et bâtiments,To produce or source,Not selected,To verify before use,To record,assets/environment/city/,Pending,Not started
+CODE-ANIM-01,Adaptateur AnimationPlayer humanoïde,Connexion états sémantiques au runtime,Original code,Created in project,Original project code,Not applicable,scripts/character_animation_driver.gd,Clip alias resolver and procedural fallback,Implemented; automated tests pending
