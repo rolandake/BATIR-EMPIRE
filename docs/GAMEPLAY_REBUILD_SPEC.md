@@ -151,3 +151,13 @@ Still outstanding:
 - Full employee task scheduler independent of scene visibility.
 - Daily/weekly simulation coverage for all economic events, with dedicated automated tests.
 - Broader performance and playability tests on physical Android devices.
+
+
+## Navigation autonome par recherche de chemin globale (prototype)
+
+- Ajout de `scripts/autonomous_pathfinder.gd`, un planificateur A* sur grille `AStarGrid2D` construit à partir des `BoxMesh` présents dans les scènes procédurales.
+- Résolution de grille : 0,5 m ; marge de sécurité autour des obstacles : 0,35 m ; les sols et éléments hors hauteur de marche sont ignorés.
+- Le dirigeant utilise ce planificateur pour ses trajets automatiques et ses déplacements vers les interactions dans le siège et sur le chantier.
+- Les obstacles sont échantillonnés au démarrage de chaque scène. Les personnages procéduraux sont ignorés ; les obstacles dynamiques et les changements de décor après initialisation ne sont pas encore recalculés.
+- Test automatisé : trajet autour d'un mur, contrôle des points intermédiaires et des extrémités (`tests/test_autonomous_pathfinder.gd`).
+- Limite technique explicite : cette passe utilise A* sur grille, pas encore `NavigationAgent3D` ni une `NavigationRegion3D` avec navmesh cuite. La ville conserve son évitement local existant ; une navigation globale de ville, le recalcul dynamique et la validation visuelle sur appareil Android restent à faire.
