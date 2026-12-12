@@ -141,6 +141,7 @@ Implemented in the current milestone:
 - Time controls in the 3D office, city and construction-site overlays.
 - Day-driven updates for office expansion, active project duration, weekly production and equipment operating costs, monthly payroll/interest/rent, client payments, incoming cases and personal construction delivery.
 - Automatic vehicle travel in the city rather than manual directional driving, with local detours around blocked building footprints.
+- Automatic private-car circuit in the headquarters compound; entering the vehicle no longer implies joystick steering.
 - Follow/cinematic camera selection in the office, city and worksite.
 - Office interaction requests begin an autonomous walk and no longer teleport the director to the selected workstation.
 
