@@ -1,5 +1,7 @@
 extends Node3D
 
+const AutonomousPathfinder = preload("res://scripts/autonomous_pathfinder.gd")
+
 signal decision_selected(choice_id: String)
 signal delivery_visualized(cement_count: int)
 ## First playable construction-site slice for the Kandora career.
@@ -12,6 +14,10 @@ const SAFETY := Color("#E58B24")
 const SKIN := Color("#C98E62")
 
 var player: Node3D
+var navigation_planner
+var navigation_path: Array[Vector3] = []
+var navigation_path_index := 0
+var navigation_destination := Vector3.INF
 var workers: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
 var auto_route_targets: Array[Vector3] = []
@@ -52,6 +58,7 @@ const DAY_CYCLE_SECONDS := 240.0
 func _ready() -> void:
 	_build_environment()
 	_build_site()
+	_build_navigation_planner()
 	_build_camera()
 	_setup_player_auto_route()
 
@@ -65,6 +72,34 @@ func get_camera_mode_label() -> String:
 func set_move_direction(_direction: Vector2) -> void:
 	# Le joueur choisit des actions, jamais une direction de marche.
 	move_direction = Vector2.ZERO
+
+func _build_navigation_planner() -> void:
+	navigation_planner = AutonomousPathfinder.new()
+	navigation_planner.rebuild(self, Rect2(Vector2(-14.5, -11.5), Vector2(29.0, 23.0)), 0.5)
+	navigation_path.clear()
+	navigation_path_index = 0
+	navigation_destination = Vector3.INF
+
+func _navigation_direction(target: Vector3) -> Vector3:
+	if player == null or navigation_planner == null:
+		var fallback := target - player.position if player != null else Vector3.ZERO
+		fallback.y = 0.0
+		return fallback.normalized()
+	if navigation_path.is_empty() or navigation_destination.distance_to(target) > 0.65:
+		navigation_destination = target
+		navigation_path = navigation_planner.find_path(player.position, target)
+		navigation_path_index = 0
+	if navigation_path.is_empty():
+		var direct := target - player.position
+		direct.y = 0.0
+		return direct.normalized()
+	while navigation_path_index < navigation_path.size() and player.position.distance_to(navigation_path[navigation_path_index]) < 0.42:
+		navigation_path_index += 1
+	if navigation_path_index >= navigation_path.size():
+		return Vector3.ZERO
+	var waypoint_offset := navigation_path[navigation_path_index] - player.position
+	waypoint_offset.y = 0.0
+	return waypoint_offset.normalized()
 
 func _setup_player_auto_route() -> void:
 	auto_route_targets = [Vector3(-1.0, 0, 9.2), Vector3(-3.5, 0, 5.5), Vector3(1.0, 0, 3.0), Vector3(5.0, 0, 3.0), Vector3(5.0, 0, -1.0), Vector3(1.0, 0, 4.0)]
@@ -88,7 +123,7 @@ func _pending_action_direction() -> Vector3:
 		interaction_cooldown = 0.0
 		call_deferred("interact")
 		return Vector3.ZERO
-	return offset.normalized()
+	return _navigation_direction(target_position)
 
 
 func _auto_player_direction(delta: float) -> Vector3:
@@ -104,7 +139,7 @@ func _auto_player_direction(delta: float) -> Vector3:
 		auto_route_index = (auto_route_index + 1) % auto_route_targets.size()
 		auto_route_pause = 1.8
 		return Vector3.ZERO
-	return offset.normalized()
+	return _navigation_direction(target)
 
 func _process(delta: float) -> void:
 	delta *= GameSimulation.speed
