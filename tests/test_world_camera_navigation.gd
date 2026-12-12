@@ -30,8 +30,23 @@ func _run_tests() -> void:
 	var detour: Vector3 = city.call("_auto_city_direction", 0.016)
 	assert(detour.length() > 0.5, "City navigation must find a detour when a building blocks the direct route")
 	assert(not bool(city.call("_is_city_obstacle", director.position + detour * 0.95, false)), "Chosen city detour must not step into a building")
+	city.set("pending_city_interaction", {"kind":"coffee", "position":Vector3(-3.0, 0.0, -11.0), "npc_name":""})
+	var city_action_direction: Vector3 = city.call("_pending_city_interaction_direction")
+	assert(city_action_direction.length() > 0.5, "City destination selection must produce autonomous movement")
+
 	director.free()
 	city.free()
+
+	var site_script = load("res://scripts/site_world.gd")
+	var site = site_script.new()
+	var site_director := Node3D.new()
+	site.set("player", site_director)
+	site_director.position = Vector3.ZERO
+	site.set("pending_interaction", {"kind":"machine", "position":Vector3(3.0, 0.0, 0.0)})
+	var site_action_direction: Vector3 = site.call("_pending_action_direction")
+	assert(site_action_direction.x > 0.9, "Worksite interaction must walk toward the selected machine")
+	site_director.free()
+	site.free()
 
 	print("WORLD_CAMERA_NAVIGATION_TESTS: PASS")
 	quit(0)
