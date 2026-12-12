@@ -106,8 +106,9 @@ func set_socialized_contacts(contacts: Array) -> void:
 		if not contact_name.is_empty() and not socialized_npcs.has(contact_name):
 			socialized_npcs.append(contact_name)
 
-func set_move_direction(direction: Vector2) -> void:
-	move_direction = direction.normalized()
+func set_move_direction(_direction: Vector2) -> void:
+	# Aucun contrôle directionnel : le personnage suit son parcours automatique.
+	move_direction = Vector2.ZERO
 
 func _process(delta: float) -> void:
 	clock += delta
