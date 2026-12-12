@@ -12,6 +12,7 @@ var pedestrians: Array[Dictionary] = []
 var move_direction := Vector2.ZERO
 var nearby := ""
 var nearby_npc_name := ""
+var pending_city_interaction: Dictionary = {}
 var conversation_npc_name := ""
 var conversation_timer := 0.0
 var conversation_bubble: Node3D
@@ -135,7 +136,9 @@ func _process(delta: float) -> void:
 	forward.y = 0
 	right.y = 0
 	var dir := Vector3.ZERO
-	if move_direction.length() > 0.05:
+	if not pending_city_interaction.is_empty():
+		dir = _pending_city_interaction_direction()
+	elif move_direction.length() > 0.05:
 		dir = (right.normalized() * move_direction.x + forward.normalized() * -move_direction.y).normalized()
 	elif not sitting:
 		dir = _auto_city_direction(delta)
@@ -970,7 +973,10 @@ func _auto_city_direction(delta: float) -> Vector3:
 		auto_route_pause = 2.0
 		return Vector3.ZERO
 	var desired := offset.normalized()
-	var probe_distance := 1.6 if driving else 0.95
+	return _avoid_city_obstacle(desired, 1.6 if driving else 0.95)
+
+
+func _avoid_city_obstacle(desired: Vector3, probe_distance: float) -> Vector3:
 	if not _is_city_obstacle(player.position + desired * probe_distance, driving):
 		return desired
 	var best_direction := Vector3.ZERO
@@ -986,6 +992,55 @@ func _auto_city_direction(delta: float) -> Vector3:
 			best_direction = candidate_direction
 	return best_direction
 
+func _city_interaction_destination() -> Vector3:
+	match nearby:
+		"person":
+			for pedestrian in pedestrians:
+				var actor: Node3D = pedestrian["actor"]
+				if actor.name == nearby_npc_name:
+					return actor.position + Vector3(0, 0, 1.1)
+		"seat":
+			return seat_position
+		"coffee":
+			return Vector3(-3.0, 0.0, -11.0)
+		"dealer":
+			return Vector3(3.0, 0.0, 13.0)
+		"enter_car":
+			return Vector3(14.0, 0.0, 9.0)
+		"grocery":
+			return Vector3(2.0, 0.0, -11.0)
+	return player.position
+
+func _city_interaction_label(kind: String) -> String:
+	match kind:
+		"seat": return "le banc"
+		"coffee": return "le café"
+		"dealer": return "le concessionnaire"
+		"enter_car": return "ta voiture"
+		"grocery": return "l'épicerie"
+	return "le lieu choisi"
+
+func _pending_city_interaction_direction() -> Vector3:
+	if pending_city_interaction.is_empty() or player == null:
+		return Vector3.ZERO
+	var target_position: Vector3 = pending_city_interaction.get("position", player.position)
+	if str(pending_city_interaction.get("kind", "")) == "person":
+		var target_name := str(pending_city_interaction.get("npc_name", ""))
+		for pedestrian in pedestrians:
+			var actor: Node3D = pedestrian["actor"]
+			if actor.name == target_name and is_instance_valid(actor):
+				target_position = actor.position + Vector3(0, 0, 1.1)
+				break
+	var offset := target_position - player.position
+	offset.y = 0.0
+	if offset.length() <= 1.35:
+		nearby = str(pending_city_interaction.get("kind", ""))
+		nearby_npc_name = str(pending_city_interaction.get("npc_name", ""))
+		pending_city_interaction.clear()
+		call_deferred("interact")
+		return Vector3.ZERO
+	return _avoid_city_obstacle(offset.normalized(), 0.95)
+
 func _update_nearby() -> void:
 	var p := player.position
 	nearby_npc_name = ""
@@ -995,7 +1050,7 @@ func _update_nearby() -> void:
 	if sitting:
 		nearby = "seat"
 		return
-	var closest_distance := 2.7
+	var closest_distance := 8.0
 	for pedestrian in pedestrians:
 		var actor: Node3D = pedestrian["actor"]
 		var distance := Vector2(p.x - actor.position.x, p.z - actor.position.z).length()
@@ -1077,6 +1132,16 @@ func _show_conversation_bubble(actor: Node3D, message: String) -> void:
 	conversation_bubble_timer = 5.2
 
 func interact() -> String:
+	if not pending_city_interaction.is_empty():
+		pending_city_interaction.clear()
+		return "Déplacement vers l'interaction annulé."
+	if not sitting and nearby != "" and nearby != "exit_car":
+		var destination := _city_interaction_destination()
+		var offset := destination - player.position
+		offset.y = 0.0
+		if offset.length() > 1.5:
+			pending_city_interaction = {"kind": nearby, "position": destination, "npc_name": nearby_npc_name}
+			return "Tu te diriges automatiquement vers " + (nearby_npc_name if nearby == "person" else _city_interaction_label(nearby)) + "."
 	match nearby:
 		"seat":
 			if sitting:
